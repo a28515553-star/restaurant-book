@@ -13,6 +13,10 @@ data class Category(
     val name: String,
 )
 
+/**
+ * [item], [quantity] and [unit] are optional: when a quantity is given the purchase also
+ * shows in the quantities screen (e.g. 50 كيس فول, then 20 more = 70 for the month).
+ */
 @Entity(
     tableName = "expenses",
     foreignKeys = [
@@ -31,8 +35,22 @@ data class Expense(
     val amount: Double,
     val date: Long,
     val note: String = "",
+    val item: String = "",
+    val quantity: Double? = null,
+    val unit: String = "",
 )
 
+@Entity(tableName = "employees", indices = [Index(value = ["name"], unique = true)])
+data class Employee(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val monthlySalary: Double,
+    /** First day of the first month the salary counts from. */
+    val startDate: Long,
+    val archived: Boolean = false,
+)
+
+/** A withdrawal by an employee; linked to [Employee] by name. Table name kept from v1. */
 @Entity(tableName = "salaries", indices = [Index("date")])
 data class Salary(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -50,6 +68,24 @@ data class Income(
     val note: String = "",
 )
 
+@Entity(tableName = "notes")
+data class Note(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val text: String,
+    val createdAt: Long,
+    val pinned: Boolean = false,
+    val done: Boolean = false,
+)
+
+@Entity(tableName = "health_cards")
+data class HealthCard(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val cardExpiry: Long?,
+    val courseExpiry: Long?,
+    val note: String = "",
+)
+
 data class ExpenseWithCategory(
     val id: Long,
     val categoryId: Long,
@@ -57,14 +93,12 @@ data class ExpenseWithCategory(
     val amount: Double,
     val date: Long,
     val note: String,
+    val item: String,
+    val quantity: Double?,
+    val unit: String,
 )
 
 data class CategoryTotal(
-    val name: String,
-    val total: Double,
-)
-
-data class NameTotal(
     val name: String,
     val total: Double,
 )

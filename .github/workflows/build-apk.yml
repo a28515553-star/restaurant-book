@@ -2,7 +2,11 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
+    paths:
+      - "app/**"
+      - "*.gradle.kts"
+      - "gradle/**"
+      - ".github/workflows/build-apk.yml"
   workflow_dispatch:
 
 permissions:
@@ -21,8 +25,24 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      - name: Restore signing key
+        env:
+          SIGNING_KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$SIGNING_KEYSTORE_B64" ]; then
+            echo "$SIGNING_KEYSTORE_B64" | base64 -d > app/signing.keystore
+          else
+            echo "::warning::No SIGNING_KEYSTORE_B64 secret: the APK gets a new key and cannot update an installed copy."
+          fi
+
       - name: Build debug APK
+        env:
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: ./gradlew assembleDebug --no-daemon
+
+      # Lets a reviewer compare Room's schema with the hand-written migrations.
+      - name: Show database schema
+        run: grep -o 'CREATE [A-Z ]*`[a-z_]*`[^"]*' app/build/generated/ksp/debug/java/com/ibrahim/restaurantbook/data/AppDatabase_Impl.java || true
 
       - name: Rename APK
         run: cp app/build/outputs/apk/debug/app-debug.apk restaurant-book.apk
@@ -34,6 +54,7 @@ jobs:
 
       # A fixed "latest" release gives a stable download link that opens straight on the phone.
       - name: Publish to latest release
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

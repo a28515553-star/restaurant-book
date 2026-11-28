@@ -41,7 +41,7 @@ fun IncomeScreen(vm: MainViewModel) {
                 EntryRow(
                     title = formatDay(i.date),
                     subtitle = i.note,
-                    amount = i.amount,
+                    amount = formatAmount(i.amount),
                     amountColor = ProfitGreen,
                     onClick = { editing = i },
                     onDelete = { deleting = i },

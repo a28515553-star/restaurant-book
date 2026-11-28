@@ -43,3 +43,16 @@ fun parseAmount(text: String): Double? {
 
 fun Double.toInputText(): String =
     if (this % 1.0 == 0.0) toLong().toString() else toString()
+
+const val HIDDEN_AMOUNT = "••••"
+
+/** Advances show with a minus sign, e.g. −300. */
+fun formatSigned(value: Double): String =
+    if (value < 0) "−" + formatAmount(-value) else formatAmount(value)
+
+fun formatQuantity(value: Double, unit: String): String =
+    if (unit.isBlank()) formatAmount(value) else "${formatAmount(value)} $unit"
+
+fun daysUntil(epochDay: Long): Long = epochDay - LocalDate.now().toEpochDay()
+
+fun formatDateShort(epochDay: Long): String = formatDate(LocalDate.ofEpochDay(epochDay))

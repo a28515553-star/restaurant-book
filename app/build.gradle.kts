@@ -13,11 +13,30 @@ android {
         applicationId = "com.ibrahim.restaurantbook"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2.0"
+    }
+
+    // A fixed key (from CI secrets), so each new APK installs over the previous one and keeps
+    // the phone's data. Without the secrets the build falls back to the default debug key.
+    val keystorePassword = System.getenv("SIGNING_PASSWORD")
+    val keystore = file("signing.keystore")
+    val fixedKey = !keystorePassword.isNullOrEmpty() && keystore.exists()
+    if (fixedKey) {
+        signingConfigs {
+            create("fixed") {
+                storeFile = keystore
+                storePassword = keystorePassword
+                keyAlias = "restaurantbook"
+                keyPassword = keystorePassword
+            }
+        }
     }
 
     buildTypes {
+        debug {
+            if (fixedKey) signingConfig = signingConfigs.getByName("fixed")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

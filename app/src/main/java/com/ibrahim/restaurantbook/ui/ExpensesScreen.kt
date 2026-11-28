@@ -40,6 +40,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.text.input.KeyboardType
+import com.ibrahim.restaurantbook.data.Expense
 import com.ibrahim.restaurantbook.data.Category
 import com.ibrahim.restaurantbook.data.ExpenseWithCategory
 import java.time.LocalDate
@@ -51,6 +55,8 @@ fun ExpensesScreen(vm: MainViewModel) {
     val month by vm.month.collectAsStateWithLifecycle()
     val expenses by vm.expenses.collectAsStateWithLifecycle()
     val categories by vm.categories.collectAsStateWithLifecycle()
+    val units by vm.units.collectAsStateWithLifecycle()
+    val items by vm.items.collectAsStateWithLifecycle()
 
     // null = closed, id 0 = new entry
     var editing by remember { mutableStateOf<ExpenseWithCategory?>(null) }
@@ -77,9 +83,12 @@ fun ExpensesScreen(vm: MainViewModel) {
                 item(key = "day-$day") { DayHeader(day, list.sumOf { it.amount }) }
                 items(list, key = { it.id }) { e ->
                     EntryRow(
-                        title = e.categoryName,
-                        subtitle = e.note,
-                        amount = e.amount,
+                        title = if (e.item.isBlank()) e.categoryName else "${e.categoryName} · ${e.item}",
+                        subtitle = listOfNotNull(
+                            e.quantity?.let { formatQuantity(it, e.unit) },
+                            e.note.ifBlank { null },
+                        ).joinToString(" · "),
+                        amount = formatAmount(e.amount),
                         amountColor = ExpenseOrange,
                         onClick = { editing = e },
                         onDelete = { deleting = e },
@@ -96,6 +105,9 @@ fun ExpensesScreen(vm: MainViewModel) {
                     amount = 0.0,
                     date = defaultDateFor(month).toEpochDay(),
                     note = "",
+                    item = "",
+                    quantity = null,
+                    unit = "",
                 )
             },
             icon = { Icon(Icons.Filled.Add, contentDescription = null) },
@@ -108,12 +120,14 @@ fun ExpensesScreen(vm: MainViewModel) {
         ExpenseDialog(
             initial = e,
             categories = categories,
+            units = units,
+            items = items,
             onDismiss = { editing = null },
-            onSave = { categoryId, newCategoryName, amount, date, note ->
-                if (categoryId == NEW_CATEGORY_ID) {
-                    vm.addCategory(newCategoryName) { id -> vm.saveExpense(e.id, id, amount, date, note) }
+            onSave = { newCategoryName, expense ->
+                if (expense.categoryId == NEW_CATEGORY_ID) {
+                    vm.addCategory(newCategoryName) { id -> vm.saveExpense(expense.copy(categoryId = id)) }
                 } else {
-                    vm.saveExpense(e.id, categoryId, amount, date, note)
+                    vm.saveExpense(expense)
                 }
                 editing = null
             },
@@ -138,14 +152,19 @@ fun ExpensesScreen(vm: MainViewModel) {
 private fun ExpenseDialog(
     initial: ExpenseWithCategory,
     categories: List<Category>,
+    units: List<String>,
+    items: List<String>,
     onDismiss: () -> Unit,
-    onSave: (categoryId: Long, newCategoryName: String, amount: Double, date: LocalDate, note: String) -> Unit,
+    onSave: (newCategoryName: String, expense: Expense) -> Unit,
 ) {
     var categoryId by remember { mutableStateOf(initial.categoryId) }
     var newCategoryName by remember { mutableStateOf("") }
     var amountText by remember { mutableStateOf(if (initial.id == 0L) "" else initial.amount.toInputText()) }
     var date by remember { mutableStateOf(LocalDate.ofEpochDay(initial.date)) }
     var note by remember { mutableStateOf(initial.note) }
+    var item by remember { mutableStateOf(initial.item) }
+    var quantityText by remember { mutableStateOf(initial.quantity?.toInputText() ?: "") }
+    var unit by remember { mutableStateOf(initial.unit) }
     var expanded by remember { mutableStateOf(false) }
     var showErrors by remember { mutableStateOf(false) }
 
@@ -153,13 +172,27 @@ private fun ExpenseDialog(
     val selectedName = if (categoryId == NEW_CATEGORY_ID) "فئة جديدة…"
     else categories.firstOrNull { it.id == categoryId }?.name ?: ""
     val newNameMissing = categoryId == NEW_CATEGORY_ID && newCategoryName.isBlank()
+    val quantity = parseAmount(quantityText)
+    val quantityInvalid = quantityText.isNotBlank() && quantity == null
 
     EntryDialog(
         title = if (initial.id == 0L) "مصروف جديد" else "تعديل مصروف",
         onDismiss = onDismiss,
         onSave = {
-            if (amount == null || newNameMissing) showErrors = true
-            else onSave(categoryId, newCategoryName, amount, date, note)
+            if (amount == null || newNameMissing || quantityInvalid) showErrors = true
+            else onSave(
+                newCategoryName,
+                Expense(
+                    id = initial.id,
+                    categoryId = categoryId,
+                    amount = amount,
+                    date = date.toEpochDay(),
+                    note = note.trim(),
+                    item = item.trim(),
+                    quantity = quantity,
+                    unit = if (quantity == null) "" else unit.trim(),
+                ),
+            )
         },
     ) {
         ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
@@ -195,8 +228,44 @@ private fun ExpenseDialog(
         AmountField(amountText, { amountText = it }, isError = showErrors && amount == null)
         DateField(date) { date = it }
         NoteField(note) { note = it }
+
+        Text(
+            "الكمية (اختياري): تُجمع في قسم الكميات، مثل 50 كيس فول",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+        OutlinedTextField(
+            value = item,
+            onValueChange = { item = it },
+            label = { Text("اسم الصنف (مثل: فول)") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        SuggestionRow(items.filter { it != item }.take(12)) { item = it }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = quantityText,
+                onValueChange = { quantityText = it },
+                label = { Text("الكمية") },
+                singleLine = true,
+                isError = showErrors && quantityInvalid,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedTextField(
+                value = unit,
+                onValueChange = { unit = it },
+                label = { Text("الوحدة") },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        SuggestionRow((units + DEFAULT_UNITS).distinct().filter { it != unit }) { unit = it }
     }
 }
+
+private val DEFAULT_UNITS = listOf("كيس", "كرتون", "كيلو", "حبة", "علبة", "جالون", "أسطوانة", "ربطة")
 
 @Composable
 private fun CategoriesDialog(vm: MainViewModel, categories: List<Category>, onDismiss: () -> Unit) {
