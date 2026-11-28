@@ -137,13 +137,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // --- Employees and withdrawals ---
 
     /** [onResult] gets false when another employee already has this name. */
-    fun saveEmployee(old: Employee?, new: Employee, onResult: (Boolean) -> Unit) = viewModelScope.launch {
-        val clash = employeeDao.findByName(new.name)
-        if (clash != null && clash.id != new.id) {
+    fun saveEmployee(before: Employee?, after: Employee, onResult: (Boolean) -> Unit) = viewModelScope.launch {
+        val clash = employeeDao.findByName(after.name)
+        if (clash != null && clash.id != after.id) {
             onResult(false)
             return@launch
         }
-        if (old == null) employeeDao.insert(new) else employeeDao.updateWithRename(old, new)
+        if (before == null) employeeDao.insert(after) else employeeDao.updateWithRename(before, after)
         onResult(true)
     }
 

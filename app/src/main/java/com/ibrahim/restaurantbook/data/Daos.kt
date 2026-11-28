@@ -104,9 +104,9 @@ interface EmployeeDao {
     suspend fun delete(employee: Employee)
 
     @Transaction
-    suspend fun updateWithRename(old: Employee, new: Employee) {
-        if (old.name != new.name) renameWithdrawals(old.name, new.name)
-        update(new)
+    suspend fun updateWithRename(before: Employee, after: Employee) {
+        if (before.name != after.name) renameWithdrawals(before.name, after.name)
+        update(after)
     }
 
     @Transaction
