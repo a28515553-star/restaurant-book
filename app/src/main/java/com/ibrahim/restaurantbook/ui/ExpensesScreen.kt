@@ -45,6 +45,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.text.input.KeyboardType
 import com.ibrahim.restaurantbook.data.Expense
 import com.ibrahim.restaurantbook.data.Category
+import com.ibrahim.restaurantbook.data.Supplier
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import com.ibrahim.restaurantbook.data.ExpenseWithCategory
 import java.time.LocalDate
 
@@ -57,6 +61,7 @@ fun ExpensesScreen(vm: MainViewModel) {
     val categories by vm.categories.collectAsStateWithLifecycle()
     val units by vm.units.collectAsStateWithLifecycle()
     val items by vm.items.collectAsStateWithLifecycle()
+    val suppliers by vm.suppliers.collectAsStateWithLifecycle()
 
     // null = closed, id 0 = new entry
     var editing by remember { mutableStateOf<ExpenseWithCategory?>(null) }
@@ -108,6 +113,9 @@ fun ExpensesScreen(vm: MainViewModel) {
                     item = "",
                     quantity = null,
                     unit = "",
+                    supplierId = null,
+                    credit = false,
+                    isFoodCost = false,
                 )
             },
             icon = { Icon(Icons.Filled.Add, contentDescription = null) },
@@ -121,7 +129,8 @@ fun ExpensesScreen(vm: MainViewModel) {
             initial = e,
             categories = categories,
             units = units,
-            items = items,
+            knownItems = items,
+            suppliers = suppliers,
             onDismiss = { editing = null },
             onSave = { newCategoryName, expense ->
                 if (expense.categoryId == NEW_CATEGORY_ID) {
@@ -153,10 +162,13 @@ private fun ExpenseDialog(
     initial: ExpenseWithCategory,
     categories: List<Category>,
     units: List<String>,
-    items: List<String>,
+    knownItems: List<String>,
+    suppliers: List<Supplier>,
     onDismiss: () -> Unit,
     onSave: (newCategoryName: String, expense: Expense) -> Unit,
 ) {
+    var supplierId by remember { mutableStateOf(initial.supplierId) }
+    var credit by remember { mutableStateOf(initial.credit) }
     var categoryId by remember { mutableStateOf(initial.categoryId) }
     var newCategoryName by remember { mutableStateOf("") }
     var amountText by remember { mutableStateOf(if (initial.id == 0L) "" else initial.amount.toInputText()) }
@@ -191,6 +203,8 @@ private fun ExpenseDialog(
                     item = item.trim(),
                     quantity = quantity,
                     unit = if (quantity == null) "" else unit.trim(),
+                    supplierId = supplierId,
+                    credit = supplierId != null && credit,
                 ),
             )
         },
@@ -242,7 +256,7 @@ private fun ExpenseDialog(
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
         )
-        SuggestionRow(items.filter { it != item }.take(12)) { item = it }
+        SuggestionRow(knownItems.filter { it != item }.take(12)) { item = it }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = quantityText,
@@ -262,6 +276,29 @@ private fun ExpenseDialog(
             )
         }
         SuggestionRow((units + DEFAULT_UNITS).distinct().filter { it != unit }) { unit = it }
+
+        if (suppliers.isNotEmpty()) {
+            Text(
+                "المورد (اختياري)",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                item {
+                    FilterChip(selected = supplierId == null, onClick = { supplierId = null }, label = { Text("بدون") })
+                }
+                items(suppliers, key = { it.id }) { s ->
+                    FilterChip(selected = supplierId == s.id, onClick = { supplierId = s.id }, label = { Text(s.name) })
+                }
+            }
+            if (supplierId != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = credit, onCheckedChange = { credit = it })
+                    Text("آجل (ما دفعت للمورد بعد)")
+                }
+            }
+        }
     }
 }
 
@@ -276,8 +313,14 @@ private fun CategoriesDialog(vm: MainViewModel, categories: List<Category>, onDi
         title = { Text("فئات المصروفات") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    "علّم ✓ على المواد الخام (لحوم، خضار، مواد غذائية…) حتى تنحسب في نسبة تكلفة الأكل.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 categories.forEach { c ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = c.isFoodCost, onCheckedChange = { vm.setFoodCost(c, it) })
                         Text(c.name, modifier = Modifier.weight(1f))
                         IconButton(onClick = {
                             vm.deleteCategory(c) { deleted ->

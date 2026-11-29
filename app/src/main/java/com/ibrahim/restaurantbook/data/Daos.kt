@@ -17,10 +17,16 @@ interface CategoryDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(category: Category): Long
 
+    @Update
+    suspend fun update(category: Category)
+
     @Query("SELECT * FROM categories WHERE name = :name LIMIT 1")
     suspend fun findByName(name: String): Category?
 
-    @Query("SELECT COUNT(*) FROM expenses WHERE categoryId = :categoryId")
+    @Query(
+        "SELECT (SELECT COUNT(*) FROM expenses WHERE categoryId = :categoryId) + " +
+            "(SELECT COUNT(*) FROM recurring_expenses WHERE categoryId = :categoryId)"
+    )
     suspend fun usageCount(categoryId: Long): Int
 
     @Delete
@@ -28,7 +34,8 @@ interface CategoryDao {
 }
 
 private const val EXPENSE_COLUMNS =
-    "e.id, e.categoryId, c.name AS categoryName, e.amount, e.date, e.note, e.item, e.quantity, e.unit"
+    "e.id, e.categoryId, c.name AS categoryName, e.amount, e.date, e.note, e.item, e.quantity, e.unit, " +
+        "e.supplierId, e.credit, c.isFoodCost"
 
 @Dao
 interface ExpenseDao {
@@ -44,7 +51,7 @@ interface ExpenseDao {
 
     @Query(
         """
-        SELECT c.name AS name, SUM(e.amount) AS total
+        SELECT c.name AS name, SUM(e.amount) AS total, c.isFoodCost AS isFoodCost
         FROM expenses e JOIN categories c ON c.id = e.categoryId
         WHERE e.date BETWEEN :start AND :end
         GROUP BY c.id
@@ -64,6 +71,17 @@ interface ExpenseDao {
     )
     fun observeWithQuantity(start: Long, end: Long): Flow<List<ExpenseWithCategory>>
 
+    /** Every purchase from a supplier, for supplier balances. */
+    @Query(
+        """
+        SELECT $EXPENSE_COLUMNS
+        FROM expenses e JOIN categories c ON c.id = e.categoryId
+        WHERE e.supplierId IS NOT NULL
+        ORDER BY e.date DESC, e.id DESC
+        """
+    )
+    fun observeSupplierPurchases(): Flow<List<ExpenseWithCategory>>
+
     @Query("SELECT DISTINCT unit FROM expenses WHERE unit != '' ORDER BY unit")
     fun observeUnits(): Flow<List<String>>
 
@@ -71,7 +89,7 @@ interface ExpenseDao {
     fun observeItems(): Flow<List<String>>
 
     @Insert
-    suspend fun insert(expense: Expense)
+    suspend fun insert(expense: Expense): Long
 
     @Update
     suspend fun update(expense: Expense)
@@ -178,4 +196,81 @@ interface HealthCardDao {
 
     @Delete
     suspend fun delete(card: HealthCard)
+}
+
+@Dao
+interface RecurringDao {
+    @Query("SELECT * FROM recurring_expenses ORDER BY dayOfMonth")
+    fun observeAll(): Flow<List<RecurringExpense>>
+
+    @Query("SELECT * FROM recurring_expenses WHERE active = 1")
+    suspend fun active(): List<RecurringExpense>
+
+    @Insert
+    suspend fun insert(r: RecurringExpense)
+
+    @Update
+    suspend fun update(r: RecurringExpense)
+
+    @Delete
+    suspend fun delete(r: RecurringExpense)
+}
+
+@Dao
+interface SupplierDao {
+    @Query("SELECT * FROM suppliers ORDER BY name")
+    fun observeAll(): Flow<List<Supplier>>
+
+    @Query("SELECT * FROM supplier_payments ORDER BY date DESC, id DESC")
+    fun observePayments(): Flow<List<SupplierPayment>>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(s: Supplier): Long
+
+    @Update
+    suspend fun update(s: Supplier)
+
+    @Query("SELECT * FROM suppliers WHERE name = :name LIMIT 1")
+    suspend fun findByName(name: String): Supplier?
+
+    @Query("UPDATE expenses SET supplierId = NULL, credit = 0 WHERE supplierId = :supplierId")
+    suspend fun detachExpenses(supplierId: Long)
+
+    @Query("DELETE FROM supplier_payments WHERE supplierId = :supplierId")
+    suspend fun deletePayments(supplierId: Long)
+
+    @Delete
+    suspend fun delete(s: Supplier)
+
+    /** Removing a supplier keeps its expenses (as plain, paid expenses). */
+    @Transaction
+    suspend fun deleteSupplier(s: Supplier) {
+        detachExpenses(s.id)
+        deletePayments(s.id)
+        delete(s)
+    }
+
+    @Insert
+    suspend fun insertPayment(p: SupplierPayment)
+
+    @Update
+    suspend fun updatePayment(p: SupplierPayment)
+
+    @Delete
+    suspend fun deletePayment(p: SupplierPayment)
+}
+
+@Dao
+interface WasteDao {
+    @Query("SELECT * FROM waste WHERE date BETWEEN :start AND :end ORDER BY date DESC, id DESC")
+    fun observeRange(start: Long, end: Long): Flow<List<Waste>>
+
+    @Insert
+    suspend fun insert(w: Waste)
+
+    @Update
+    suspend fun update(w: Waste)
+
+    @Delete
+    suspend fun delete(w: Waste)
 }

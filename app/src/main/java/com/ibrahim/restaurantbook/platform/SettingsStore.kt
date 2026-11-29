@@ -1,0 +1,23 @@
+package com.ibrahim.restaurantbook.platform
+
+import android.content.Context
+
+/** Small app settings kept in SharedPreferences. */
+class SettingsStore(context: Context) {
+    private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    var remindersEnabled: Boolean
+        get() = prefs.getBoolean("reminders", true)
+        set(value) = prefs.edit().putBoolean("reminders", value).apply()
+
+    var salariesHidden: Boolean
+        get() = prefs.getBoolean("hide_salaries", false)
+        set(value) = prefs.edit().putBoolean("hide_salaries", value).apply()
+
+    /** Last commission % used per delivery app, offered again next time. */
+    fun commissionFor(app: String): Double? =
+        prefs.getFloat("commission_$app", -1f).takeIf { it >= 0 }?.toDouble()
+
+    fun setCommission(app: String, percent: Double) =
+        prefs.edit().putFloat("commission_$app", percent.toFloat()).apply()
+}

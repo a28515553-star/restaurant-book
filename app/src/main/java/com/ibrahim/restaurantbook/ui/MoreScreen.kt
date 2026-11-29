@@ -29,6 +29,8 @@ fun MoreScreen(vm: MainViewModel, onOpen: (Screen) -> Unit) {
     val notes by vm.notes.collectAsStateWithLifecycle()
     val expiring = cards.count { it.needsAttention() }
     val openNotes = notes.count { !it.done }
+    val balances by vm.supplierBalances.collectAsStateWithLifecycle()
+    val owed = balances.sumOf { it.owed.coerceAtLeast(0.0) }
 
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
@@ -44,6 +46,16 @@ fun MoreScreen(vm: MainViewModel, onOpen: (Screen) -> Unit) {
             onOpen,
         )
         MoreItem(Screen.NOTES, "طلبيات ومواعيد وأشياء للمتابعة", SalaryBlue, if (openNotes > 0) "$openNotes" else null, onOpen)
+        MoreItem(
+            Screen.SUPPLIERS,
+            "المشتريات الآجلة والدفعات، وكم عليك لكل مورد",
+            if (owed > 0) LossRed else Teal,
+            if (owed > 0) "عليك ${formatAmount(owed)}" else null,
+            onOpen,
+        )
+        MoreItem(Screen.RECURRING, "الإيجار والكهرباء وغيرها تنضاف تلقائياً كل شهر", ExpenseOrange, null, onOpen)
+        MoreItem(Screen.WASTE, "الأكل اللي انرمى أو خرب وقيمته", LossRed, null, onOpen)
+        MoreItem(Screen.SETTINGS, "قفل التطبيق، النسخة الاحتياطية، التنبيهات", Ink, null, onOpen)
     }
 }
 

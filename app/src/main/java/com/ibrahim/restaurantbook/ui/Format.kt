@@ -56,3 +56,12 @@ fun formatQuantity(value: Double, unit: String): String =
 fun daysUntil(epochDay: Long): Long = epochDay - LocalDate.now().toEpochDay()
 
 fun formatDateShort(epochDay: Long): String = formatDate(LocalDate.ofEpochDay(epochDay))
+
+/** Arabic-Indic and Persian digits to 0–9, so a PIN typed on any keyboard matches. */
+fun String.toAsciiDigits(): String = map { ch ->
+    when (ch) {
+        in '٠'..'٩' -> '0' + (ch - '٠')
+        in '۰'..'۹' -> '0' + (ch - '۰')
+        else -> ch
+    }
+}.joinToString("")

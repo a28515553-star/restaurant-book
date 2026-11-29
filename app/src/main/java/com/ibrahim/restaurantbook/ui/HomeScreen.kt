@@ -46,15 +46,19 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Screen) -> Unit) {
     val cards by vm.healthCards.collectAsStateWithLifecycle()
     val notes by vm.notes.collectAsStateWithLifecycle()
     val hidden by vm.salariesHidden.collectAsStateWithLifecycle()
+    val report by vm.report.collectAsStateWithLifecycle()
+    val balances by vm.supplierBalances.collectAsStateWithLifecycle()
 
-    val income = incomes.sumOf { it.amount }
+    val income = report.grossIncome
     val spent = expenses.sumOf { it.amount }
     val salaries = withdrawals.sumOf { it.amount }
-    val net = income - spent - salaries
+    val net = report.net
+    val owedSuppliers = balances.filter { it.owed > 0 }
+    val foodCost = report.foodCostPercent
 
     val isCurrentMonth = month == YearMonth.now()
     val today = LocalDate.now().toEpochDay()
-    val todayNet = incomes.filter { it.date == today }.sumOf { it.amount } -
+    val todayNet = incomes.filter { it.date == today }.sumOf { it.amount - it.commission } -
         expenses.filter { it.date == today }.sumOf { it.amount }
 
     val urgentCards = cards.filter { it.needsAttention() }
@@ -100,8 +104,37 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Screen) -> Unit) {
             QuickAction("سحب موظف", Icons.Filled.Person, Modifier.weight(1f)) { onOpen(Screen.EMPLOYEES) }
         }
 
-        if (urgentCards.isNotEmpty() || advances.isNotEmpty() || pinned.isNotEmpty()) {
+        if (foodCost != null) {
+            AppCard(onClick = { onOpen(Screen.REPORT) }) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("نسبة تكلفة الأكل", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text(
+                            "المعدل الصحي للمطاعم 28–35% من المبيعات",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Text(
+                        "${"%.1f".format(foodCost)}%",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = foodCostColor(foodCost),
+                    )
+                }
+            }
+        }
+
+        if (urgentCards.isNotEmpty() || advances.isNotEmpty() || pinned.isNotEmpty() || owedSuppliers.isNotEmpty()) {
             SectionTitle("تحتاج انتباهك")
+        }
+        if (owedSuppliers.isNotEmpty()) {
+            AlertCard(
+                icon = Icons.Filled.Warning,
+                color = WarnAmber,
+                title = "مستحق للموردين",
+                lines = owedSuppliers.map { "${it.supplier.name}: ${formatAmount(it.owed)}" },
+            ) { onOpen(Screen.SUPPLIERS) }
         }
         if (urgentCards.isNotEmpty()) {
             AlertCard(

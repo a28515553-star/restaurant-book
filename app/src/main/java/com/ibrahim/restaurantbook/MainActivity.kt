@@ -1,7 +1,19 @@
 package com.ibrahim.restaurantbook
 
+import android.Manifest
+import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
+import com.ibrahim.restaurantbook.platform.AppLock
+import com.ibrahim.restaurantbook.platform.DailyWorker
+import com.ibrahim.restaurantbook.ui.LockScreen
+import com.ibrahim.restaurantbook.ui.RecurringScreen
+import com.ibrahim.restaurantbook.ui.SettingsScreen
+import com.ibrahim.restaurantbook.ui.SuppliersScreen
+import com.ibrahim.restaurantbook.ui.WasteScreen
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -49,18 +61,75 @@ import com.ibrahim.restaurantbook.ui.RestaurantTheme
 import com.ibrahim.restaurantbook.ui.Screen
 import com.ibrahim.restaurantbook.ui.TealSoft
 
-class MainActivity : ComponentActivity() {
+// FragmentActivity (still a ComponentActivity) because the fingerprint prompt needs it.
+class MainActivity : FragmentActivity() {
+    private lateinit var lock: AppLock
+    private var locked by mutableStateOf(false)
+    private var backgroundAt = 0L
+
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        lock = AppLock(this)
+        locked = savedInstanceState == null && lock.hasPin
+        DailyWorker.schedule(this)
+        askNotificationsOnce()
         setContent {
             RestaurantTheme {
                 // Always right-to-left, even when the phone language is not Arabic.
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-                    MainScreen()
+                    if (locked) {
+                        LockScreen(
+                            check = lock::check,
+                            onBiometric = if (lock.biometric) ({ showBiometric() }) else null,
+                            onUnlocked = { locked = false },
+                        )
+                    } else {
+                        MainScreen()
+                    }
                 }
             }
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        backgroundAt = System.currentTimeMillis()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // Re-lock after a minute away; short trips (file picker, sharing) don't ask again.
+        if (lock.hasPin && backgroundAt > 0 && System.currentTimeMillis() - backgroundAt > 60_000) locked = true
+    }
+
+    private fun showBiometric() {
+        val prompt = BiometricPrompt(
+            this,
+            ContextCompat.getMainExecutor(this),
+            object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                    locked = false
+                }
+            },
+        )
+        prompt.authenticate(
+            BiometricPrompt.PromptInfo.Builder()
+                .setTitle("دفتر المطعم")
+                .setSubtitle("افتح بالبصمة")
+                .setNegativeButtonText("الرقم السري")
+                .build(),
+        )
+    }
+
+    private fun askNotificationsOnce() {
+        if (Build.VERSION.SDK_INT < 33) return
+        val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+        if (prefs.getBoolean("asked_notifications", false)) return
+        prefs.edit().putBoolean("asked_notifications", true).apply()
+        askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 }
 
@@ -139,6 +208,10 @@ private fun MainScreen(vm: MainViewModel = viewModel()) {
                 Screen.QUANTITIES -> QuantitiesScreen(vm)
                 Screen.HEALTH_CARDS -> HealthCardsScreen(vm)
                 Screen.NOTES -> NotesScreen(vm)
+                Screen.SUPPLIERS -> SuppliersScreen(vm)
+                Screen.WASTE -> WasteScreen(vm)
+                Screen.RECURRING -> RecurringScreen(vm)
+                Screen.SETTINGS -> SettingsScreen(vm)
             }
         }
     }

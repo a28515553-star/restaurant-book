@@ -1,7 +1,7 @@
 package com.ibrahim.restaurantbook.ui
 
 import android.app.Application
-import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.ibrahim.restaurantbook.data.AppDatabase
@@ -12,8 +12,19 @@ import com.ibrahim.restaurantbook.data.Expense
 import com.ibrahim.restaurantbook.data.ExpenseWithCategory
 import com.ibrahim.restaurantbook.data.HealthCard
 import com.ibrahim.restaurantbook.data.Income
+import com.ibrahim.restaurantbook.data.Backup
 import com.ibrahim.restaurantbook.data.Note
+import com.ibrahim.restaurantbook.data.RecurringExpense
 import com.ibrahim.restaurantbook.data.Salary
+import com.ibrahim.restaurantbook.data.Supplier
+import com.ibrahim.restaurantbook.data.SupplierBalance
+import com.ibrahim.restaurantbook.data.SupplierPayment
+import com.ibrahim.restaurantbook.data.Waste
+import com.ibrahim.restaurantbook.platform.Recurring
+import com.ibrahim.restaurantbook.platform.Reports
+import com.ibrahim.restaurantbook.platform.SettingsStore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +48,35 @@ data class EmployeeStatus(
     val remaining: Double,
 )
 
+/** Everything the monthly report, the PDF and the Excel export show. */
+data class MonthReport(
+    val month: YearMonth,
+    val incomes: List<Income>,
+    val categoryTotals: List<CategoryTotal>,
+    val withdrawals: List<Salary>,
+    val waste: List<Waste>,
+) {
+    val grossIncome = incomes.sumOf { it.amount }
+    val commissions = incomes.sumOf { it.commission }
+    val netIncome = grossIncome - commissions
+    val byMethod: List<Pair<String, Double>> =
+        incomes.groupBy { it.method }.map { (k, v) -> k to v.sumOf { it.amount } }.sortedByDescending { it.second }
+    val byDeliveryApp: List<Triple<String, Double, Double>> =
+        incomes.filter { it.method == com.ibrahim.restaurantbook.data.INCOME_DELIVERY }
+            .groupBy { it.source.ifBlank { "توصيل" } }
+            .map { (k, v) -> Triple(k, v.sumOf { it.amount }, v.sumOf { it.commission }) }
+    val expenses = categoryTotals.sumOf { it.total }
+    val foodCost = categoryTotals.filter { it.isFoodCost }.sumOf { it.total }
+    /** Raw materials as a share of sales; null when there are no sales yet. */
+    val foodCostPercent: Double? = if (grossIncome > 0) foodCost / grossIncome * 100 else null
+    val salaries = withdrawals.sumOf { it.amount }
+    val byEmployee: List<Pair<String, Double>> =
+        withdrawals.groupBy { it.employeeName }.map { (k, v) -> k to v.sumOf { it.amount } }.sortedByDescending { it.second }
+    val wasteValue = waste.sumOf { it.value }
+    val costs = commissions + expenses + salaries
+    val net = grossIncome - costs
+}
+
 /** Quantity bought of one item in the selected month, e.g. فول / كيس: 50 + 20 = 70. */
 data class QuantityRow(
     val name: String,
@@ -59,12 +99,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val employeeDao = db.employeeDao()
     private val noteDao = db.noteDao()
     private val healthCardDao = db.healthCardDao()
-    private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val recurringDao = db.recurringDao()
+    private val supplierDao = db.supplierDao()
+    private val wasteDao = db.wasteDao()
+    val settings = SettingsStore(app)
 
     private val _month = MutableStateFlow(YearMonth.now())
     val month: StateFlow<YearMonth> = _month.asStateFlow()
 
-    private val _salariesHidden = MutableStateFlow(prefs.getBoolean(KEY_HIDE_SALARIES, false))
+    private val _salariesHidden = MutableStateFlow(settings.salariesHidden)
     val salariesHidden: StateFlow<Boolean> = _salariesHidden.asStateFlow()
 
     private fun <T> Flow<T>.state(initial: T): StateFlow<T> =
@@ -85,6 +128,30 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val notes: StateFlow<List<Note>> = noteDao.observeAll().state(emptyList())
     val healthCards: StateFlow<List<HealthCard>> = healthCardDao.observeAll().state(emptyList())
     val employees: StateFlow<List<Employee>> = employeeDao.observeAll().state(emptyList())
+    val waste: StateFlow<List<Waste>> = perMonth(emptyList(), wasteDao::observeRange)
+    val recurring: StateFlow<List<RecurringExpense>> = recurringDao.observeAll().state(emptyList())
+    val suppliers: StateFlow<List<Supplier>> = supplierDao.observeAll().state(emptyList())
+    val supplierPayments: StateFlow<List<SupplierPayment>> = supplierDao.observePayments().state(emptyList())
+    val supplierPurchases: StateFlow<List<ExpenseWithCategory>> = expenseDao.observeSupplierPurchases().state(emptyList())
+
+    val supplierBalances: StateFlow<List<SupplierBalance>> =
+        combine(supplierDao.observeAll(), expenseDao.observeSupplierPurchases(), supplierDao.observePayments()) { ss, buys, pays ->
+            ss.map { sup ->
+                SupplierBalance(
+                    supplier = sup,
+                    creditPurchases = buys.filter { it.supplierId == sup.id && it.credit }.sumOf { it.amount },
+                    payments = pays.filter { it.supplierId == sup.id }.sumOf { it.amount },
+                )
+            }.sortedByDescending { it.owed }
+        }.state(emptyList())
+
+    val report: StateFlow<MonthReport> =
+        combine(_month, incomes, categoryTotals, withdrawals, waste) { m, i, c, w, ws -> MonthReport(m, i, c, w, ws) }
+            .state(MonthReport(YearMonth.now(), emptyList(), emptyList(), emptyList(), emptyList()))
+
+    init {
+        viewModelScope.launch { Recurring.apply(db) }
+    }
 
     val employeeStatuses: StateFlow<List<EmployeeStatus>> =
         _month.flatMapLatest { m ->
@@ -105,7 +172,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setSalariesHidden(hidden: Boolean) {
         _salariesHidden.value = hidden
-        prefs.edit().putBoolean(KEY_HIDE_SALARIES, hidden).apply()
+        settings.salariesHidden = hidden
     }
 
     // --- Expenses ---
@@ -157,13 +224,96 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     // --- Income ---
 
-    fun saveIncome(id: Long, amount: Double, date: LocalDate, note: String) =
-        viewModelScope.launch {
-            val i = Income(id, amount, date.toEpochDay(), note.trim())
-            if (id == 0L) incomeDao.insert(i) else incomeDao.update(i)
+    fun saveIncome(income: Income) = viewModelScope.launch {
+        if (income.method == com.ibrahim.restaurantbook.data.INCOME_DELIVERY && income.source.isNotBlank() && income.amount > 0) {
+            settings.setCommission(income.source, income.commission / income.amount * 100)
         }
+        if (income.id == 0L) incomeDao.insert(income) else incomeDao.update(income)
+    }
 
     fun deleteIncome(income: Income) = viewModelScope.launch { incomeDao.delete(income) }
+
+    // --- Categories (food cost flag) ---
+
+    fun setFoodCost(category: Category, isFoodCost: Boolean) =
+        viewModelScope.launch { categoryDao.update(category.copy(isFoodCost = isFoodCost)) }
+
+    // --- Fixed monthly expenses ---
+
+    fun saveRecurring(r: RecurringExpense) = viewModelScope.launch {
+        if (r.id == 0L) recurringDao.insert(r) else recurringDao.update(r)
+        Recurring.apply(db)
+    }
+
+    fun deleteRecurring(r: RecurringExpense) = viewModelScope.launch { recurringDao.delete(r) }
+
+    // --- Suppliers ---
+
+    fun saveSupplier(s: Supplier, onResult: (Boolean) -> Unit) = viewModelScope.launch {
+        val clash = supplierDao.findByName(s.name)
+        if (clash != null && clash.id != s.id) {
+            onResult(false)
+            return@launch
+        }
+        if (s.id == 0L) supplierDao.insert(s) else supplierDao.update(s)
+        onResult(true)
+    }
+
+    fun deleteSupplier(s: Supplier) = viewModelScope.launch { supplierDao.deleteSupplier(s) }
+
+    fun savePayment(p: SupplierPayment) = viewModelScope.launch {
+        if (p.id == 0L) supplierDao.insertPayment(p) else supplierDao.updatePayment(p)
+    }
+
+    fun deletePayment(p: SupplierPayment) = viewModelScope.launch { supplierDao.deletePayment(p) }
+
+    // --- Waste ---
+
+    fun saveWaste(w: Waste) = viewModelScope.launch {
+        if (w.id == 0L) wasteDao.insert(w) else wasteDao.update(w)
+    }
+
+    fun deleteWaste(w: Waste) = viewModelScope.launch { wasteDao.delete(w) }
+
+    // --- Backup, Excel and PDF ---
+
+    fun exportBackup(uri: Uri, onDone: (String) -> Unit) = viewModelScope.launch {
+        val message = runCatching {
+            withContext(Dispatchers.IO) {
+                val json = Backup.export(db)
+                getApplication<Application>().contentResolver.openOutputStream(uri)!!.use { it.write(json.toByteArray()) }
+            }
+        }.fold({ "تم حفظ النسخة الاحتياطية" }, { "تعذّر الحفظ: ${it.message}" })
+        onDone(message)
+    }
+
+    fun restoreBackup(uri: Uri, onDone: (String) -> Unit) = viewModelScope.launch {
+        val message = runCatching {
+            withContext(Dispatchers.IO) {
+                val json = getApplication<Application>().contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }
+                Backup.restore(db, json)
+            }
+        }.fold({ "تمت استعادة البيانات" }, { "تعذّرت الاستعادة: ${it.message}" })
+        onDone(message)
+    }
+
+    fun exportExcel(uri: Uri, onDone: (String) -> Unit) = viewModelScope.launch {
+        val r = report.value
+        val ex = expenses.value
+        val message = runCatching {
+            withContext(Dispatchers.IO) {
+                getApplication<Application>().contentResolver.openOutputStream(uri)!!.use {
+                    Reports.excel(r, ex, quantities.value).write(it)
+                }
+            }
+        }.fold({ "تم تصدير ملف Excel" }, { "تعذّر التصدير: ${it.message}" })
+        onDone(message)
+    }
+
+    /** Builds the month's PDF and returns a shareable content Uri. */
+    suspend fun buildPdf(): Uri = withContext(Dispatchers.IO) {
+        Reports.pdf(getApplication(), report.value, quantities.value, salariesHidden.value)
+    }
 
     // --- Notes ---
 
@@ -182,8 +332,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun deleteHealthCard(card: HealthCard) = viewModelScope.launch { healthCardDao.delete(card) }
 
     companion object {
-        private const val KEY_HIDE_SALARIES = "hide_salaries"
-
         /**
          * Walks month by month from the employee's start: each month's salary minus that
          * month's withdrawals. An overdraw becomes an advance carried into the next month;

@@ -11,8 +11,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     entities = [
         Category::class, Expense::class, Salary::class, Income::class,
         Employee::class, Note::class, HealthCard::class,
+        RecurringExpense::class, Supplier::class, SupplierPayment::class, Waste::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -23,12 +24,19 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun employeeDao(): EmployeeDao
     abstract fun noteDao(): NoteDao
     abstract fun healthCardDao(): HealthCardDao
+    abstract fun recurringDao(): RecurringDao
+    abstract fun supplierDao(): SupplierDao
+    abstract fun wasteDao(): WasteDao
 
     companion object {
         private val DEFAULT_CATEGORIES = listOf(
             "غاز", "خضار وفواكه", "لحوم ودجاج", "مواد غذائية", "خبز",
             "كهرباء", "ماء", "إيجار", "صيانة", "نظافة", "أخرى",
         )
+
+        /** Raw materials: counted in the food cost percentage. */
+        private val FOOD_COST_CATEGORIES = listOf("خضار وفواكه", "لحوم ودجاج", "مواد غذائية", "خبز")
+        private val FOOD_COST_IN = FOOD_COST_CATEGORIES.joinToString(",") { "'$it'" }
 
         /**
          * v1 → v2 keeps every existing record. People who already had salary entries become
@@ -66,17 +74,57 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v2 → v3: income methods, food cost flag, suppliers, recurring expenses and waste. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE incomes ADD COLUMN method TEXT NOT NULL DEFAULT '$INCOME_CASH'")
+                db.execSQL("ALTER TABLE incomes ADD COLUMN source TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE incomes ADD COLUMN commission REAL NOT NULL DEFAULT 0")
+
+                db.execSQL("ALTER TABLE categories ADD COLUMN isFoodCost INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE categories SET isFoodCost = 1 WHERE name IN ($FOOD_COST_IN)")
+
+                db.execSQL("ALTER TABLE expenses ADD COLUMN supplierId INTEGER")
+                db.execSQL("ALTER TABLE expenses ADD COLUMN credit INTEGER NOT NULL DEFAULT 0")
+
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `recurring_expenses` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`categoryId` INTEGER NOT NULL, `amount` REAL NOT NULL, `dayOfMonth` INTEGER NOT NULL, " +
+                        "`note` TEXT NOT NULL, `active` INTEGER NOT NULL, `lastApplied` INTEGER NOT NULL)"
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `suppliers` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`name` TEXT NOT NULL, `phone` TEXT NOT NULL)"
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_suppliers_name` ON `suppliers` (`name`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `supplier_payments` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`supplierId` INTEGER NOT NULL, `amount` REAL NOT NULL, `date` INTEGER NOT NULL, `note` TEXT NOT NULL)"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_supplier_payments_supplierId` ON `supplier_payments` (`supplierId`)")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `waste` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`item` TEXT NOT NULL, `quantity` REAL, `unit` TEXT NOT NULL, `value` REAL NOT NULL, " +
+                        "`date` INTEGER NOT NULL, `reason` TEXT NOT NULL)"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_waste_date` ON `waste` (`date`)")
+            }
+        }
+
         @Volatile
         private var instance: AppDatabase? = null
 
         fun get(context: Context): AppDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "restaurant.db")
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .addCallback(object : Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             DEFAULT_CATEGORIES.forEach { name ->
-                                db.execSQL("INSERT INTO categories (name) VALUES (?)", arrayOf(name))
+                                db.execSQL(
+                                    "INSERT INTO categories (name, isFoodCost) VALUES (?, ?)",
+                                    arrayOf(name, if (name in FOOD_COST_CATEGORIES) 1 else 0),
+                                )
                             }
                         }
                     })

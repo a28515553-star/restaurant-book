@@ -7,10 +7,12 @@ import androidx.room.PrimaryKey
 
 /** Dates are stored as LocalDate.toEpochDay() so month ranges are simple BETWEEN queries. */
 
+/** [isFoodCost] marks raw-material categories counted in the food cost percentage. */
 @Entity(tableName = "categories", indices = [Index(value = ["name"], unique = true)])
 data class Category(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
+    val isFoodCost: Boolean = false,
 )
 
 /**
@@ -38,6 +40,9 @@ data class Expense(
     val item: String = "",
     val quantity: Double? = null,
     val unit: String = "",
+    /** Set when bought from a supplier; [credit] means not paid yet (آجل). */
+    val supplierId: Long? = null,
+    val credit: Boolean = false,
 )
 
 @Entity(tableName = "employees", indices = [Index(value = ["name"], unique = true)])
@@ -60,12 +65,64 @@ data class Salary(
     val note: String = "",
 )
 
+/**
+ * [amount] is the gross sale. For delivery apps [commission] is what the app keeps,
+ * so the restaurant actually receives amount − commission.
+ */
 @Entity(tableName = "incomes", indices = [Index("date")])
 data class Income(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val amount: Double,
     val date: Long,
     val note: String = "",
+    val method: String = INCOME_CASH,
+    val source: String = "",
+    val commission: Double = 0.0,
+)
+
+const val INCOME_CASH = "كاش"
+const val INCOME_CARD = "شبكة"
+const val INCOME_DELIVERY = "توصيل"
+
+/** Added automatically as an expense once a month on [dayOfMonth] (rent, electricity…). */
+@Entity(tableName = "recurring_expenses")
+data class RecurringExpense(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val categoryId: Long,
+    val amount: Double,
+    val dayOfMonth: Int,
+    val note: String = "",
+    val active: Boolean = true,
+    /** Last month added, as year * 12 + month − 1; 0 = never. */
+    val lastApplied: Int = 0,
+)
+
+@Entity(tableName = "suppliers", indices = [Index(value = ["name"], unique = true)])
+data class Supplier(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val phone: String = "",
+)
+
+@Entity(tableName = "supplier_payments", indices = [Index("supplierId")])
+data class SupplierPayment(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val supplierId: Long,
+    val amount: Double,
+    val date: Long,
+    val note: String = "",
+)
+
+/** Food thrown away or spoiled. [value] is its cost, for information only (already paid as an expense). */
+@Entity(tableName = "waste", indices = [Index("date")])
+data class Waste(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val item: String,
+    val quantity: Double?,
+    val unit: String = "",
+    val value: Double,
+    val date: Long,
+    val reason: String = "",
 )
 
 @Entity(tableName = "notes")
@@ -96,9 +153,21 @@ data class ExpenseWithCategory(
     val item: String,
     val quantity: Double?,
     val unit: String,
+    val supplierId: Long?,
+    val credit: Boolean,
+    val isFoodCost: Boolean,
 )
 
 data class CategoryTotal(
     val name: String,
     val total: Double,
+    val isFoodCost: Boolean,
 )
+
+data class SupplierBalance(
+    val supplier: Supplier,
+    val creditPurchases: Double,
+    val payments: Double,
+) {
+    val owed: Double get() = creditPurchases - payments
+}
