@@ -46,6 +46,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import com.ibrahim.restaurantbook.data.Expense
 import com.ibrahim.restaurantbook.data.Category
 import com.ibrahim.restaurantbook.data.Supplier
+import com.ibrahim.restaurantbook.data.Employee
+import com.ibrahim.restaurantbook.data.Salary
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
@@ -53,6 +55,27 @@ import com.ibrahim.restaurantbook.data.ExpenseWithCategory
 import java.time.LocalDate
 
 private const val NEW_CATEGORY_ID = -1L
+
+/** Pseudo category: the entry is saved as an employee withdrawal (deducted from the salary), not as an expense. */
+private const val WITHDRAWAL_ID = -2L
+private const val WITHDRAWAL_LABEL = "سحبية موظف"
+
+/** One line of the expenses list: a real expense, or an employee withdrawal shown alongside. */
+private sealed interface ExpenseLine {
+    val date: Long
+    val amount: Double
+    val key: String
+    data class Exp(val e: ExpenseWithCategory) : ExpenseLine {
+        override val date get() = e.date
+        override val amount get() = e.amount
+        override val key get() = "e${e.id}"
+    }
+    data class Wd(val w: Salary) : ExpenseLine {
+        override val date get() = w.date
+        override val amount get() = w.amount
+        override val key get() = "w${w.id}"
+    }
+}
 
 @Composable
 fun ExpensesScreen(vm: MainViewModel) {
@@ -62,16 +85,32 @@ fun ExpensesScreen(vm: MainViewModel) {
     val units by vm.units.collectAsStateWithLifecycle()
     val items by vm.items.collectAsStateWithLifecycle()
     val suppliers by vm.suppliers.collectAsStateWithLifecycle()
+    val withdrawals by vm.withdrawals.collectAsStateWithLifecycle()
+    val employees by vm.employees.collectAsStateWithLifecycle()
+    val activeEmployees = employees.filter { !it.archived }
+    val lines: List<ExpenseLine> = remember(expenses, withdrawals) {
+        (expenses.map { ExpenseLine.Exp(it) } + withdrawals.map { ExpenseLine.Wd(it) })
+            .sortedWith(compareByDescending<ExpenseLine> { it.date }.thenBy { it is ExpenseLine.Wd })
+    }
 
     // null = closed, id 0 = new entry
     var editing by remember { mutableStateOf<ExpenseWithCategory?>(null) }
     var deleting by remember { mutableStateOf<ExpenseWithCategory?>(null) }
+    var deletingWithdrawal by remember { mutableStateOf<Salary?>(null) }
+    /** The withdrawal being edited, if [editing] was opened from one. */
+    var editingWithdrawal by remember { mutableStateOf<Salary?>(null) }
     var managingCategories by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize()) {
         LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 96.dp)) {
             item {
-                TotalBanner("مصروفات الشهر", expenses.sumOf { it.amount }, ExpenseOrange)
+                val wdTotal = withdrawals.sumOf { it.amount }
+                TotalBanner(
+                    "مصروفات الشهر",
+                    expenses.sumOf { it.amount } + wdTotal,
+                    ExpenseOrange,
+                    caption = if (wdTotal > 0) "منها سحبيات موظفين ${formatAmount(wdTotal)}" else null,
+                )
             }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -81,12 +120,32 @@ fun ExpensesScreen(vm: MainViewModel) {
                     }
                 }
             }
-            if (expenses.isEmpty()) {
+            if (lines.isEmpty()) {
                 item { EmptyState("لا توجد مصروفات في هذا الشهر.\nاضغط \"إضافة مصروف\" للبدء.") }
             }
-            expenses.groupBy { it.date }.forEach { (day, list) ->
+            lines.groupBy { it.date }.forEach { (day, list) ->
                 item(key = "day-$day") { DayHeader(day, list.sumOf { it.amount }) }
-                items(list, key = { it.id }) { e ->
+                items(list, key = { it.key }) { line ->
+                    if (line is ExpenseLine.Wd) {
+                        val w = line.w
+                        EntryRow(
+                            title = "$WITHDRAWAL_LABEL · ${w.employeeName}",
+                            subtitle = listOf("تُخصم من الراتب", w.note).filter { it.isNotBlank() }.joinToString(" · "),
+                            amount = formatAmount(w.amount),
+                            amountColor = SalaryBlue,
+                            onClick = {
+                                editingWithdrawal = w
+                                editing = ExpenseWithCategory(
+                                    id = w.id, categoryId = WITHDRAWAL_ID, categoryName = WITHDRAWAL_LABEL,
+                                    amount = w.amount, date = w.date, note = w.note, item = "", quantity = null,
+                                    unit = "", supplierId = null, credit = false, isFoodCost = false,
+                                )
+                            },
+                            onDelete = { deletingWithdrawal = w },
+                        )
+                        return@items
+                    }
+                    val e = (line as ExpenseLine.Exp).e
                     EntryRow(
                         title = if (e.item.isBlank()) e.categoryName else "${e.categoryName} · ${e.item}",
                         subtitle = listOfNotNull(
@@ -103,6 +162,7 @@ fun ExpensesScreen(vm: MainViewModel) {
         }
         ExtendedFloatingActionButton(
             onClick = {
+                editingWithdrawal = null
                 editing = ExpenseWithCategory(
                     id = 0,
                     categoryId = categories.firstOrNull()?.id ?: NEW_CATEGORY_ID,
@@ -131,14 +191,31 @@ fun ExpensesScreen(vm: MainViewModel) {
             units = units,
             knownItems = items,
             suppliers = suppliers,
-            onDismiss = { editing = null },
+            employees = activeEmployees,
+            initialEmployee = editingWithdrawal?.employeeName,
+            onDismiss = { editing = null; editingWithdrawal = null },
             onSave = { newCategoryName, expense ->
-                if (expense.categoryId == NEW_CATEGORY_ID) {
-                    vm.addCategory(newCategoryName) { id -> vm.saveExpense(expense.copy(categoryId = id)) }
+                // Switched an existing withdrawal into an expense: remove the withdrawal.
+                val fromWithdrawal = editingWithdrawal
+                val newExpense = if (fromWithdrawal != null) expense.copy(id = 0) else expense
+                if (fromWithdrawal != null) vm.deleteWithdrawal(fromWithdrawal)
+                if (newExpense.categoryId == NEW_CATEGORY_ID) {
+                    vm.addCategory(newCategoryName) { id -> vm.saveExpense(newExpense.copy(categoryId = id)) }
                 } else {
-                    vm.saveExpense(expense)
+                    vm.saveExpense(newExpense)
                 }
-                editing = null
+                editing = null; editingWithdrawal = null
+            },
+            onSaveWithdrawal = { w ->
+                val fromWithdrawal = editingWithdrawal
+                if (fromWithdrawal != null) {
+                    vm.saveWithdrawal(w.copy(id = fromWithdrawal.id))
+                } else {
+                    // New entry, or an existing expense turned into a withdrawal.
+                    if (e.id != 0L) vm.deleteExpense(e.id)
+                    vm.saveWithdrawal(w.copy(id = 0))
+                }
+                editing = null; editingWithdrawal = null
             },
         )
     }
@@ -148,6 +225,14 @@ fun ExpensesScreen(vm: MainViewModel) {
             message = "حذف مصروف ${e.categoryName} بمبلغ ${formatAmount(e.amount)}؟",
             onConfirm = { vm.deleteExpense(e.id) },
             onDismiss = { deleting = null },
+        )
+    }
+
+    deletingWithdrawal?.let { w ->
+        ConfirmDeleteDialog(
+            message = "حذف سحبية ${w.employeeName} بمبلغ ${formatAmount(w.amount)}؟ ترجع لراتبه.",
+            onConfirm = { vm.deleteWithdrawal(w) },
+            onDismiss = { deletingWithdrawal = null },
         )
     }
 
@@ -164,9 +249,13 @@ private fun ExpenseDialog(
     units: List<String>,
     knownItems: List<String>,
     suppliers: List<Supplier>,
+    employees: List<Employee>,
+    initialEmployee: String?,
     onDismiss: () -> Unit,
     onSave: (newCategoryName: String, expense: Expense) -> Unit,
+    onSaveWithdrawal: (Salary) -> Unit,
 ) {
+    var employeeName by remember { mutableStateOf(initialEmployee) }
     var supplierId by remember { mutableStateOf(initial.supplierId) }
     var credit by remember { mutableStateOf(initial.credit) }
     var categoryId by remember { mutableStateOf(initial.categoryId) }
@@ -181,7 +270,10 @@ private fun ExpenseDialog(
     var showErrors by remember { mutableStateOf(false) }
 
     val amount = parseAmount(amountText)
+    val isWithdrawal = categoryId == WITHDRAWAL_ID
+    val employeeMissing = isWithdrawal && employeeName == null
     val selectedName = if (categoryId == NEW_CATEGORY_ID) "فئة جديدة…"
+    else if (isWithdrawal) WITHDRAWAL_LABEL
     else categories.firstOrNull { it.id == categoryId }?.name ?: ""
     val newNameMissing = categoryId == NEW_CATEGORY_ID && newCategoryName.isBlank()
     val quantity = parseAmount(quantityText)
@@ -191,7 +283,12 @@ private fun ExpenseDialog(
         title = if (initial.id == 0L) "مصروف جديد" else "تعديل مصروف",
         onDismiss = onDismiss,
         onSave = {
-            if (amount == null || newNameMissing || quantityInvalid) showErrors = true
+            if (isWithdrawal) {
+                if (amount == null || employeeMissing) showErrors = true
+                else onSaveWithdrawal(
+                    Salary(employeeName = employeeName!!, amount = amount, date = date.toEpochDay(), note = note.trim()),
+                )
+            } else if (amount == null || newNameMissing || quantityInvalid) showErrors = true
             else onSave(
                 newCategoryName,
                 Expense(
@@ -224,6 +321,10 @@ private fun ExpenseDialog(
                 }
                 HorizontalDivider()
                 DropdownMenuItem(
+                    text = { Text("👤 $WITHDRAWAL_LABEL (تُخصم من الراتب)") },
+                    onClick = { categoryId = WITHDRAWAL_ID; expanded = false },
+                )
+                DropdownMenuItem(
                     text = { Text("➕ فئة جديدة…") },
                     onClick = { categoryId = NEW_CATEGORY_ID; expanded = false },
                 )
@@ -239,9 +340,44 @@ private fun ExpenseDialog(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+        if (isWithdrawal) {
+            Text(
+                "الموظف",
+                style = MaterialTheme.typography.labelMedium,
+                color = if (showErrors && employeeMissing) MaterialTheme.colorScheme.error
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+            if (employees.isEmpty()) {
+                Text(
+                    "ما فيه موظفين مسجلين. أضفهم أول من قسم الموظفين.",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            } else {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(employees, key = { it.id }) { emp ->
+                        FilterChip(
+                            selected = employeeName == emp.name,
+                            onClick = { employeeName = emp.name },
+                            label = { Text(emp.name) },
+                        )
+                    }
+                }
+            }
+        }
         AmountField(amountText, { amountText = it }, isError = showErrors && amount == null)
         DateField(date) { date = it }
         NoteField(note) { note = it }
+        if (isWithdrawal) {
+            Text(
+                "تنسجل على الموظف وتنخصم من راتبه مباشرة، وتطلع في قسم الموظفين والتقرير مرة وحدة.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+            return@EntryDialog
+        }
 
         Text(
             "الكمية (اختياري): تُجمع في قسم الكميات، مثل 50 كيس فول",
