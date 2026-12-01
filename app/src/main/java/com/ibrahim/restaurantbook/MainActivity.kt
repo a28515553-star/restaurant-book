@@ -12,6 +12,7 @@ import com.ibrahim.restaurantbook.platform.DailyWorker
 import com.ibrahim.restaurantbook.ui.LockScreen
 import com.ibrahim.restaurantbook.ui.RecurringScreen
 import com.ibrahim.restaurantbook.ui.SettingsScreen
+import com.ibrahim.restaurantbook.ui.CleaningScreen
 import com.ibrahim.restaurantbook.ui.SuppliersScreen
 import com.ibrahim.restaurantbook.ui.WasteScreen
 import androidx.activity.compose.BackHandler
