@@ -12,8 +12,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         Category::class, Expense::class, Salary::class, Income::class,
         Employee::class, Note::class, HealthCard::class,
         RecurringExpense::class, Supplier::class, SupplierPayment::class, Waste::class,
+        CleaningDuty::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -27,6 +28,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun recurringDao(): RecurringDao
     abstract fun supplierDao(): SupplierDao
     abstract fun wasteDao(): WasteDao
+    abstract fun cleaningDao(): CleaningDao
 
     companion object {
         private val DEFAULT_CATEGORIES = listOf(
@@ -111,13 +113,24 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v3 → v4: workers' housing cleaning schedule. */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `cleaning_duties` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`name` TEXT NOT NULL, `date` INTEGER NOT NULL)"
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_cleaning_duties_date` ON `cleaning_duties` (`date`)")
+            }
+        }
+
         @Volatile
         private var instance: AppDatabase? = null
 
         fun get(context: Context): AppDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "restaurant.db")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .addCallback(object : Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             DEFAULT_CATEGORIES.forEach { name ->

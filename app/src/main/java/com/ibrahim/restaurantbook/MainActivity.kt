@@ -211,6 +211,7 @@ private fun MainScreen(vm: MainViewModel = viewModel()) {
                 Screen.SUPPLIERS -> SuppliersScreen(vm)
                 Screen.WASTE -> WasteScreen(vm)
                 Screen.RECURRING -> RecurringScreen(vm)
+                Screen.CLEANING -> CleaningScreen(vm)
                 Screen.SETTINGS -> SettingsScreen(vm)
             }
         }

@@ -29,6 +29,7 @@ class DailyWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         val db = AppDatabase.get(applicationContext)
         Recurring.apply(db)
         notifyHealthCards(applicationContext, db)
+        notifyCleaning(applicationContext, db)
         return Result.success()
     }
 
@@ -40,6 +41,33 @@ class DailyWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
             val request = PeriodicWorkRequestBuilder<DailyWorker>(1, TimeUnit.DAYS).build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, request)
         }
+
+        /** On a cleaning day, reminds whose turn it is so the message can be sent to the workers. */
+        suspend fun notifyCleaning(context: Context, db: AppDatabase) {
+            if (!SettingsStore(context).remindersEnabled) return
+            if (Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) return
+            val today = db.cleaningDao().onDay(LocalDate.now().toEpochDay())
+            if (today.isEmpty()) return
+            val manager = context.getSystemService(NotificationManager::class.java)
+            manager.createNotificationChannel(
+                NotificationChannel(CLEANING_CHANNEL, "تذكير نظافة السكن", NotificationManager.IMPORTANCE_DEFAULT),
+            )
+            val open = PendingIntent.getActivity(
+                context, 1, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+            )
+            val notification = NotificationCompat.Builder(context, CLEANING_CHANNEL)
+                .setSmallIcon(R.drawable.ic_launcher_foreground)
+                .setContentTitle("اليوم يوم نظافة السكن")
+                .setContentText("النظافة على: " + today.joinToString("، ") { it.name })
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build()
+            NotificationManagerCompat.from(context).notify(2, notification)
+        }
+
+        private const val CLEANING_CHANNEL = "cleaning"
 
         // Remind on these days before expiry, then weekly once expired, so it never nags daily.
         private val REMIND_DAYS = setOf(30L, 14L, 7L, 3L, 1L, 0L)

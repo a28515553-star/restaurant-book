@@ -171,3 +171,11 @@ data class SupplierBalance(
 ) {
     val owed: Double get() = creditPurchases - payments
 }
+
+/** One turn cleaning the workers' housing; [date] is an epoch day (Saturday or Tuesday by default). */
+@Entity(tableName = "cleaning_duties", indices = [Index("date")])
+data class CleaningDuty(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val date: Long,
+)

@@ -55,6 +55,7 @@ fun MoreScreen(vm: MainViewModel, onOpen: (Screen) -> Unit) {
         )
         MoreItem(Screen.RECURRING, "الإيجار والكهرباء وغيرها تنضاف تلقائياً كل شهر", ExpenseOrange, null, onOpen)
         MoreItem(Screen.WASTE, "الأكل اللي انرمى أو خرب وقيمته", LossRed, null, onOpen)
+        MoreItem(Screen.CLEANING, "دور نظافة السكن كل سبت وثلاثاء، ويرسل للواتساب", Teal, null, onOpen)
         MoreItem(Screen.SETTINGS, "قفل التطبيق، النسخة الاحتياطية، التنبيهات", Ink, null, onOpen)
     }
 }

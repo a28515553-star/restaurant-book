@@ -9,6 +9,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ShoppingCart
@@ -28,5 +29,6 @@ enum class Screen(val title: String, val icon: ImageVector, val monthly: Boolean
     SUPPLIERS("الموردين", Icons.Filled.Person, monthly = false, tab = false),
     WASTE("الهدر", Icons.Filled.Delete, monthly = true, tab = false),
     RECURRING("المصروفات الثابتة", Icons.Filled.Refresh, monthly = false, tab = false),
+    CLEANING("جدول النظافة", Icons.Filled.DateRange, monthly = false, tab = false),
     SETTINGS("الإعدادات", Icons.Filled.Settings, monthly = false, tab = false),
 }

@@ -274,3 +274,21 @@ interface WasteDao {
     @Delete
     suspend fun delete(w: Waste)
 }
+
+@Dao
+interface CleaningDao {
+    @Query("SELECT * FROM cleaning_duties ORDER BY date, id")
+    fun observeAll(): Flow<List<CleaningDuty>>
+
+    @Query("SELECT * FROM cleaning_duties WHERE date = :day ORDER BY id")
+    suspend fun onDay(day: Long): List<CleaningDuty>
+
+    @Insert
+    suspend fun insert(duty: CleaningDuty)
+
+    @Update
+    suspend fun update(duty: CleaningDuty)
+
+    @Delete
+    suspend fun delete(duty: CleaningDuty)
+}

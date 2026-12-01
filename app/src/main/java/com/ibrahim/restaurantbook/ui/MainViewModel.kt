@@ -11,6 +11,7 @@ import com.ibrahim.restaurantbook.data.Employee
 import com.ibrahim.restaurantbook.data.Expense
 import com.ibrahim.restaurantbook.data.ExpenseWithCategory
 import com.ibrahim.restaurantbook.data.HealthCard
+import com.ibrahim.restaurantbook.data.CleaningDuty
 import com.ibrahim.restaurantbook.data.Income
 import com.ibrahim.restaurantbook.data.Backup
 import com.ibrahim.restaurantbook.data.Note
@@ -99,6 +100,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val employeeDao = db.employeeDao()
     private val noteDao = db.noteDao()
     private val healthCardDao = db.healthCardDao()
+    private val cleaningDao = db.cleaningDao()
     private val recurringDao = db.recurringDao()
     private val supplierDao = db.supplierDao()
     private val wasteDao = db.wasteDao()
@@ -127,6 +129,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val incomes: StateFlow<List<Income>> = perMonth(emptyList(), incomeDao::observeRange)
     val notes: StateFlow<List<Note>> = noteDao.observeAll().state(emptyList())
     val healthCards: StateFlow<List<HealthCard>> = healthCardDao.observeAll().state(emptyList())
+    val cleaning: StateFlow<List<CleaningDuty>> = cleaningDao.observeAll().state(emptyList())
     val employees: StateFlow<List<Employee>> = employeeDao.observeAll().state(emptyList())
     val waste: StateFlow<List<Waste>> = perMonth(emptyList(), wasteDao::observeRange)
     val recurring: StateFlow<List<RecurringExpense>> = recurringDao.observeAll().state(emptyList())
@@ -330,6 +333,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun deleteHealthCard(card: HealthCard) = viewModelScope.launch { healthCardDao.delete(card) }
+
+    // --- Cleaning schedule ---
+
+    fun saveCleaning(duty: CleaningDuty) = viewModelScope.launch {
+        if (duty.id == 0L) cleaningDao.insert(duty) else cleaningDao.update(duty)
+    }
+
+    fun deleteCleaning(duty: CleaningDuty) = viewModelScope.launch { cleaningDao.delete(duty) }
 
     companion object {
         /**
