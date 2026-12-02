@@ -12,9 +12,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         Category::class, Expense::class, Salary::class, Income::class,
         Employee::class, Note::class, HealthCard::class,
         RecurringExpense::class, Supplier::class, SupplierPayment::class, Waste::class,
-        CleaningDuty::class,
+        CleaningDuty::class, WorkerPhone::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -29,6 +29,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun supplierDao(): SupplierDao
     abstract fun wasteDao(): WasteDao
     abstract fun cleaningDao(): CleaningDao
+    abstract fun workerPhoneDao(): WorkerPhoneDao
 
     companion object {
         private val DEFAULT_CATEGORIES = listOf(
@@ -124,13 +125,22 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v4 → v5: workers' WhatsApp numbers for the cleaning schedule. */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `worker_phones` (`name` TEXT NOT NULL, `phone` TEXT NOT NULL, PRIMARY KEY(`name`))"
+                )
+            }
+        }
+
         @Volatile
         private var instance: AppDatabase? = null
 
         fun get(context: Context): AppDatabase =
             instance ?: synchronized(this) {
                 instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "restaurant.db")
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .addCallback(object : Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             DEFAULT_CATEGORIES.forEach { name ->

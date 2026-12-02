@@ -179,3 +179,10 @@ data class CleaningDuty(
     val name: String,
     val date: Long,
 )
+
+/** A worker's WhatsApp number, by name, for sending cleaning turns straight to them. */
+@Entity(tableName = "worker_phones")
+data class WorkerPhone(
+    @PrimaryKey val name: String,
+    val phone: String,
+)

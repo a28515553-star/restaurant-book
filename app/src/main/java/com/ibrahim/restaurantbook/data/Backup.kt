@@ -14,7 +14,7 @@ object Backup {
     // Parents before children, so foreign keys hold while restoring.
     private val TABLES = listOf(
         "categories", "suppliers", "employees", "expenses", "salaries", "incomes", "notes",
-        "health_cards", "recurring_expenses", "supplier_payments", "waste", "cleaning_duties",
+        "health_cards", "recurring_expenses", "supplier_payments", "waste", "cleaning_duties", "worker_phones",
     )
 
     fun export(db: AppDatabase): String {

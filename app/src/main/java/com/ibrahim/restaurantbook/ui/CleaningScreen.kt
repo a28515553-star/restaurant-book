@@ -3,6 +3,10 @@ package com.ibrahim.restaurantbook.ui
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -85,11 +89,37 @@ fun sendToWhatsApp(context: Context, text: String) {
     context.startActivity(Intent.createChooser(base, "إرسال جدول النظافة"))
 }
 
+/**
+ * Turns what the user typed into an international number for wa.me, assuming Saudi numbers:
+ * 05XXXXXXXX or 5XXXXXXXX → 9665XXXXXXXX, 00… → …, other digits kept as they are.
+ */
+fun normalizePhone(raw: String): String? {
+    var d = raw.toAsciiDigits().filter { it.isDigit() }
+    if (d.startsWith("00")) d = d.drop(2)
+    if (d.length == 10 && d.startsWith("05")) d = "966" + d.drop(1)
+    if (d.length == 9 && d.startsWith("5")) d = "966$d"
+    return d.takeIf { it.length >= 8 }
+}
+
+/** Opens the WhatsApp chat with that number and the message typed in; only "send" is left to press. */
+fun sendToWhatsAppNumber(context: Context, phone: String, text: String) {
+    val number = normalizePhone(phone) ?: return sendToWhatsApp(context, text)
+    val uri = Uri.parse("https://wa.me/$number?text=" + Uri.encode(text))
+    for (pkg in listOf("com.whatsapp", "com.whatsapp.w4b", null)) {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, uri).also { if (pkg != null) it.setPackage(pkg) })
+            return
+        } catch (_: ActivityNotFoundException) {
+        }
+    }
+}
+
 @Composable
 fun CleaningScreen(vm: MainViewModel) {
     val context = LocalContext.current
     val duties by vm.cleaning.collectAsStateWithLifecycle()
     val employees by vm.employees.collectAsStateWithLifecycle()
+    val phones by vm.workerPhones.collectAsStateWithLifecycle()
     val today = LocalDate.now().toEpochDay()
     val upcoming = duties.filter { it.date >= today }
     val past = duties.filter { it.date < today }.sortedByDescending { it.date }.take(8)
@@ -113,7 +143,7 @@ fun CleaningScreen(vm: MainViewModel) {
                     Column(Modifier.padding(16.dp)) {
                         Text("النظافة كل سبت وثلاثاء", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text(
-                            "اكتب اسم الشخص والتطبيق يحدد اليوم الجاي. اضغط زر الإرسال وتنفتح لك الرسالة في الواتساب، اختر قروب العمال واضغط إرسال.",
+                            "اكتب اسم الشخص ورقمه، والتطبيق يحدد اليوم الجاي ويفتح الواتساب على رقمه والرسالة جاهزة، ما عليك إلا تضغط إرسال. وزر القروب يرسلها لقروب العمال.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(top = 4.dp),
@@ -135,13 +165,17 @@ fun CleaningScreen(vm: MainViewModel) {
             }
             if (upcoming.isNotEmpty()) item { SectionTitle("الأدوار الجاية") }
             items(upcoming, key = { it.id }) { d ->
-                DutyRow(d, isToday = d.date == today, onClick = { editing = d }, onSend = {
-                    sendToWhatsApp(context, cleaningMessage(d))
-                }, onDelete = { deleting = d })
+                val phone = phones[d.name]
+                DutyRow(
+                    d, isToday = d.date == today, onClick = { editing = d },
+                    onSendPerson = phone?.let { { sendToWhatsAppNumber(context, it, cleaningMessage(d)) } },
+                    onSend = { sendToWhatsApp(context, cleaningMessage(d)) },
+                    onDelete = { deleting = d },
+                )
             }
             if (past.isNotEmpty()) item { SectionTitle("آخر الأدوار") }
             items(past, key = { it.id }) { d ->
-                DutyRow(d, isToday = false, past = true, onClick = { editing = d }, onSend = null, onDelete = { deleting = d })
+                DutyRow(d, isToday = false, past = true, onClick = { editing = d }, onSendPerson = null, onSend = null, onDelete = { deleting = d })
             }
         }
         ExtendedFloatingActionButton(
@@ -158,17 +192,23 @@ fun CleaningScreen(vm: MainViewModel) {
         var name by remember(d) { mutableStateOf(d.name) }
         var date by remember(d) { mutableStateOf(LocalDate.ofEpochDay(d.date)) }
         var showError by remember(d) { mutableStateOf(false) }
+        var phone by remember(d) { mutableStateOf(phones[d.name] ?: "") }
+        val phoneInvalid = phone.isNotBlank() && normalizePhone(phone) == null
         val othersTaken = duties.filter { it.id != d.id }.map { it.date }.toSet()
         EntryDialog(
             title = if (d.id == 0L) "دور نظافة جديد" else "تعديل دور النظافة",
             onDismiss = { editing = null },
             onSave = {
-                if (name.isBlank()) showError = true
+                if (name.isBlank() || phoneInvalid) showError = true
                 else {
                     val saved = d.copy(name = name.trim(), date = date.toEpochDay())
                     vm.saveCleaning(saved)
+                    if (phone.trim() != (phones[saved.name] ?: "")) vm.savePhone(saved.name, phone)
                     editing = null
-                    if (d.id == 0L) sendToWhatsApp(context, cleaningMessage(saved))
+                    if (d.id == 0L) {
+                        if (phone.isNotBlank()) sendToWhatsAppNumber(context, phone, cleaningMessage(saved))
+                        else sendToWhatsApp(context, cleaningMessage(saved))
+                    }
                 }
             },
         ) {
@@ -180,7 +220,19 @@ fun CleaningScreen(vm: MainViewModel) {
                 isError = showError && name.isBlank(),
                 modifier = Modifier.fillMaxWidth(),
             )
-            SuggestionRow(names.filter { it != name }.take(12)) { name = it }
+            SuggestionRow(names.filter { it != name }.take(12)) { picked ->
+                name = picked
+                phones[picked]?.let { phone = it }
+            }
+            OutlinedTextField(
+                value = phone,
+                onValueChange = { phone = it },
+                label = { Text("رقم الواتساب (مثل 05xxxxxxxx)") },
+                singleLine = true,
+                isError = showError && phoneInvalid,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                modifier = Modifier.fillMaxWidth(),
+            )
             DateField(date, "يوم النظافة") { date = it }
             Text(
                 "يوم ${dayName.format(date)} الموافق ${numericDate.format(date)}" +
@@ -195,7 +247,8 @@ fun CleaningScreen(vm: MainViewModel) {
             }
             if (d.id == 0L) {
                 Text(
-                    "بعد الحفظ تنفتح الرسالة في الواتساب.",
+                    if (phone.isNotBlank()) "بعد الحفظ ينفتح الواتساب على رقم $name والرسالة جاهزة، اضغط إرسال."
+                    else "بعد الحفظ تنفتح الرسالة في الواتساب، اختر قروب العمال.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -213,6 +266,7 @@ private fun DutyRow(
     isToday: Boolean,
     past: Boolean = false,
     onClick: () -> Unit,
+    onSendPerson: (() -> Unit)?,
     onSend: (() -> Unit)?,
     onDelete: () -> Unit,
 ) {
@@ -229,9 +283,14 @@ private fun DutyRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            if (onSendPerson != null) {
+                IconButton(onClick = onSendPerson) {
+                    Icon(Icons.Filled.Person, contentDescription = "إرسال له على الواتساب", tint = ProfitGreen)
+                }
+            }
             if (onSend != null) {
                 IconButton(onClick = onSend) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "إرسال للواتساب", tint = ProfitGreen)
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "إرسال لقروب العمال", tint = Teal)
                 }
             }
             IconButton(onClick = onDelete) {

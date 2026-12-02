@@ -12,6 +12,7 @@ import com.ibrahim.restaurantbook.data.Expense
 import com.ibrahim.restaurantbook.data.ExpenseWithCategory
 import com.ibrahim.restaurantbook.data.HealthCard
 import com.ibrahim.restaurantbook.data.CleaningDuty
+import com.ibrahim.restaurantbook.data.WorkerPhone
 import com.ibrahim.restaurantbook.data.Income
 import com.ibrahim.restaurantbook.data.Backup
 import com.ibrahim.restaurantbook.data.Note
@@ -101,6 +102,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val noteDao = db.noteDao()
     private val healthCardDao = db.healthCardDao()
     private val cleaningDao = db.cleaningDao()
+    private val workerPhoneDao = db.workerPhoneDao()
     private val recurringDao = db.recurringDao()
     private val supplierDao = db.supplierDao()
     private val wasteDao = db.wasteDao()
@@ -130,6 +132,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val notes: StateFlow<List<Note>> = noteDao.observeAll().state(emptyList())
     val healthCards: StateFlow<List<HealthCard>> = healthCardDao.observeAll().state(emptyList())
     val cleaning: StateFlow<List<CleaningDuty>> = cleaningDao.observeAll().state(emptyList())
+    val workerPhones: StateFlow<Map<String, String>> =
+        workerPhoneDao.observeAll().map { list -> list.associate { it.name to it.phone } }.state(emptyMap())
     val employees: StateFlow<List<Employee>> = employeeDao.observeAll().state(emptyList())
     val waste: StateFlow<List<Waste>> = perMonth(emptyList(), wasteDao::observeRange)
     val recurring: StateFlow<List<RecurringExpense>> = recurringDao.observeAll().state(emptyList())
@@ -341,6 +345,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun deleteCleaning(duty: CleaningDuty) = viewModelScope.launch { cleaningDao.delete(duty) }
+
+    fun savePhone(name: String, phone: String) = viewModelScope.launch {
+        if (phone.isBlank()) workerPhoneDao.delete(name) else workerPhoneDao.upsert(WorkerPhone(name, phone.trim()))
+    }
 
     companion object {
         /**

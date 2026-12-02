@@ -292,3 +292,15 @@ interface CleaningDao {
     @Delete
     suspend fun delete(duty: CleaningDuty)
 }
+
+@Dao
+interface WorkerPhoneDao {
+    @Query("SELECT * FROM worker_phones ORDER BY name")
+    fun observeAll(): Flow<List<WorkerPhone>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(phone: WorkerPhone)
+
+    @Query("DELETE FROM worker_phones WHERE name = :name")
+    suspend fun delete(name: String)
+}
