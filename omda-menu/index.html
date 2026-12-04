@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>منيو عمدة الفول</title>
+<meta name="theme-color" content="#a4111a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: لافتة محل عصير شعبي: دافئة، مشبعة، واضحة الأسعار.
+   IDEA: نفس بوستر "عصيرات العمدة" لكن يتصفح على الجوال.
+   PICTURE: ضربة فرشاة حمراء عليها الاسم، وصف كاسات العصير الحقيقية تحتها.
+   COLOUR and TYPE: أحمر عنابي + برتقالي متدرج + ذهبي للحدود + كريمي للبطاقات، خط Cairo ثقيل.
+   LAYOUT: رأس كامل العرض، شريط أقسام ثابت، كل قسم بشريطة حمراء وجدول أحجام وأسعار. */
+:root{color-scheme:light dark;
+--red:#b3121b;--red2:#7c0a10;--gold:#f4b43a;--orange:#f58220;
+--bg:light-dark(#fde3b8,#2a0b07);--bg2:light-dark(#f9a64a,#4a120a);
+--card:light-dark(#fff8ea,#3a130c);--line:light-dark(#f3d29a,#6a2a17);
+--ink:light-dark(#3b1a10,#fbe9d0);--muted:light-dark(#7a4a32,#d9b48f);--price:light-dark(#b3121b,#ffcf5c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:linear-gradient(180deg,var(--bg2) 0,var(--bg) 520px) no-repeat,var(--bg);color:var(--ink);font:600 16px/1.55 Cairo,Tahoma,system-ui,sans-serif;overflow-x:clip}
+img{display:block;max-width:100%}
+.wrap{max-width:1100px;margin:auto;padding:0 max(3vw,12px)}
+/* رأس الصفحة */
+header{position:relative;text-align:center;padding:26px 12px 8px;overflow:hidden}
+.leaf{position:absolute;top:-14px;width:min(150px,26vw);pointer-events:none}
+.leaf.l{left:-18px;transform:scaleX(-1)}.leaf.r{right:-18px}
+.brush{position:relative;display:inline-grid;place-items:center;padding:14px clamp(28px,7vw,70px) 20px}
+.brush svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 6px 10px #7c0a1055)}
+h1{position:relative;margin:0;color:#fff;font-weight:900;font-size:clamp(44px,11vw,84px);line-height:1.05;text-shadow:0 3px 0 #7c0a10,0 6px 14px #0004}
+.sub{display:inline-block;margin-top:6px;padding:6px 22px;border-radius:40px;background:linear-gradient(#fff9ea,#fde7bf);border:2px solid var(--gold);color:var(--red2);font-weight:800;font-size:clamp(16px,3.6vw,22px);box-shadow:0 4px 10px #a4111a33}
+/* شريط الكاسات */
+.show{margin:18px 0 6px}
+.glasses{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 12px;scrollbar-width:none}
+.glasses::-webkit-scrollbar{display:none}
+.g{flex:0 0 96px;scroll-snap-align:start;text-align:center}
+.g img{width:96px;height:189px;object-fit:cover;border-radius:16px;box-shadow:0 6px 14px #7c0a1033;background:#fff3dc}
+.pill{display:inline-block;margin-top:-16px;position:relative;padding:2px 14px;border-radius:20px;background:#fff8ea;border:2px solid var(--red);color:var(--red2);font-weight:800;font-size:15px;white-space:nowrap}
+.perks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:4px}
+.perk{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:16px;background:var(--card);border:2px solid var(--line);color:var(--red2);font-weight:800;font-size:14px;line-height:1.3}
+:root:not([data-theme=light]) .perk{color:light-dark(var(--red2),#ffd88a)}
+.perk i{flex:none;width:34px;height:34px;border-radius:50%;background:var(--red);display:grid;place-items:center}
+.perk svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:640px){.perks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* التنقل */
+nav{position:sticky;top:0;z-index:5;background:linear-gradient(90deg,var(--red2),var(--red),var(--red2));border-block:3px solid var(--gold);box-shadow:0 4px 12px #0003}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:8px max(3vw,12px);scrollbar-width:none;max-width:1100px;margin:auto}
+.tabs::-webkit-scrollbar{display:none}
+.tabs a{flex:none;padding:6px 16px;min-height:40px;display:flex;align-items:center;border-radius:30px;color:#fff;text-decoration:none;font-weight:800;font-size:15px;border:2px solid #ffffff40}
+.tabs a.on{background:#fff8ea;color:var(--red);border-color:var(--gold)}
+.tabs a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.find{max-width:1100px;margin:14px auto 0;padding:0 max(3vw,12px)}
+.find input{width:100%;font:inherit;font-size:16px;padding:11px 18px;border-radius:30px;border:2px solid var(--gold);background:var(--card);color:var(--ink)}
+.empty{display:none;text-align:center;color:var(--muted);padding:30px 0}
+/* الأقسام */
+section{margin:30px 0 10px;scroll-margin-top:70px}
+.ribbon{display:flex;justify-content:center;margin-bottom:-14px;position:relative;z-index:1}
+h2{margin:0;padding:6px 34px 8px;border-radius:30px 30px 14px 14px;background:linear-gradient(#c5161f,var(--red2));color:#fff;font-weight:900;font-size:clamp(24px,5vw,32px);line-height:1.2;border:3px solid var(--gold);box-shadow:0 6px 14px #7c0a1044;text-shadow:0 2px 0 #0003}
+.box{background:var(--card);border:3px solid var(--gold);border-radius:24px;padding:28px 14px 14px;box-shadow:0 10px 24px #7c0a1022;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:start}
+.box>.pic{width:150px;align-self:center;border-radius:18px;overflow:hidden;box-shadow:0 6px 14px #7c0a1033}
+.note{grid-column:1/-1;margin:0;color:var(--muted);font-size:14px;text-align:center}
+table{width:100%;border-collapse:separate;border-spacing:0}
+th{padding:0 3px 8px;vertical-align:bottom}
+.sz{width:100%;font:inherit;text-align:center;cursor:pointer;border:0;padding:0;background:none;display:block}
+.sz span{display:block;border-radius:10px 10px 0 0;background:var(--red);color:#fff;font-size:13px;font-weight:800;padding:3px 4px;white-space:nowrap}
+.sz b{display:block;border:2px solid var(--line);border-top:0;border-radius:0 0 10px 10px;background:light-dark(#fff,#2a0d08);color:var(--price);font-size:20px;font-weight:900;padding:2px 4px;white-space:nowrap}
+.sz span:only-child{border-radius:10px;padding-block:8px}
+.sz b small{font-size:13px;font-weight:800}
+th.on .sz span:only-child,.sizes .sz.on span:only-child{background:var(--gold);color:var(--red2)}
+th.on .sz b{background:var(--gold);color:var(--red2);border-color:var(--gold)}
+td{padding:7px 6px;border-top:1px dashed var(--line);text-align:center;font-size:14px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+td:first-child{text-align:start;color:var(--ink);font-weight:800;font-size:16px;white-space:normal}
+td.on{color:var(--ink);font-weight:800;background:light-dark(#fdefd2,#4a1a0f)}
+td .p{color:var(--price);font-weight:900}
+tr:hover td{background:light-dark(#fde6bd,#52200f)}
+.hint{display:none}
+/* على الجوال: نعرض الحجم المختار فقط */
+@media(max-width:700px){
+ .box{grid-template-columns:minmax(0,1fr);padding-inline:10px}
+ .box>.pic{display:none}
+ .hint{display:block;margin:0 0 6px;text-align:center;font-size:13px;color:var(--muted)}
+ .sizes{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:5px;margin-bottom:8px}
+ .sizes .sz span{font-size:12px;padding-inline:2px}.sizes .sz b{font-size:18px}
+ table thead{display:none}
+ td.x{display:none}
+}
+@media(min-width:701px){.sizes,.hint{display:none}}
+.sizes .sz{border-radius:10px;outline:0}
+.sizes .sz.on b{background:var(--gold);color:var(--red2);border-color:var(--gold)}
+.salad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.salad .sz{cursor:default}
+@media(max-width:700px){.salad{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.banner{margin:30px 0 0;border-radius:22px;overflow:hidden;border:3px solid var(--gold);box-shadow:0 10px 24px #7c0a1033}
+footer{margin-top:30px;background:linear-gradient(90deg,var(--red2),var(--red),var(--red2));border-top:3px solid var(--gold);color:#fff;text-align:center;padding:18px 12px 26px}
+footer p{display:inline-block;margin:0;padding:6px 22px;border-radius:30px;background:#fff8ea;color:var(--red2);font-weight:800;border:2px solid var(--gold)}
+footer small{display:block;margin-top:10px;opacity:.85;font-size:13px}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}.g img{transition:transform .25s}.g:hover img{transform:translateY(-4px) rotate(-2deg)}}
+</style>
+</head>
+<body>
+<header>
+  <svg class="leaf r" viewBox="0 0 160 120" aria-hidden="true"><defs><linearGradient id="lf" x1="0" x2="1"><stop offset="0" stop-color="#2f8f2a"/><stop offset="1" stop-color="#8ccf3c"/></linearGradient></defs><path d="M160 0C110 10 60 30 40 80c40 10 90-10 120-50Z" fill="url(#lf)"/><path d="M160 6C120 30 80 55 48 76" stroke="#1f6b1c" stroke-width="2" fill="none"/><path d="M150 0c-20 30-50 45-80 45 10-25 40-40 80-45Z" fill="#3ea12f"/></svg>
+  <svg class="leaf l" viewBox="0 0 160 120" aria-hidden="true"><path d="M160 0C110 10 60 30 40 80c40 10 90-10 120-50Z" fill="url(#lf)"/><path d="M160 6C120 30 80 55 48 76" stroke="#1f6b1c" stroke-width="2" fill="none"/><path d="M150 0c-20 30-50 45-80 45 10-25 40-40 80-45Z" fill="#3ea12f"/></svg>
+  <div class="brush">
+    <svg viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path fill="#b3121b" d="M14 22 40 10l60 6 50-12 70 8 60-6 60 8 40-4-6 20 16 14-10 18 8 22-20 10 6 14-44-6-60 10-70-8-56 10-60-10-50 10-30-12 8-14-16-14 10-20-14-16 18-8Z"/><path fill="#8d0d14" d="M30 90l80-6 90 8 80-6 90 4-8 10-90 4-80-6-80 8-80-4Z" opacity=".7"/></svg>
+    <h1>عمدة الفول</h1>
+  </div>
+  <div><span class="sub">قائمة الأسعار والسعرات الحرارية</span></div>
+</header>
+
+<div class="wrap show" aria-label="عصائر طبيعية طازجة">
+  <div class="glasses" id="glasses"></div>
+  <div class="perks">
+    <div class="perk"><i><svg viewBox="0 0 24 24"><path d="M5 19C5 10 11 5 20 4c0 9-5 15-14 15M5 19l8-8"/></svg></i>غنية بالفيتامينات</div>
+    <div class="perk"><i><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></i>تعزز المناعة</div>
+    <div class="perk"><i><svg viewBox="0 0 24 24"><path d="M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z"/><path d="M6 11h3l1.5-2.5 2 5 1.5-2.5h4"/></svg></i>تدعم صحة القلب</div>
+    <div class="perk"><i><svg viewBox="0 0 24 24"><path d="M9 3v4c0 2 2 3 4 3h1a4 4 0 0 1 4 4v1a6 6 0 0 1-6 6H9a4 4 0 0 1-4-4v-1c0-2 2-3 4-3"/></svg></i>تحسن الهضم</div>
+  </div>
+</div>
+
+<nav aria-label="أقسام المنيو"><div class="tabs" id="tabs"></div></nav>
+<div class="find"><input id="q" type="search" placeholder="ابحث عن صنف… مثل: مانجو" aria-label="بحث في المنيو" autocomplete="off"></div>
+
+<main class="wrap">
+  <div id="menu"></div>
+  <p class="empty" id="empty">ما لقينا صنف بهذا الاسم</p>
+  <img class="banner" src="img/banner.webp" alt="عصيرات العمدة: طبيعية طازجة" loading="lazy" width="1400" height="467">
+</main>
+
+<footer>
+  <p>تختلف السعرات الحرارية حسب الحجم والإضافات</p>
+  <small>الأسعار بالريال السعودي</small>
+</footer>
+
+<script>
+{
+/* ======= بيانات المنيو: عدّل الأسماء والأسعار من هنا ======= */
+const CUP = ['كاس صغير','كاس وسط','كاس كبير','جالون صغير','جالون كبير'];
+const SECTIONS = [
+  /* قسم الفول: أضف الأصناف هنا وسيظهر القسم تلقائياً، مثال:
+  {id:'foul', title:'قسم الفول', sizes:[['صحن صغير',5],['صحن وسط',8],['صحن كبير',10]], items:[['فول سادة'],['فول بالزيت']]}, */
+  {id:'juices', title:'قسم العصائر', pic:'mango', sizes:CUP.map((n,i)=>[n,[5,8,10,15,20][i]]), items:[
+    ['أفوكادو مانجو',[175,220,265,615,950]],['أفوكادو جوافة',[145,180,215,500,800]],['أفوكادو موز',[115,145,175,410,1010]],
+    ['المتزوجين',[170,210,255,590,1060]],['كيوي زنجبيل',[10,12,14,30,45]],['تفاح موز حليب',[115,145,175,410,1010]],
+    ['ليمون فراولة',[110,130,150,400,900]],['توت جوافة',[170,210,255,590,1060]],['أنناس رمان',[90,115,140,320,880]],
+    ['فراولة توت',[115,145,175,410,1010]],['رمان برتقال',[145,180,215,500,800]],['كيوي برتقال',[170,210,255,590,1060]],
+    ['أنناس برتقال',[70,85,100,245,800]],['ليمون نعناع',[230,290,350,810,1160]],['أنناس كيوي',[70,85,100,245,600]],
+    ['موز بالعسل',[90,110,130,280,900]],['شمام موز حليب',[145,180,215,500,800]],['موز فراولة',[70,85,100,245,800]],
+    ['تفاح كيوي',[230,290,350,810,1160]],['تمر حليب',[90,110,130,280,900]]]},
+  {id:'mixes', title:'قسم الخلطات', pic:'cocktail', sizes:CUP.map((n,i)=>[n,[5,8,10,20,25][i]]), items:[
+    ['خلطة ليالي جدة',[155,195,230,545,1015]],['خلطة العمدة',[200,250,300,700,730]],['خلطة جي',[155,195,230,545,1015]],
+    ['خلطة سوبر جي',[150,190,230,520,1020]],['خلطة كوكتيل',[125,155,185,435,780]],['خلطة أصفهاني',[145,180,220,510,1015]],
+    ['خلطة عربي',[125,155,185,435,780]],['خلطة إنجليزي',[180,225,270,630,900]],['خلطة فرنسي',[190,240,300,750,950]],
+    ['خلطة إيطالي',[125,155,185,435,780]],['خلطة ملكي',[145,180,220,510,1015]],['خلطة فيتامين سي',[190,240,300,750,950]],
+    ['خلطة عوار قلب',[180,225,270,630,900]],['خلطة ركب',[125,155,185,435,780]],['خلطة تخسيس',[170,210,280,650,850]],
+    ['خلطة 2030',[145,180,220,510,1015]],['خلطة قلب الأسد',[180,225,270,630,900]],['خلطة الرياضيين',[160,200,230,550,750]],
+    ['خلطة ليالي عدن',[140,180,250,530,680]],['خلطة أفوكادو مغربي',[145,180,220,510,1015]],['خلطة فقر الدم',[180,225,270,630,900]]]},
+  {id:'fresh', title:'عصائر طازجة', pic:'mangojuice', sizes:CUP.map((n,i)=>[n,[5,8,10,15,20][i]]), items:[
+    ['مانجو',[170,210,255,599,855]],['جوافة',[120,145,175,175,585]],['فراولة',[85,100,125,295,420]],['رمان',[80,100,128,300,440]],
+    ['برتقال',[200,260,300,620,1030]],['ليمون',[15,18,20,50,70]],['كيوي',[65,80,100,230,330]],['جزر',[75,90,110,260,375]],
+    ['شمام',[115,145,185,400,575]],['أناناس',[90,110,135,315,415]],['توت',[15,20,25,35,45]],['بابايا',[75,80,90,250,350]],
+    ['حبحب',[65,85,100,235,340]],['أفوكادو',[185,230,275,645,920]],['زنجبيل',[20,25,35,80,120]],['تفاح',[95,114,153,375,485]],
+    ['عنب',[10,13,15,35,50]]]},
+  {id:'shake', title:'ميلك شيك', pic:'shake', sizes:CUP.map((n,i)=>[n,[5,8,10,20,25][i]]), items:[
+    ['جالكسي',[544,680,814]],['سنكرس',[530,660,880]],['توكس',[544,680,814]],['أوريو',[360,430,750]],['باونتي',[570,680,860]],
+    ['كيت كات',[550,690,750]],['مارس',[530,660,800]],['ديري ميلك',[544,680,810]],['فراولة',[570,690,880]],['مانجو',[560,670,860]]]},
+  /* مشروبات الطاقة: السعر يختلف لكل صنف، فالأرقام هنا أسعار وليست سعرات */
+  {id:'energy', title:'مشروبات الطاقة', pic:'energy', priced:true, sizes:[['كاس وسط'],['كاس كبير'],['جالون صغير'],['جالون كبير']], items:[
+    ['ماركوس',[10,12,20,25]],['بلاك',[10,12,20,25]],['مخلوط',[10,12,20,25]],['بلوبيري',[10,12,20,25]],
+    ['موهيتو',[10,12,20,25]],['كود رد',[10,12,20,25]],['سفن أب',[8,10,20,25]],['ريد بول',[null,17,25,30]]]},
+  {id:'salad', title:'سلطة الفواكه', pic:'salad', sizes:[['كاس كبير',10],['صحن صغير',15],['صحن وسط',20],['صحن كبير',25]], items:[]}
+];
+const GLASSES=[['orange','برتقال'],['lemon','ليمون'],['banana','موز'],['pineapple','أناناس'],['strawberry','فراولة'],['kiwi','كيوي'],
+  ['mango','مانجو'],['watermelon','حبحب'],['melon','شمام'],['berry','توت'],['cocktail','كوكتيل']];
+/* ============================================================ */
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const sel={};
+const list=SECTIONS.filter(s=>s.items.length||s.id==='salad');
+
+$('glasses').innerHTML=GLASSES.map(([f,n])=>`<div class="g"><img src="img/${f}.webp" alt="عصير ${esc(n)}" width="96" height="189" loading="lazy"><span class="pill">${esc(n)}</span></div>`).join('');
+$('tabs').innerHTML=list.map(s=>`<a href="#${s.id}">${esc(s.title)}</a>`).join('');
+
+const sz=(s,i,tag='button')=>{const [n,p]=s.sizes[i];
+  return `<${tag} class="sz"${tag==='button'?` type="button" data-s="${s.id}" data-i="${i}"`:''}><span>${esc(n)}</span>${p!=null?`<b>${p} <small>ريال</small></b>`:''}</${tag}>`};
+const cell=(s,v)=>v==null?'—':s.priced?`<span class="p">${v} ريال</span>`:`<span dir="ltr">${v} kcal</span>`;
+
+function render(){
+  $('menu').innerHTML=list.map(s=>{
+    sel[s.id]??=0;
+    const pic=s.pic?`<img class="pic" src="img/${s.pic}.webp" alt="" loading="lazy">`:'';
+    if(!s.items.length) return `<section id="${s.id}"><div class="ribbon"><h2>${esc(s.title)}</h2></div><div class="box"><div class="salad">${s.sizes.map((_,i)=>sz(s,i,'div')).join('')}</div>${pic}</div></section>`;
+    const n=s.sizes.length, k=sel[s.id];
+    return `<section id="${s.id}"><div class="ribbon"><h2>${esc(s.title)}</h2></div><div class="box"><div>
+      <p class="hint">${s.priced?'اختر الحجم لعرض السعر':'اختر الحجم لعرض السعرات'}</p>
+      <div class="sizes" style="--n:${n}">${s.sizes.map((_,i)=>sz(s,i).replace('class="sz"',`class="sz${i===k?' on':''}" aria-pressed="${i===k}"`)).join('')}</div>
+      <table><thead><tr><th></th>${s.sizes.map((_,i)=>`<th class="${i===k?'on':''}">${sz(s,i)}</th>`).join('')}</tr></thead><tbody>
+      ${s.items.map(([name,v])=>`<tr data-n="${esc(name)}"><td>${esc(name)}</td>${Array.from({length:n},(_,i)=>`<td class="${i===k?'on':'x'}">${cell(s,v[i])}</td>`).join('')}</tr>`).join('')}
+      </tbody></table></div>${pic}</div></section>`;
+  }).join('');
+  filter();
+}
+
+function filter(){
+  const q=$('q').value.trim().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه');
+  let any=false;
+  document.querySelectorAll('#menu section').forEach(sec=>{
+    const rows=sec.querySelectorAll('tbody tr');let vis=0;
+    rows.forEach(r=>{const n=r.dataset.n.replace(/[أإآ]/g,'ا').replace(/ة/g,'ه');const ok=!q||n.includes(q);r.hidden=!ok;if(ok)vis++});
+    const show=!q||vis>0||(!rows.length&&sec.querySelector('h2').textContent.includes(q));
+    sec.hidden=!show; if(show) any=true;
+  });
+  $('empty').style.display=any?'none':'block';
+}
+
+$('menu').addEventListener('click',e=>{
+  const b=e.target.closest('.sz');if(!b||!b.dataset.s)return;
+  const s=b.dataset.s;sel[s]=+b.dataset.i;
+  try{localStorage.setItem('omda-sizes',JSON.stringify(sel))}catch(_){}
+  render();
+});
+$('q').addEventListener('input',filter);
+try{Object.assign(sel,JSON.parse(localStorage.getItem('omda-sizes')||'{}'))}catch(_){}
+render();
+
+/* تمييز القسم الظاهر في شريط الأقسام */
+const tabs=[...document.querySelectorAll('#tabs a')];
+const io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){tabs.forEach(a=>{const on=a.hash==='#'+en.target.id;a.classList.toggle('on',on);if(on){const t=$('tabs');t.scrollTo({left:a.offsetLeft-(t.clientWidth-a.offsetWidth)/2})}})}})},{rootMargin:'-80px 0px -70% 0px'});
+const watch=()=>document.querySelectorAll('#menu section').forEach(s=>io.observe(s));
+watch();new MutationObserver(watch).observe($('menu'),{childList:true});
+}
+</script>
+</body>
+</html>
