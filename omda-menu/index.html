@@ -4,172 +4,180 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="only light">
-<meta name="theme-color" content="#FEDBA0">
+<meta name="theme-color" content="#FAF4E8">
+<meta name="description" content="منيو مطعم عمدة الفول، جدة، حي القرينية، شارع الثمانين">
 <title>منيو عمدة الفول</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE: مطعم فول شعبي دافئ ومشرق بألوان بوستر «عصيرات العمدة».
-   IDEA: المنيو كدفتر أقسام تقلّبه بإصبعك، صفحة لكل قسم.
-   PICTURE: شعار صحن الفول، وأيقونة لكل قسم تتحرك مرة واحدة عند اختياره.
-   COLOUR and TYPE: خلفية #FEDBA0→#FDD483، أحمر #B6111A، برتقالي وذهبي للسعر والحجم المختار. Tajawal.
-   LAYOUT: شريط علوي ثابت (الشعار، التبويبان، الأقسام)، قسم واحد في الوسط، شريط طلب سفلي ثابت. */
+/* VOICE: مطعم فول شعبي في جدة: دافئ، أصيل، هادئ ومرتب.
+   IDEA: Modern Heritage Minimalism — مثل ورقة منيو مطبوعة على ورق كريمي بحبر بني محمر وخط ذهبي رفيع.
+   PICTURE: بلا زخارف؛ صور العصير الحقيقية الصغيرة فقط عند أقسامها.
+   COLOUR and TYPE: كريمي #FAF4E8 / بني محمر #682C22 / ذهبي عسلي #DDA13B للإرشاد فقط. Tajawal.
+   LAYOUT: شريط علوي قصير، قسم واحد في الشاشة، صفوف أسعار بمحاذاة ثابتة، شريط طلب صغير. */
 
-/* ================= الألوان والمقاسات ================= */
+/* ================= المتغيرات ================= */
 :root{
   color-scheme:light;
-  --bg1:#FEDBA0; --bg2:#FDD483;                 /* الخلفية 60% */
-  --card:#FEF6DE; --edge:#FDF1D5;               /* البطاقات */
-  --red:#B6111A; --red-d:#8A0109;               /* الثانوي 30% */
-  --orange:#F8A34A; --gold:#F8C16F;             /* الجذب 10% */
-  --ink:#3B1A0E; --ink2:#8A4D20;                /* النصوص */
-  --leaf:#338000;                               /* زينة قليلة */
-  --line:#F1DDB0;
-  --shadow:0 1px 2px rgba(138,1,9,.06),0 4px 14px rgba(138,1,9,.07);
-  --shadow-up:0 2px 4px rgba(138,1,9,.08),0 10px 24px rgba(138,1,9,.14);
-  --ease:cubic-bezier(.22,.8,.3,1);
-  --top:180px; --bottom:76px;                    /* يُحسبان بالجافاسكربت */
+  /* الألوان */
+  --cream:#FAF4E8;          /* 60% الخلفية */
+  --brown:#682C22;          /* 30% العناوين والأسعار والنشط */
+  --gold:#DDA13B;           /* 10% خطوط الإرشاد فقط (ليس للنص) */
+  --white:#FFFFFF;
+  --paper:#FFFDF8;          /* البطاقات */
+  --ink:#2E1F1A;            /* النص الأساسي */
+  --muted:#6E5A4E;          /* النص الثانوي: تباين 6:1 على الكريمي */
+  --line:#EADFCB;           /* الحدود الخفيفة */
+  --tint:#F3E9D6;           /* خلفية رأس الأحجام */
+  /* المسافات */
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  /* المقاسات */
+  --r:12px; --tap:44px; --max:680px;
+  --f-xs:13px; --f-sm:14px; --f-md:17px; --f-price:19px; --f-h2:24px;
+  --dur:180ms; --ease:cubic-bezier(.2,.7,.3,1);
+  --top:140px; --bottom:68px;     /* يُحسبان من الجافاسكربت */
 }
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-body{margin:0;min-height:100vh;color:var(--ink);font:400 16px/1.6 Tajawal,Cairo,Tahoma,system-ui,sans-serif;
-  background:linear-gradient(180deg,var(--bg1),var(--bg2)) fixed;overflow-x:clip;
-  padding-top:var(--top);padding-bottom:calc(var(--bottom) + 20px)}
-button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--cream);color:var(--ink);font:400 16px/1.6 Tajawal,Cairo,Tahoma,system-ui,sans-serif;
+  padding-top:var(--top);padding-bottom:calc(var(--bottom) + var(--s5));overflow-x:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
 a{color:inherit;text-decoration:none}
-:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+:focus-visible{outline:2px solid var(--brown);outline-offset:2px;border-radius:6px}
 [hidden]{display:none!important}
-.wrap{max-width:860px;margin:0 auto;padding:0 14px}
+.wrap{max-width:var(--max);margin:0 auto;padding:0 var(--s4)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
 
-/* ================= الشريط العلوي الثابت ================= */
-.top{position:fixed;inset:0 0 auto;z-index:20;padding-top:env(safe-area-inset-top);
-  background:rgba(254,219,160,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-  box-shadow:0 1px 0 rgba(138,77,32,.12),0 8px 20px -14px rgba(138,1,9,.45)}
-.hd{display:flex;align-items:center;gap:10px;padding:8px 0 6px}
-.logo{flex:none;width:44px;height:44px}
-.brand{flex:1}
-.brand h1{margin:0;font-weight:800;font-size:22px;line-height:1.15;color:var(--red)}
-.brand p{margin:0;font-size:13px;color:var(--ink2)}
-.ib{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--red);box-shadow:var(--shadow)}
-.ib svg{width:22px;height:22px}
-.ib[aria-expanded=true]{background:var(--red);color:#fff}
-
-/* البحث */
-.find{position:relative;padding:2px 0 8px}
-.find input{width:100%;min-height:46px;font:inherit;font-size:16px;padding:0 44px 0 48px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+/* ================= الشريط العلوي ================= */
+.top{position:fixed;inset:0 0 auto;z-index:30;background:var(--cream);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+.hd{display:flex;align-items:center;gap:var(--s2);height:52px}
+.logo{flex:none;height:36px;width:auto;max-width:96px;object-fit:contain}   /* مكان الشعار الأصلي */
+.name{flex:1;margin:0;white-space:nowrap;overflow:hidden;font-weight:800;font-size:20px;line-height:1.2;color:var(--brown)}
+.name small{display:block;font-weight:500;font-size:var(--f-xs);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hbtn{flex:none;height:var(--tap);min-width:var(--tap);padding:0 var(--s3);border-radius:var(--tap);display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--brown);font-weight:700;font-size:var(--f-sm)}
+.hbtn svg{width:20px;height:20px;flex:none}
+.hbtn:hover{background:var(--tint)}
+/* البحث يأخذ مكان سطر الاسم فلا يتغير ارتفاع الشريط */
+.find{display:flex;align-items:center;gap:var(--s2);height:52px}
+.find input{flex:1;height:40px;font:inherit;font-size:16px;padding:0 var(--s4);border-radius:40px;border:1px solid var(--line);background:var(--white);color:var(--ink)}
 .find input::-webkit-search-cancel-button{display:none}
-.find input::placeholder{color:var(--ink2)}
-.find input:focus{outline:0;border-color:var(--orange)}
-.find .s{position:absolute;right:15px;top:calc(50% - 3px);transform:translateY(-50%);width:20px;height:20px;color:var(--ink2);pointer-events:none}
-.find .x{position:absolute;left:2px;top:3px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--ink2)}
-.find .x svg{width:18px;height:18px}
-.find.open{animation:drop 260ms var(--ease)}
-@keyframes drop{from{opacity:0;transform:translateY(-6px)}}
+.find input::placeholder{color:var(--muted)}
+.find input:focus{outline:0;border-color:var(--brown)}
 
-/* التبويبان مع المؤشر المنزلق */
-.tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:14px;background:var(--card);box-shadow:var(--shadow)}
-.tab{position:relative;z-index:1;min-height:44px;border-radius:11px;font-weight:700;font-size:16px;color:var(--ink2);display:flex;align-items:center;justify-content:center;gap:7px;transition:color 300ms var(--ease)}
-.tab svg{width:20px;height:20px}
-.tab[aria-selected=true]{color:#fff}
-.ind{position:absolute;top:4px;bottom:4px;right:4px;width:calc(50% - 4px);border-radius:11px;background:var(--red);box-shadow:0 4px 10px rgba(138,1,9,.3);transition:transform 360ms var(--ease),opacity 300ms var(--ease)}
-.tabs.g2 .ind{transform:translateX(-100%)}
-.tabs.dim .ind{opacity:.25}
-.tabs.dim .tab{color:var(--ink2)}
+/* التبويبان */
+.tabs{display:flex;gap:var(--s5)}
+.tab{position:relative;height:var(--tap);font-weight:700;font-size:16px;color:var(--muted)}
+.tab[aria-selected=true]{color:var(--brown)}
+.tab::after{content:"";position:absolute;inset:auto 0 6px;height:3px;border-radius:3px;background:var(--gold);transform:scaleX(0);transition:transform var(--dur) var(--ease)}
+.tab[aria-selected=true]::after{transform:none}
+.top.searching .tab{color:var(--muted)}.top.searching .tab::after{transform:scaleX(0)}
 
 /* شريط الأقسام */
-.cats{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 10px;scrollbar-width:none;scroll-snap-type:x proximity}
+.cats{display:flex;gap:var(--s1);overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--s4) * -1);padding:0 var(--s4)}
 .cats::-webkit-scrollbar{display:none}
-.cat{flex:none;scroll-snap-align:center;min-height:44px;padding:0 14px 0 8px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--edge),var(--shadow);font-weight:700;font-size:15px;display:flex;align-items:center;gap:7px;transition:background 300ms var(--ease),color 300ms var(--ease)}
-.cat .ico{width:30px;height:30px;border-radius:50%;background:#fff;color:var(--red);display:grid;place-items:center}
-.cat .ico svg{width:20px;height:20px}
-.cat.on{background:var(--red);color:#fff;box-shadow:0 4px 12px rgba(138,1,9,.28)}
+.cat{position:relative;flex:none;height:var(--tap);padding:0 var(--s3);display:flex;align-items:center;font-size:15px;font-weight:500;color:var(--muted);white-space:nowrap}
+.cat.on{color:var(--brown);font-weight:700}
+.cat.on::after{content:"";position:absolute;inset:auto var(--s3) 4px;height:2px;border-radius:2px;background:var(--brown)}
 
-/* ================= رأس القسم ================= */
-.stage{position:relative;touch-action:pan-y}
-.pane{padding-top:14px}
-.sh{display:flex;align-items:center;gap:12px;margin-bottom:12px}
-.sh .ico{flex:none;width:54px;height:54px;border-radius:50%;background:var(--card);color:var(--red);display:grid;place-items:center;box-shadow:0 0 0 2px var(--gold),var(--shadow)}
-.sh .ico svg{width:32px;height:32px}
-.sh h2{margin:0;font-weight:800;font-size:23px;line-height:1.25;color:var(--red-d)}
-.sh .meta{font-size:14px;color:var(--ink2)}
-.pos{margin-inline-start:auto;flex:none;min-width:58px;text-align:center;padding:4px 10px;border-radius:999px;background:var(--red);color:#fff;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
-.note{display:inline-block;margin:0 0 12px;padding:5px 12px;border-radius:10px;background:var(--card);box-shadow:inset 0 0 0 1.5px var(--gold);font-size:14px;font-weight:500}
-.hint{margin:16px 0 0;text-align:center;font-size:13px;color:var(--ink2)}
+/* ================= لوحة جميع الأقسام ================= */
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(46,31,26,.35);display:flex;align-items:flex-end;justify-content:center;animation:fadeIn var(--dur) var(--ease)}
+.panel{width:100%;max-width:var(--max);max-height:85vh;overflow:auto;background:var(--cream);border-radius:20px 20px 0 0;padding:var(--s4) var(--s4) calc(var(--s5) + env(safe-area-inset-bottom));animation:rise var(--dur) var(--ease)}
+.panel-hd{position:sticky;top:calc(var(--s4) * -1);z-index:1;background:var(--cream);margin-top:calc(var(--s4) * -1);padding-top:var(--s4);display:flex;align-items:center;justify-content:space-between;margin-bottom:var(--s2)}
+.panel h2{margin:0;font-size:20px;color:var(--brown)}
+.panel h3{margin:var(--s4) 0 var(--s2);font-size:var(--f-sm);font-weight:700;color:var(--muted)}
+.all{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--s2)}
+.all button{min-height:var(--tap);padding:var(--s2) var(--s3);border-radius:var(--r);background:var(--paper);border:1px solid var(--line);text-align:start;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:var(--s2)}
+.all button span{font-weight:400;font-size:var(--f-xs);color:var(--muted)}
+.all button[aria-current=true]{border-color:var(--brown);color:var(--brown)}
 
-/* ================= بطاقة الصنف ================= */
-.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:10px}
-.it{position:relative;padding:12px 14px;border-radius:16px;background:var(--card);border:1.5px solid var(--edge);box-shadow:var(--shadow);transition:box-shadow 250ms var(--ease),transform 250ms var(--ease)}
-.it:active{box-shadow:var(--shadow-up);transform:translateY(-1px)}
-.row{display:flex;align-items:center;gap:10px}
-.nm{flex:1}
-.it h3{margin:0;font-weight:700;font-size:17px;line-height:1.35}
-.sub,.kc{display:block;font-size:13px;color:var(--ink2);line-height:1.5}
-.kc{font-variant-numeric:tabular-nums}
-.tag{display:inline-block;margin-bottom:2px;font-size:12px;font-weight:700;color:var(--red)}
-.price{flex:none;display:inline-flex;align-items:baseline;gap:3px;padding:4px 12px;border-radius:999px;background:linear-gradient(180deg,var(--gold),var(--orange));color:var(--ink);font-weight:800;font-size:19px;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums}
-.price small{font-size:12px;font-weight:700}
-.price.flip{animation:flip 300ms var(--ease)}
-@keyframes flip{0%{transform:rotateX(70deg);opacity:.3}100%{transform:none;opacity:1}}
-.kc.flip{animation:fade 280ms var(--ease)}
+/* ================= القسم ================= */
+.stage{min-height:60vh;touch-action:pan-y}
+.sec{padding-top:var(--s5)}
+.sec-hd{display:flex;align-items:center;gap:var(--s3);margin-bottom:var(--s4)}
+.thumb{flex:none;width:56px;height:56px;border-radius:50%;object-fit:cover;background:var(--tint)}
+.sec-hd h2{margin:0;font-weight:800;font-size:var(--f-h2);line-height:1.25;color:var(--brown)}
+.sec-hd h2::after{content:"";display:block;width:32px;height:2px;margin-top:6px;border-radius:2px;background:var(--gold)}
+.pos{margin-inline-start:auto;flex:none;font-size:var(--f-sm);color:var(--muted)}
+.note{margin:0 0 var(--s4);font-size:var(--f-sm);color:var(--muted)}
+.note b{color:var(--ink);font-weight:700}
 
-/* أزرار الأحجام داخل البطاقة */
-.sizes{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.sz{min-height:44px;padding:0 12px;border-radius:999px;font-size:14px;font-weight:700;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line);transition:background 250ms var(--ease),box-shadow 250ms var(--ease)}
-.sz[aria-checked=true]{background:var(--gold);box-shadow:inset 0 0 0 1.5px var(--orange)}
-.sz:disabled{opacity:.4;cursor:not-allowed;text-decoration:line-through;background:transparent}
-.sz.pop{animation:pop 260ms var(--ease)}
-@keyframes pop{0%{transform:scale(.94)}100%{transform:scale(1)}}
+/* بطاقة مجموعة: صفوف داخل بطاقة واحدة */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);margin-bottom:var(--s4)}
+.card-t{margin:0;padding:var(--s3) var(--s4) 0;font-size:15px;font-weight:700;color:var(--brown)}
+.row{display:flex;align-items:center;gap:var(--s3);min-height:52px;padding:var(--s2) var(--s4);border-top:1px solid var(--line)}
+.card-t+.row,.card-t+.grid-hd,.row:first-child,.grid-hd:first-child{border-top:0}
+.it-n{flex:1;font-size:var(--f-md);font-weight:700;line-height:1.4}
+.it-n small{display:block;font-size:var(--f-xs);font-weight:400;color:var(--muted)}
+.tag{display:block;font-size:12px;font-weight:500;color:var(--muted)}
+.price{flex:none;font-size:var(--f-price);font-weight:800;color:var(--brown);white-space:nowrap}
+.cur{font-size:12px;font-weight:500;color:var(--muted);margin-inline-start:2px}
+
+/* صفوف الأحجام: أعمدة ثابتة متطابقة مع رأس الأحجام */
+.grid-hd,.srow{display:grid;grid-template-columns:minmax(0,1fr) repeat(var(--n),var(--cw,54px));align-items:center;column-gap:var(--s1);padding:var(--s2) var(--s4)}
+.grid-hd{position:sticky;top:var(--top);z-index:2;background:var(--tint);border-radius:var(--r) var(--r) 0 0;padding-block:var(--s2)}
+.card-t+.grid-hd{border-radius:0;margin-top:var(--s2)}
+.grid-hd .c{text-align:center;font-size:var(--f-xs);font-weight:700;color:var(--muted);line-height:1.3}
+.grid-hd .c b{display:block;font-size:17px;font-weight:800;color:var(--brown)}
+.srow{min-height:52px;border-top:1px solid var(--line)}
+.srow .it-n{font-size:16px}
+.srow .c{text-align:center;font-size:18px;font-weight:800;color:var(--brown)}
+.srow.kcal .c{font-size:var(--f-sm);font-weight:500;color:var(--muted)}
+.na{color:#B9A897!important;font-weight:400!important}
+.legend{margin:0;padding:var(--s2) var(--s4) var(--s3);font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
+/* الشاشات الضيقة: الاسم فوق والأحجام تحت بعرض كامل */
+/* حتى 4 أحجام: الاسم والأسعار في سطر واحد بأعمدة ضيقة */
+@media (max-width:560px){ .grid-hd,.srow{--cw:46px} }
+/* 5 أحجام (العصائر) أو شاشة ضيقة جداً: الاسم فوق والأرقام تحته بعرض كامل */
+@media (max-width:560px){
+  .n5 .grid-hd,.n5 .srow{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .n5 .grid-hd .sp{display:none}
+  .n5 .srow .it-n{grid-column:1/-1;margin-bottom:2px}
+  .n5 .srow{row-gap:2px;padding-block:var(--s3)}
+}
+@media (max-width:359px){
+  .n4 .grid-hd,.n4 .srow{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .n4 .grid-hd .sp{display:none}
+  .n4 .srow .it-n{grid-column:1/-1;margin-bottom:2px}
+}
+
+/* التنقل بين الأقسام أسفل القسم */
+.pager{display:flex;justify-content:space-between;gap:var(--s2);margin-top:var(--s2)}
+.pager button{min-height:var(--tap);padding:0 var(--s3);border-radius:var(--tap);border:1px solid var(--line);background:var(--paper);color:var(--brown);font-weight:700;font-size:var(--f-sm);display:inline-flex;align-items:center;gap:6px;max-width:48%}
+.pager button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pager svg{width:16px;height:16px;flex:none}
+.pager .nx{margin-inline-start:auto}
 
 /* لا نتائج */
-.empty{text-align:center;padding:40px 10px;color:var(--ink2)}
-.empty svg{width:84px;height:84px;color:var(--red)}
-.empty h3{margin:8px 0 4px;color:var(--ink);font-size:19px}
-.empty p{margin:0 0 14px}
-.btn{min-height:44px;padding:0 20px;border-radius:999px;background:var(--red);color:#fff;font-weight:700}
+.empty{text-align:center;padding:var(--s6) var(--s4);color:var(--muted)}
+.empty h3{margin:0 0 var(--s1);font-size:18px;color:var(--ink)}
+.empty p{margin:0 0 var(--s4);font-size:var(--f-sm)}
+.btn{min-height:var(--tap);padding:0 var(--s5);border-radius:var(--tap);background:var(--brown);color:var(--white);font-weight:700}
 
-/* ================= الشريط السفلي ================= */
-.dock{position:fixed;inset:auto 0 0;z-index:20;padding:10px 14px calc(10px + env(safe-area-inset-bottom));
-  background:rgba(253,212,131,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 -1px 0 rgba(138,77,32,.14)}
-.dock .wrap{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0}
-.dock a{min-height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:16px}
-.dock svg{width:22px;height:22px}
-.wa{background:#fff;color:#1A6B2F;box-shadow:inset 0 0 0 1.5px #CFE6D3}
-.call{background:var(--red);color:#fff;box-shadow:0 4px 12px rgba(138,1,9,.3)}
-.call:active{background:var(--red-d)}
-footer{margin:30px 0 0;text-align:center;font-size:13px;color:var(--ink2)}
-footer p{margin:3px 0}
-footer .lf{width:16px;height:16px;color:var(--leaf);vertical-align:-3px}
+footer{margin-top:var(--s6);padding-top:var(--s4);border-top:1px solid var(--line);font-size:var(--f-xs);color:var(--muted);text-align:center}
+footer p{margin:var(--s1) 0}
 
-/* ================= الحركات ================= */
-.press{position:relative;overflow:hidden}
-.press:active{transform:scale(.96)}
-.rip{position:absolute;border-radius:50%;background:currentColor;opacity:.16;transform:scale(0);pointer-events:none;animation:rip 380ms var(--ease) forwards}
-@keyframes rip{to{transform:scale(1);opacity:0}}
-@keyframes fade{from{opacity:0}}
-/* دخول البطاقات بتتابع */
-.it.in{animation:up 340ms var(--ease) both;animation-delay:calc(var(--i) * 40ms)}
-@keyframes up{from{opacity:0;transform:translateY(12px)}}
-/* انتقال القسم: التالي في RTL يأتي من اليسار */
-.pane.in-next{animation:inNext 340ms var(--ease) both}
-.pane.in-prev{animation:inPrev 340ms var(--ease) both}
-.pane.out-next{position:absolute;inset:0 0 auto;animation:outNext 260ms var(--ease) forwards;pointer-events:none}
-.pane.out-prev{position:absolute;inset:0 0 auto;animation:outPrev 260ms var(--ease) forwards;pointer-events:none}
-@keyframes inNext{from{opacity:0;transform:translateX(-40px)}}
-@keyframes inPrev{from{opacity:0;transform:translateX(40px)}}
-@keyframes outNext{to{opacity:0;transform:translateX(40px)}}
-@keyframes outPrev{to{opacity:0;transform:translateX(-40px)}}
-/* حركة الأيقونة مرة واحدة عند التفعيل: بخار يصعد، عصير يتموّج */
-.go .st{animation:steam 400ms var(--ease)}
-.go .wv{animation:wave 400ms var(--ease)}
-.go .bn{animation:bob 380ms var(--ease)}
-@keyframes steam{0%{transform:translateY(3px);opacity:0}100%{transform:none;opacity:1}}
-@keyframes wave{0%{transform:translateX(3px)}50%{transform:translateX(-2px)}100%{transform:none}}
-@keyframes bob{0%{transform:scale(.85)}100%{transform:none}}
+/* ================= شريط الطلب ================= */
+.dock{position:fixed;inset:auto 0 0;z-index:30;background:var(--cream);border-top:1px solid var(--line);padding:var(--s2) var(--s4) calc(var(--s2) + env(safe-area-inset-bottom))}
+.dock .wrap{display:flex;gap:var(--s2);padding:0;max-width:480px}
+.dock a{flex:1;white-space:nowrap;height:var(--tap);border-radius:var(--tap);display:flex;align-items:center;justify-content:center;gap:var(--s2);font-weight:700;font-size:15px}
+.dock svg{width:18px;height:18px}
+.call{background:var(--brown);color:var(--white)}
+.wa{border:1px solid var(--line);background:var(--white);color:#1E6B34}
 
-@media(prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
-}
-@media(min-width:700px){.brand h1{font-size:25px}.sh h2{font-size:26px}}
+/* ================= الحركة: انتقال القسم فقط ================= */
+.enter-next{animation:inNext var(--dur) var(--ease)}
+.enter-prev{animation:inPrev var(--dur) var(--ease)}
+.enter-fade{animation:fadeIn var(--dur) var(--ease)}
+@keyframes inNext{from{opacity:0;transform:translateX(-12px)}}
+@keyframes inPrev{from{opacity:0;transform:translateX(12px)}}
+@keyframes fadeIn{from{opacity:0}}
+@keyframes rise{from{transform:translateY(16px);opacity:.6}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (min-width:700px){.name{font-size:22px}}
+/* الشاشات الصغيرة جداً */
+@media (max-width:359px){.hbtn .lbl,.dock .tel{display:none}.name{font-size:18px}}
 </style>
 </head>
 <body>
@@ -177,33 +185,24 @@ footer .lf{width:16px;height:16px;color:var(--leaf);vertical-align:-3px}
 <!-- ===== الشريط العلوي ===== -->
 <header class="top" id="top">
   <div class="wrap">
-    <div class="hd">
-      <svg class="logo" viewBox="0 0 64 64" role="img" aria-label="شعار عمدة الفول">
-        <circle cx="32" cy="32" r="31" fill="#B6111A"/><circle cx="32" cy="32" r="27" fill="none" stroke="#F8C16F" stroke-width="2"/>
-        <path d="M22 22c0-3 3-3 3-6M32 21c0-3 3-3 3-6M42 22c0-3 3-3 3-6" stroke="#FEF6DE" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-        <path d="M14 30h36c0 10-8 17-18 17S14 40 14 30z" fill="#FEF6DE"/>
-        <ellipse cx="32" cy="30" rx="18" ry="3.6" fill="#F8A34A"/>
-        <circle cx="26" cy="29.5" r="1.6" fill="#8A0109"/><circle cx="32" cy="30.5" r="1.6" fill="#8A0109"/><circle cx="38" cy="29.5" r="1.6" fill="#8A0109"/>
-        <path d="M24 49h16" stroke="#F8C16F" stroke-width="2.4" stroke-linecap="round"/>
-      </svg>
-      <div class="brand"><h1>عمدة الفول</h1><p>جدة · حي القرينية · شارع الثمانين</p></div>
-      <button class="ib press" id="sbtn" type="button" aria-label="بحث" aria-expanded="false" aria-controls="find">
+    <div class="hd" id="hd">
+      <!-- مكان الشعار الأصلي: ضع رابط الصورة في shop.logo داخل البيانات -->
+      <img class="logo" id="logo" alt="شعار عمدة الفول" hidden>
+      <h1 class="name"><span id="shopName"></span><small id="shopAddr"></small></h1>
+      <button class="hbtn" id="allBtn" type="button" aria-haspopup="dialog" aria-label="جميع الأقسام">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg>
+        <span class="lbl">جميع الأقسام</span></button>
+      <button class="hbtn" id="sBtn" type="button" aria-label="بحث">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
       </button>
     </div>
     <div class="find" id="find" hidden>
-      <svg class="s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-      <input id="q" type="search" placeholder="ابحث في كل المنيو… فول، معصوب، مانجو" aria-label="ابحث في المنيو" autocomplete="off" enterkeyhint="search">
-      <button class="x press" id="clr" type="button" aria-label="مسح البحث وإغلاقه">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
-      </button>
+      <input id="q" type="search" placeholder="ابحث في المنيو… فول، معصوب، مانجو" aria-label="ابحث في المنيو" autocomplete="off" enterkeyhint="search">
+      <button class="hbtn" id="close" type="button">إلغاء</button>
     </div>
-    <div class="tabs" id="tabs" role="tablist" aria-label="المجموعات">
-      <span class="ind" aria-hidden="true"></span>
-      <button class="tab press" role="tab" data-g="foul" aria-selected="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18a9 7 0 0 1-18 0z"/><path d="M8 8c0-1.5 1.5-1.5 1.5-3M14 8c0-1.5 1.5-1.5 1.5-3"/></svg>الفطور</button>
-      <button class="tab press" role="tab" data-g="juice" aria-selected="false">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h12l-1.5 13h-9z"/><path d="M13 8l2-6h3"/><path d="M6.5 12.5h11"/></svg>العصيرات</button>
+    <div class="tabs" role="tablist" aria-label="المجموعات">
+      <button class="tab" role="tab" data-g="foul" aria-selected="true">الفطور</button>
+      <button class="tab" role="tab" data-g="juice" aria-selected="false">العصيرات</button>
     </div>
     <nav class="cats" id="cats" aria-label="الأقسام"></nav>
   </div>
@@ -213,569 +212,593 @@ footer .lf{width:16px;height:16px;color:var(--leaf);vertical-align:-3px}
 <main class="wrap">
   <div class="stage" id="stage" aria-live="polite"></div>
   <footer>
+    <p id="fAddr"></p>
     <p>الأسعار بالريال السعودي وشاملة ضريبة القيمة المضافة · تختلف السعرات الحرارية حسب الحجم والإضافات</p>
     <p>تنبيه: من مسببات الحساسية الألبان والبيض والتونة والموز والمكسرات</p>
-    <p><svg class="lf" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 4C11 4 5 9 5 17c0 1 .1 2 .3 3 1-5 5-9 10-11-4 3-7 6-8 11h2c3-1 11-5 11-16z"/></svg>
-      عمدة الفول · جدة · حي القرينية · شارع الثمانين</p>
   </footer>
 </main>
 
-<!-- ===== شريط الطلب السفلي ===== -->
+<!-- ===== شريط الطلب ===== -->
 <div class="dock" id="dock">
   <div class="wrap">
-    <a class="wa press" id="wa" href="#" target="_blank" rel="noopener">
+    <a class="call" id="call" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>
+      <span>اتصل <bdi class="num tel" id="tel" dir="ltr"></bdi></span></a>
+    <a class="wa" id="wa" href="#" target="_blank" rel="noopener">
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.6 11.6 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>
       واتساب</a>
-    <a class="call press" id="call" href="#">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>
-      اتصل للطلب</a>
+  </div>
+</div>
+
+<!-- لوحة جميع الأقسام -->
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetT" hidden>
+  <div class="panel">
+    <div class="panel-hd"><h2 id="sheetT">جميع الأقسام</h2><button class="hbtn" id="sheetX" type="button">إغلاق</button></div>
+    <div id="sheetBody"></div>
   </div>
 </div>
 
 <!-- ======================= بيانات المنيو =======================
-  لتعديل الأسعار عدّل هذا الجزء فقط:
-  - كل قسم: id, group ("foul" فطور أو "juice" عصيرات), title, tab (اسمه في الشريط), note (اختياري)
-  - كل صنف: name, sub (سطر توضيحي اختياري), sizes
-  - كل حجم: name (اسم الحجم)، price (السعر، null = غير متوفر)، kcal (السعرات، اختياري)
-  - الصنف الذي له سعر واحد: sizes فيها حجم واحد بدون name
+  عدّل الأسعار والأصناف من هنا فقط:
+  shop:     name, address, phone, phoneIntl, logo (رابط الشعار الأصلي، اتركه فارغاً إن لم يتوفر)
+  sections: id, group ("foul" فطور / "juice" عصيرات), title, tab (اسمه في الشريط), note (اختياري), items
+  items:    name, sub (سطر توضيحي اختياري), g (مجموعة فرعية للعرض فقط، اختياري), sizes
+  sizes:    name (اسم الحجم، يُترك عند السعر الواحد), price (null = غير متوفر), kcal (اختياري، null = غير متوفرة)
 =================================================================== -->
-<script type="application/json" id="data">{
-"shop":{"name": "عمدة الفول", "address": "جدة · حي القرينية · شارع الثمانين", "phone": "054 518 2033", "phoneIntl": "+966545182033"},
+<script type="application/json" id="data">{"shop":{"name":"عمدة الفول","address":"جدة · حي القرينية · شارع الثمانين","phone":"054 518 2033","phoneIntl":"+966545182033","logo":""},
 "sections":[
-  {"id": "foul", "group": "foul", "title": "الفول والقلابة والعدس", "tab": "الفول", "note": "الحجم العائلي الكبير 20 ريال","items":[
-    {"name": "فول", "sizes": [{"name": "صغير", "price": 4}, {"name": "وسط", "price": 6}, {"name": "كبير", "price": 10}, {"name": "عائلي", "price": 15}]},
-    {"name": "قلابة", "sizes": [{"name": "صغير", "price": 4}, {"name": "وسط", "price": 6}, {"name": "كبير", "price": 10}, {"name": "عائلي", "price": 15}]},
-    {"name": "عدس", "sizes": [{"name": "صغير", "price": 4}, {"name": "وسط", "price": 6}, {"name": "كبير", "price": 10}, {"name": "عائلي", "price": 15}]}
-  ]},
-  {"id": "foulx", "group": "foul", "title": "إضافات الفول", "tab": "إضافات الفول","items":[
-    {"name": "زيت زيتون", "sizes": [{"name": "صغير", "price": 2}, {"name": "وسط", "price": 3}, {"name": "كبير", "price": 4}]},
-    {"name": "سمن", "sizes": [{"name": "صغير", "price": 2}, {"name": "وسط", "price": 3}, {"name": "كبير", "price": 4}]},
-    {"name": "طحينة", "sizes": [{"name": "صغير", "price": 2}, {"name": "وسط", "price": 3}, {"name": "كبير", "price": 4}]},
-    {"name": "زيت زيتون الجوف", "sizes": [{"price": 5}]},
-    {"name": "سمن بري", "sizes": [{"price": 5}]}
-  ]},
-  {"id": "local", "group": "foul", "title": "فول محلي", "tab": "فول محلي", "note": "السعر نفسه للفول أو القلابة أو العدس","items":[
-    {"name": "عادي · زيت زيتون", "sub": "فول أو قلابة أو عدس", "sizes": [{"price": 8}]},
-    {"name": "عادي · بالسمن", "sub": "فول أو قلابة أو عدس", "sizes": [{"price": 8}]},
-    {"name": "عادي · زيت زيتون الجوف", "sub": "فول أو قلابة أو عدس", "sizes": [{"price": 10}]},
-    {"name": "عادي · سمن بري", "sub": "فول أو قلابة أو عدس", "sizes": [{"price": 10}]},
-    {"name": "صاج · زيت زيتون", "sub": "فول أو قلابة أو عدس", "sizes": [{"price": 10}]},
-    {"name": "صاج · بالسمن", "sub": "فول أو قلابة أو عدس", "sizes": [{"price": 10}]},
-    {"name": "صاج · زيت زيتون الجوف", "sub": "فول أو قلابة أو عدس", "sizes": [{"price": 12}]},
-    {"name": "صاج · سمن بري", "sub": "فول أو قلابة أو عدس", "sizes": [{"price": 12}]}
-  ]},
-  {"id": "idam", "group": "foul", "title": "إيدامات", "tab": "الإيدامات","items":[
-    {"name": "كبدة طازج طاوة", "sizes": [{"price": 20}]},
-    {"name": "لحم مقلقل", "sizes": [{"price": 20}]},
-    {"name": "كبدة مع لحم مقلقل", "sizes": [{"price": 20}]},
-    {"name": "كبدة مع الجبنة", "sizes": [{"price": 24}]},
-    {"name": "لحم مقلقل مع الجبنة", "sizes": [{"price": 24}]},
-    {"name": "تونة", "sizes": [{"price": 13}]},
-    {"name": "تونة بالجبنة", "sizes": [{"price": 15}]},
-    {"name": "تونة بالبيض", "sizes": [{"price": 15}]},
-    {"name": "تونة جبنتين", "sizes": [{"price": 17}]},
-    {"name": "بازليا مع التونة", "sizes": [{"price": 13}]},
-    {"name": "بازليا مع البيض", "sizes": [{"price": 12}]},
-    {"name": "بازليا سادة", "sizes": [{"price": 10}]},
-    {"name": "فاصوليا بيضاء", "sizes": [{"price": 10}]},
-    {"name": "فاصوليا حمراء", "sizes": [{"price": 10}]},
-    {"name": "علبة فاصوليا", "sizes": [{"price": 13}]},
-    {"name": "علبة فاصوليا مع البيض", "sizes": [{"price": 17}]},
-    {"name": "فاصوليا بالجبنة", "sizes": [{"price": 13}]},
-    {"name": "فاصوليا بالبيض", "sizes": [{"price": 12}]},
-    {"name": "فاصوليا مع التونة", "sizes": [{"price": 13}]},
-    {"name": "بازليا مع فاصوليا", "sizes": [{"price": 10}]},
-    {"name": "مجنونة", "sizes": [{"price": 17}]},
-    {"name": "الدمعة", "sizes": [{"price": 20}]},
-    {"name": "ربع عقدة دجاج", "sizes": [{"price": 15}]},
-    {"name": "نص عقدة دجاج", "sizes": [{"price": 30}]},
-    {"name": "بيض عيون", "sizes": [{"price": 10}]},
-    {"name": "بيض فرن", "sizes": [{"price": 10}]},
-    {"name": "بيض سادة", "sizes": [{"price": 10}]},
-    {"name": "شكشوكة", "sizes": [{"price": 10}]},
-    {"name": "لحسة", "sizes": [{"price": 13}]},
-    {"name": "لحسة جبنتين", "sizes": [{"price": 16}]},
-    {"name": "فول صنعاني", "sizes": [{"price": 16}]},
-    {"name": "فول صاج", "sizes": [{"price": 9}]},
-    {"name": "فول بالجبنة", "sizes": [{"price": 13}]},
-    {"name": "فول بالبيض", "sizes": [{"price": 12}]},
-    {"name": "فول بالتونة", "sizes": [{"price": 13}]},
-    {"name": "عدس صاج", "sizes": [{"price": 9}]},
-    {"name": "عدس بالجبنة", "sizes": [{"price": 13}]},
-    {"name": "عدس بالبيض", "sizes": [{"price": 12}]},
-    {"name": "عدس بالتونة", "sizes": [{"price": 13}]},
-    {"name": "نفر ونص قلابة صاج", "sizes": [{"price": 13}]},
-    {"name": "نفر ونص عدس صاج", "sizes": [{"price": 13}]},
-    {"name": "سلته", "sizes": [{"price": 18}]}
-  ]},
-  {"id": "taq", "group": "foul", "title": "التقاطيع", "tab": "التقاطيع","items":[
-    {"name": "كبدة طازج صاج", "sizes": [{"price": 20}]},
-    {"name": "لحم مقلقل صاج", "sizes": [{"price": 20}]},
-    {"name": "تقاطيع", "sizes": [{"price": 20}]},
-    {"name": "كوارع", "sizes": [{"price": 15}]},
-    {"name": "كرشة", "sizes": [{"price": 12}]},
-    {"name": "شوربة كوارع", "sizes": [{"price": 3}]}
-  ]},
-  {"id": "tam", "group": "foul", "title": "التميس", "tab": "التميس","items":[
-    {"name": "تميس بالسمن", "sizes": [{"price": 1}]},
-    {"name": "تميس بسكوت", "sizes": [{"price": 2}]},
-    {"name": "تميس بر", "sizes": [{"price": 2}]},
-    {"name": "تميس بالسمسم", "sizes": [{"price": 2}]},
-    {"name": "تميس بسكوت سمسم", "sizes": [{"price": 3}]},
-    {"name": "تميس بر بالسمسم", "sizes": [{"price": 3}]},
-    {"name": "تميس ملبلب", "sizes": [{"price": 1}]},
-    {"name": "تميس جبنة", "sizes": [{"price": 7}]},
-    {"name": "تميس جبنة دبل", "sizes": [{"price": 10}]},
-    {"name": "تميس جبنة بسكوت", "sizes": [{"price": 7}]}
-  ]},
-  {"id": "mat", "group": "foul", "title": "المطبق", "tab": "المطبق","items":[
-    {"name": "مطبق مالح", "sizes": [{"price": 7}]},
-    {"name": "مطبق مالح مع اللحم", "sizes": [{"price": 7}]},
-    {"name": "مطبق مالح دبل", "sizes": [{"price": 10}]},
-    {"name": "مطبق تونة", "sizes": [{"price": 10}]},
-    {"name": "مطبق تونة جبنة", "sizes": [{"price": 12}]},
-    {"name": "مطبق تونة دبل", "sizes": [{"price": 12}]},
-    {"name": "مطبق جبنة بيضاء", "sizes": [{"price": 9}]},
-    {"name": "مطبق جبنة شيدر", "sizes": [{"price": 9}]},
-    {"name": "مطبق جبنة سائل", "sizes": [{"price": 9}]},
-    {"name": "مطبق جبنة بيضاء دبل", "sizes": [{"price": 12}]},
-    {"name": "مطبق جبنة شيدر دبل", "sizes": [{"price": 12}]},
-    {"name": "مطبق جبنتين", "sizes": [{"price": 12}]},
-    {"name": "مطبق حلو جبنة", "sizes": [{"price": 8}]},
-    {"name": "مطبق حلو قشطة", "sizes": [{"price": 8}]},
-    {"name": "مطبق حلو موز", "sizes": [{"price": 8}]},
-    {"name": "مطبق حلو قشطة موز", "sizes": [{"price": 10}]},
-    {"name": "مطبق حلو موز جبنة", "sizes": [{"price": 10}]},
-    {"name": "مطبق حلو جبنة قشطة", "sizes": [{"price": 10}]},
-    {"name": "مطبق حلو جبنة دبل", "sizes": [{"price": 12}]},
-    {"name": "مطبق حلو كوكتيل", "sizes": [{"price": 12}]},
-    {"name": "مطبق حلو كوكتيل دبل", "sizes": [{"price": 16}]},
-    {"name": "مطبق كوكتيل خضار", "sizes": [{"price": 14}]},
-    {"name": "مطبق نوتيلا", "sizes": [{"price": 10}]}
-  ]},
-  {"id": "ari", "group": "foul", "title": "العريكة والفتة", "tab": "العريكة","items":[
-    {"name": "فتة تمر", "sizes": [{"name": "صغير", "price": 5}, {"name": "وسط", "price": 8}, {"name": "كبير", "price": 11}, {"name": "عائلي", "price": 16}]},
-    {"name": "فتة تمر عسل", "sizes": [{"name": "صغير", "price": 6}, {"name": "وسط", "price": 10}, {"name": "كبير", "price": 13}, {"name": "عائلي", "price": 18}]},
-    {"name": "عريكة قشطة", "sizes": [{"name": "صغير", "price": 7}, {"name": "وسط", "price": 11}, {"name": "كبير", "price": 16}, {"name": "عائلي", "price": 21}]},
-    {"name": "عريكة قشطة عسل", "sizes": [{"name": "صغير", "price": 8}, {"name": "وسط", "price": 13}, {"name": "كبير", "price": 18}, {"name": "عائلي", "price": 23}]},
-    {"name": "عريكة قشطة جبنة", "sizes": [{"name": "صغير", "price": 8}, {"name": "وسط", "price": 13}, {"name": "كبير", "price": 18}, {"name": "عائلي", "price": 23}]},
-    {"name": "عريكة قشطة حليب", "sizes": [{"name": "صغير", "price": 8}, {"name": "وسط", "price": 13}, {"name": "كبير", "price": 18}, {"name": "عائلي", "price": 23}]},
-    {"name": "عريكة قشطة كورن فلكس", "sizes": [{"name": "صغير", "price": 8}, {"name": "وسط", "price": 13}, {"name": "كبير", "price": 18}, {"name": "عائلي", "price": 23}]},
-    {"name": "عريكة ملكي", "sizes": [{"name": "صغير", "price": 10}, {"name": "وسط", "price": 15}, {"name": "كبير", "price": 21}, {"name": "عائلي", "price": 25}]},
-    {"name": "عريكة ملكي كورن فلكس", "sizes": [{"name": "صغير", "price": 12}, {"name": "وسط", "price": 17}, {"name": "كبير", "price": 23}, {"name": "عائلي", "price": 27}]},
-    {"name": "عريكة ملكي قشطة دبل", "sizes": [{"name": "صغير", "price": 13}, {"name": "وسط", "price": 18}, {"name": "كبير", "price": 24}, {"name": "عائلي", "price": 28}]},
-    {"name": "عريكة كاجو", "sizes": [{"name": "صغير", "price": null}, {"name": "وسط", "price": 21}, {"name": "كبير", "price": 25}, {"name": "عائلي", "price": 30}]},
-    {"name": "عريكة شرائح الموز", "sizes": [{"name": "صغير", "price": null}, {"name": "وسط", "price": 19}, {"name": "كبير", "price": 24}, {"name": "عائلي", "price": 28}]},
-    {"name": "فتة قشطة", "sizes": [{"price": 7}]},
-    {"name": "فتة عسل", "sizes": [{"price": 6}]},
-    {"name": "فتة عسل سمن", "sizes": [{"price": 8}]},
-    {"name": "فطيرة", "sizes": [{"price": 2}]},
-    {"name": "فطيرة مفرومة", "sizes": [{"price": 2}]}
-  ]},
-  {"id": "maa", "group": "foul", "title": "المعصوب", "tab": "المعصوب","items":[
-    {"name": "معصوب عادي", "sizes": [{"name": "صغير", "price": 5}, {"name": "وسط", "price": 8}, {"name": "كبير", "price": 11}, {"name": "عائلي", "price": 16}]},
-    {"name": "معصوب عادي عسل", "sizes": [{"name": "صغير", "price": 6}, {"name": "وسط", "price": 10}, {"name": "كبير", "price": 13}, {"name": "عائلي", "price": 18}]},
-    {"name": "معصوب عادي حليب", "sizes": [{"name": "صغير", "price": 6}, {"name": "وسط", "price": 10}, {"name": "كبير", "price": 13}, {"name": "عائلي", "price": 18}]},
-    {"name": "معصوب عادي تمر", "sizes": [{"name": "صغير", "price": 6}, {"name": "وسط", "price": 10}, {"name": "كبير", "price": 13}, {"name": "عائلي", "price": 18}]},
-    {"name": "معصوب قشطة", "sizes": [{"name": "صغير", "price": 7}, {"name": "وسط", "price": 11}, {"name": "كبير", "price": 16}, {"name": "عائلي", "price": 21}]},
-    {"name": "معصوب قشطة دبل", "sizes": [{"name": "صغير", "price": 10}, {"name": "وسط", "price": 14}, {"name": "كبير", "price": 19}, {"name": "عائلي", "price": 24}]},
-    {"name": "معصوب قشطة عسل", "sizes": [{"name": "صغير", "price": 8}, {"name": "وسط", "price": 13}, {"name": "كبير", "price": 18}, {"name": "عائلي", "price": 23}]},
-    {"name": "معصوب قشطة تمر", "sizes": [{"name": "صغير", "price": 8}, {"name": "وسط", "price": 13}, {"name": "كبير", "price": 18}, {"name": "عائلي", "price": 23}]},
-    {"name": "معصوب قشطة جبنة", "sizes": [{"name": "صغير", "price": 8}, {"name": "وسط", "price": 13}, {"name": "كبير", "price": 18}, {"name": "عائلي", "price": 23}]},
-    {"name": "معصوب قشطة حليب", "sizes": [{"name": "صغير", "price": 8}, {"name": "وسط", "price": 13}, {"name": "كبير", "price": 18}, {"name": "عائلي", "price": 23}]},
-    {"name": "معصوب قشطة كورن فلكس", "sizes": [{"name": "صغير", "price": 8}, {"name": "وسط", "price": 13}, {"name": "كبير", "price": 18}, {"name": "عائلي", "price": 23}]},
-    {"name": "معصوب قشطة عسل تمر", "sizes": [{"name": "صغير", "price": 10}, {"name": "وسط", "price": 15}, {"name": "كبير", "price": 20}, {"name": "عائلي", "price": 25}]},
-    {"name": "معصوب قشطة عسل كورن فلكس", "sizes": [{"name": "صغير", "price": 10}, {"name": "وسط", "price": 15}, {"name": "كبير", "price": 20}, {"name": "عائلي", "price": 25}]},
-    {"name": "معصوب قشطة دبل مع الجبنة", "sizes": [{"name": "صغير", "price": 11}, {"name": "وسط", "price": 16}, {"name": "كبير", "price": 21}, {"name": "عائلي", "price": 26}]},
-    {"name": "معصوب ملكي", "sizes": [{"name": "صغير", "price": 10}, {"name": "وسط", "price": 15}, {"name": "كبير", "price": 21}, {"name": "عائلي", "price": 25}]},
-    {"name": "معصوب ملكي كورن فلكس", "sizes": [{"name": "صغير", "price": 12}, {"name": "وسط", "price": 17}, {"name": "كبير", "price": 23}, {"name": "عائلي", "price": 27}]},
-    {"name": "معصوب كاجو", "sizes": [{"name": "صغير", "price": null}, {"name": "وسط", "price": 21}, {"name": "كبير", "price": 25}, {"name": "عائلي", "price": 30}]}
-  ]},
-  {"id": "dokhn", "group": "foul", "title": "العريكة والمعصوب بالدخن", "tab": "الدخن","items":[
-    {"name": "معصوب عادي دخن", "sizes": [{"name": "وسط", "price": 12}, {"name": "كبير", "price": 15}, {"name": "عائلي", "price": 20}]},
-    {"name": "معصوب عادي عسل دخن", "sizes": [{"name": "وسط", "price": 14}, {"name": "كبير", "price": 17}, {"name": "عائلي", "price": 22}]},
-    {"name": "معصوب قشطة دخن", "sizes": [{"name": "وسط", "price": 15}, {"name": "كبير", "price": 20}, {"name": "عائلي", "price": 25}]},
-    {"name": "معصوب قشطة عسل دخن", "sizes": [{"name": "وسط", "price": 17}, {"name": "كبير", "price": 22}, {"name": "عائلي", "price": 27}]},
-    {"name": "معصوب ملكي دخن", "sizes": [{"name": "وسط", "price": 19}, {"name": "كبير", "price": 25}, {"name": "عائلي", "price": 29}]},
-    {"name": "معصوب كاجو دخن", "sizes": [{"name": "وسط", "price": 25}, {"name": "كبير", "price": 29}, {"name": "عائلي", "price": 34}]},
-    {"name": "فتة تمر دخن", "sizes": [{"name": "وسط", "price": 12}, {"name": "كبير", "price": 15}, {"name": "عائلي", "price": 20}]},
-    {"name": "فتة تمر عسل دخن", "sizes": [{"name": "وسط", "price": 14}, {"name": "كبير", "price": 17}, {"name": "عائلي", "price": 22}]},
-    {"name": "عريكة قشطة دخن", "sizes": [{"name": "وسط", "price": 15}, {"name": "كبير", "price": 20}, {"name": "عائلي", "price": 25}]},
-    {"name": "عريكة قشطة عسل دخن", "sizes": [{"name": "وسط", "price": 17}, {"name": "كبير", "price": 22}, {"name": "عائلي", "price": 27}]},
-    {"name": "عريكة ملكي دخن", "sizes": [{"name": "وسط", "price": 19}, {"name": "كبير", "price": 25}, {"name": "عائلي", "price": 29}]},
-    {"name": "عريكة كاجو دخن", "sizes": [{"name": "وسط", "price": 25}, {"name": "كبير", "price": 29}, {"name": "عائلي", "price": 34}]}
-  ]},
-  {"id": "add", "group": "foul", "title": "إضافات العريكة والمعصوب", "tab": "الإضافات","items":[
-    {"name": "علبة قشطة", "sizes": [{"price": 3}]},
-    {"name": "جبن شيدر", "sizes": [{"price": 3}]},
-    {"name": "جبن سائل", "sizes": [{"price": 3}]},
-    {"name": "حليب", "sizes": [{"price": 2}]},
-    {"name": "تمر", "sizes": [{"price": 2}]},
-    {"name": "عسل", "sizes": [{"price": 2}]},
-    {"name": "حليب مكثف", "sizes": [{"price": 2}]},
-    {"name": "كورن فلكس", "sizes": [{"price": 2}]}
-  ]},
-  {"id": "sal", "group": "foul", "title": "السلطات والحلا", "tab": "السلطات والحلا","items":[
-    {"name": "حلاوة طحينية", "sizes": [{"price": 2}]},
-    {"name": "جبنة بيضاء", "sizes": [{"price": 2}]},
-    {"name": "سلطة جبنة", "sizes": [{"price": 5}]},
-    {"name": "سلطة زبادي", "sizes": [{"price": 5}]},
-    {"name": "سلطة جبنة مع الزبادي", "sizes": [{"price": 7}]},
-    {"name": "كنافة", "sizes": [{"price": 10}]},
-    {"name": "كريم كراميل", "sizes": [{"price": 10}]}
-  ]},
-  {"id": "drk", "group": "foul", "title": "المشروبات", "tab": "المشروبات","items":[
-    {"name": "ماء كبير", "sizes": [{"price": 1}]},
-    {"name": "ماء صغير", "sizes": [{"price": 0.5}]},
-    {"name": "مشروبات غازية صغير", "sizes": [{"price": 2}]},
-    {"name": "مشروبات غازية", "sizes": [{"price": 2.5}]},
-    {"name": "شاهي سادة", "sizes": [{"price": 1}]},
-    {"name": "شاهي عدني", "sizes": [{"price": 2}]},
-    {"name": "شاهي حليب", "sizes": [{"price": 2}]},
-    {"name": "زنجبيل", "sizes": [{"price": 1}]},
-    {"name": "زنجبيل حليب", "sizes": [{"price": 2}]},
-    {"name": "لبن مراعي", "sizes": [{"price": 2}]},
-    {"name": "لبن مراعي وسط", "sizes": [{"price": 3}]},
-    {"name": "زبادي", "sizes": [{"price": 2}]},
-    {"name": "بي كولا", "sizes": [{"price": 1.5}]}
-  ]},
-  {"id": "juices", "group": "juice", "title": "قسم العصائر", "tab": "العصائر","items":[
-    {"name": "أفوكادو مانجو", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 175}, {"name": "كاس وسط", "price": 8, "kcal": 220}, {"name": "كاس كبير", "price": 10, "kcal": 265}, {"name": "جالون صغير", "price": 15, "kcal": 615}, {"name": "جالون كبير", "price": 20, "kcal": 950}]},
-    {"name": "أفوكادو جوافة", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 145}, {"name": "كاس وسط", "price": 8, "kcal": 180}, {"name": "كاس كبير", "price": 10, "kcal": 215}, {"name": "جالون صغير", "price": 15, "kcal": 500}, {"name": "جالون كبير", "price": 20, "kcal": 800}]},
-    {"name": "أفوكادو موز", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 115}, {"name": "كاس وسط", "price": 8, "kcal": 145}, {"name": "كاس كبير", "price": 10, "kcal": 175}, {"name": "جالون صغير", "price": 15, "kcal": 410}, {"name": "جالون كبير", "price": 20, "kcal": 1010}]},
-    {"name": "المتزوجين", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 170}, {"name": "كاس وسط", "price": 8, "kcal": 210}, {"name": "كاس كبير", "price": 10, "kcal": 255}, {"name": "جالون صغير", "price": 15, "kcal": 590}, {"name": "جالون كبير", "price": 20, "kcal": 1060}]},
-    {"name": "كيوي زنجبيل", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 10}, {"name": "كاس وسط", "price": 8, "kcal": 12}, {"name": "كاس كبير", "price": 10, "kcal": 14}, {"name": "جالون صغير", "price": 15, "kcal": 30}, {"name": "جالون كبير", "price": 20, "kcal": 45}]},
-    {"name": "تفاح موز حليب", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 115}, {"name": "كاس وسط", "price": 8, "kcal": 145}, {"name": "كاس كبير", "price": 10, "kcal": 175}, {"name": "جالون صغير", "price": 15, "kcal": 410}, {"name": "جالون كبير", "price": 20, "kcal": 1010}]},
-    {"name": "ليمون فراولة", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 110}, {"name": "كاس وسط", "price": 8, "kcal": 130}, {"name": "كاس كبير", "price": 10, "kcal": 150}, {"name": "جالون صغير", "price": 15, "kcal": 400}, {"name": "جالون كبير", "price": 20, "kcal": 900}]},
-    {"name": "توت جوافة", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 170}, {"name": "كاس وسط", "price": 8, "kcal": 210}, {"name": "كاس كبير", "price": 10, "kcal": 255}, {"name": "جالون صغير", "price": 15, "kcal": 590}, {"name": "جالون كبير", "price": 20, "kcal": 1060}]},
-    {"name": "أنناس رمان", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 90}, {"name": "كاس وسط", "price": 8, "kcal": 115}, {"name": "كاس كبير", "price": 10, "kcal": 140}, {"name": "جالون صغير", "price": 15, "kcal": 320}, {"name": "جالون كبير", "price": 20, "kcal": 880}]},
-    {"name": "فراولة توت", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 115}, {"name": "كاس وسط", "price": 8, "kcal": 145}, {"name": "كاس كبير", "price": 10, "kcal": 175}, {"name": "جالون صغير", "price": 15, "kcal": 410}, {"name": "جالون كبير", "price": 20, "kcal": 1010}]},
-    {"name": "رمان برتقال", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 145}, {"name": "كاس وسط", "price": 8, "kcal": 180}, {"name": "كاس كبير", "price": 10, "kcal": 215}, {"name": "جالون صغير", "price": 15, "kcal": 500}, {"name": "جالون كبير", "price": 20, "kcal": 800}]},
-    {"name": "كيوي برتقال", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 170}, {"name": "كاس وسط", "price": 8, "kcal": 210}, {"name": "كاس كبير", "price": 10, "kcal": 255}, {"name": "جالون صغير", "price": 15, "kcal": 590}, {"name": "جالون كبير", "price": 20, "kcal": 1060}]},
-    {"name": "أنناس برتقال", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 70}, {"name": "كاس وسط", "price": 8, "kcal": 85}, {"name": "كاس كبير", "price": 10, "kcal": 100}, {"name": "جالون صغير", "price": 15, "kcal": 245}, {"name": "جالون كبير", "price": 20, "kcal": 800}]},
-    {"name": "ليمون نعناع", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 230}, {"name": "كاس وسط", "price": 8, "kcal": 290}, {"name": "كاس كبير", "price": 10, "kcal": 350}, {"name": "جالون صغير", "price": 15, "kcal": 810}, {"name": "جالون كبير", "price": 20, "kcal": 1160}]},
-    {"name": "أنناس كيوي", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 70}, {"name": "كاس وسط", "price": 8, "kcal": 85}, {"name": "كاس كبير", "price": 10, "kcal": 100}, {"name": "جالون صغير", "price": 15, "kcal": 245}, {"name": "جالون كبير", "price": 20, "kcal": 600}]},
-    {"name": "موز بالعسل", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 90}, {"name": "كاس وسط", "price": 8, "kcal": 110}, {"name": "كاس كبير", "price": 10, "kcal": 130}, {"name": "جالون صغير", "price": 15, "kcal": 280}, {"name": "جالون كبير", "price": 20, "kcal": 900}]},
-    {"name": "شمام موز حليب", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 145}, {"name": "كاس وسط", "price": 8, "kcal": 180}, {"name": "كاس كبير", "price": 10, "kcal": 215}, {"name": "جالون صغير", "price": 15, "kcal": 500}, {"name": "جالون كبير", "price": 20, "kcal": 800}]},
-    {"name": "موز فراولة", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 70}, {"name": "كاس وسط", "price": 8, "kcal": 85}, {"name": "كاس كبير", "price": 10, "kcal": 100}, {"name": "جالون صغير", "price": 15, "kcal": 245}, {"name": "جالون كبير", "price": 20, "kcal": 800}]},
-    {"name": "تفاح كيوي", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 230}, {"name": "كاس وسط", "price": 8, "kcal": 290}, {"name": "كاس كبير", "price": 10, "kcal": 350}, {"name": "جالون صغير", "price": 15, "kcal": 810}, {"name": "جالون كبير", "price": 20, "kcal": 1160}]},
-    {"name": "تمر حليب", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 90}, {"name": "كاس وسط", "price": 8, "kcal": 110}, {"name": "كاس كبير", "price": 10, "kcal": 130}, {"name": "جالون صغير", "price": 15, "kcal": 280}, {"name": "جالون كبير", "price": 20, "kcal": 900}]}
-  ]},
-  {"id": "mixes", "group": "juice", "title": "قسم الخلطات", "tab": "الخلطات","items":[
-    {"name": "خلطة ليالي جدة", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 155}, {"name": "كاس وسط", "price": 8, "kcal": 195}, {"name": "كاس كبير", "price": 10, "kcal": 230}, {"name": "جالون صغير", "price": 20, "kcal": 545}, {"name": "جالون كبير", "price": 25, "kcal": 1015}]},
-    {"name": "خلطة العمدة", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 200}, {"name": "كاس وسط", "price": 8, "kcal": 250}, {"name": "كاس كبير", "price": 10, "kcal": 300}, {"name": "جالون صغير", "price": 20, "kcal": 700}, {"name": "جالون كبير", "price": 25, "kcal": 730}]},
-    {"name": "خلطة جي", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 155}, {"name": "كاس وسط", "price": 8, "kcal": 195}, {"name": "كاس كبير", "price": 10, "kcal": 230}, {"name": "جالون صغير", "price": 20, "kcal": 545}, {"name": "جالون كبير", "price": 25, "kcal": 1015}]},
-    {"name": "خلطة سوبر جي", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 150}, {"name": "كاس وسط", "price": 8, "kcal": 190}, {"name": "كاس كبير", "price": 10, "kcal": 230}, {"name": "جالون صغير", "price": 20, "kcal": 520}, {"name": "جالون كبير", "price": 25, "kcal": 1020}]},
-    {"name": "خلطة كوكتيل", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 125}, {"name": "كاس وسط", "price": 8, "kcal": 155}, {"name": "كاس كبير", "price": 10, "kcal": 185}, {"name": "جالون صغير", "price": 20, "kcal": 435}, {"name": "جالون كبير", "price": 25, "kcal": 780}]},
-    {"name": "خلطة أصفهاني", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 145}, {"name": "كاس وسط", "price": 8, "kcal": 180}, {"name": "كاس كبير", "price": 10, "kcal": 220}, {"name": "جالون صغير", "price": 20, "kcal": 510}, {"name": "جالون كبير", "price": 25, "kcal": 1015}]},
-    {"name": "خلطة عربي", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 125}, {"name": "كاس وسط", "price": 8, "kcal": 155}, {"name": "كاس كبير", "price": 10, "kcal": 185}, {"name": "جالون صغير", "price": 20, "kcal": 435}, {"name": "جالون كبير", "price": 25, "kcal": 780}]},
-    {"name": "خلطة إنجليزي", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 180}, {"name": "كاس وسط", "price": 8, "kcal": 225}, {"name": "كاس كبير", "price": 10, "kcal": 270}, {"name": "جالون صغير", "price": 20, "kcal": 630}, {"name": "جالون كبير", "price": 25, "kcal": 900}]},
-    {"name": "خلطة فرنسي", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 190}, {"name": "كاس وسط", "price": 8, "kcal": 240}, {"name": "كاس كبير", "price": 10, "kcal": 300}, {"name": "جالون صغير", "price": 20, "kcal": 750}, {"name": "جالون كبير", "price": 25, "kcal": 950}]},
-    {"name": "خلطة إيطالي", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 125}, {"name": "كاس وسط", "price": 8, "kcal": 155}, {"name": "كاس كبير", "price": 10, "kcal": 185}, {"name": "جالون صغير", "price": 20, "kcal": 435}, {"name": "جالون كبير", "price": 25, "kcal": 780}]},
-    {"name": "خلطة ملكي", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 145}, {"name": "كاس وسط", "price": 8, "kcal": 180}, {"name": "كاس كبير", "price": 10, "kcal": 220}, {"name": "جالون صغير", "price": 20, "kcal": 510}, {"name": "جالون كبير", "price": 25, "kcal": 1015}]},
-    {"name": "خلطة فيتامين سي", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 190}, {"name": "كاس وسط", "price": 8, "kcal": 240}, {"name": "كاس كبير", "price": 10, "kcal": 300}, {"name": "جالون صغير", "price": 20, "kcal": 750}, {"name": "جالون كبير", "price": 25, "kcal": 950}]},
-    {"name": "خلطة عوار قلب", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 180}, {"name": "كاس وسط", "price": 8, "kcal": 225}, {"name": "كاس كبير", "price": 10, "kcal": 270}, {"name": "جالون صغير", "price": 20, "kcal": 630}, {"name": "جالون كبير", "price": 25, "kcal": 900}]},
-    {"name": "خلطة ركب", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 125}, {"name": "كاس وسط", "price": 8, "kcal": 155}, {"name": "كاس كبير", "price": 10, "kcal": 185}, {"name": "جالون صغير", "price": 20, "kcal": 435}, {"name": "جالون كبير", "price": 25, "kcal": 780}]},
-    {"name": "خلطة تخسيس", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 170}, {"name": "كاس وسط", "price": 8, "kcal": 210}, {"name": "كاس كبير", "price": 10, "kcal": 280}, {"name": "جالون صغير", "price": 20, "kcal": 650}, {"name": "جالون كبير", "price": 25, "kcal": 850}]},
-    {"name": "خلطة 2030", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 145}, {"name": "كاس وسط", "price": 8, "kcal": 180}, {"name": "كاس كبير", "price": 10, "kcal": 220}, {"name": "جالون صغير", "price": 20, "kcal": 510}, {"name": "جالون كبير", "price": 25, "kcal": 1015}]},
-    {"name": "خلطة قلب الأسد", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 180}, {"name": "كاس وسط", "price": 8, "kcal": 225}, {"name": "كاس كبير", "price": 10, "kcal": 270}, {"name": "جالون صغير", "price": 20, "kcal": 630}, {"name": "جالون كبير", "price": 25, "kcal": 900}]},
-    {"name": "خلطة الرياضيين", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 160}, {"name": "كاس وسط", "price": 8, "kcal": 200}, {"name": "كاس كبير", "price": 10, "kcal": 230}, {"name": "جالون صغير", "price": 20, "kcal": 550}, {"name": "جالون كبير", "price": 25, "kcal": 750}]},
-    {"name": "خلطة ليالي عدن", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 140}, {"name": "كاس وسط", "price": 8, "kcal": 180}, {"name": "كاس كبير", "price": 10, "kcal": 250}, {"name": "جالون صغير", "price": 20, "kcal": 530}, {"name": "جالون كبير", "price": 25, "kcal": 680}]},
-    {"name": "خلطة أفوكادو مغربي", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 145}, {"name": "كاس وسط", "price": 8, "kcal": 180}, {"name": "كاس كبير", "price": 10, "kcal": 220}, {"name": "جالون صغير", "price": 20, "kcal": 510}, {"name": "جالون كبير", "price": 25, "kcal": 1015}]},
-    {"name": "خلطة فقر الدم", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 180}, {"name": "كاس وسط", "price": 8, "kcal": 225}, {"name": "كاس كبير", "price": 10, "kcal": 270}, {"name": "جالون صغير", "price": 20, "kcal": 630}, {"name": "جالون كبير", "price": 25, "kcal": 900}]}
-  ]},
-  {"id": "fresh", "group": "juice", "title": "عصائر طازجة", "tab": "عصائر طازجة","items":[
-    {"name": "مانجو", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 170}, {"name": "كاس وسط", "price": 8, "kcal": 210}, {"name": "كاس كبير", "price": 10, "kcal": 255}, {"name": "جالون صغير", "price": 15, "kcal": 599}, {"name": "جالون كبير", "price": 20, "kcal": 855}]},
-    {"name": "جوافة", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 120}, {"name": "كاس وسط", "price": 8, "kcal": 145}, {"name": "كاس كبير", "price": 10, "kcal": 175}, {"name": "جالون صغير", "price": 15, "kcal": 175}, {"name": "جالون كبير", "price": 20, "kcal": 585}]},
-    {"name": "فراولة", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 85}, {"name": "كاس وسط", "price": 8, "kcal": 100}, {"name": "كاس كبير", "price": 10, "kcal": 125}, {"name": "جالون صغير", "price": 15, "kcal": 295}, {"name": "جالون كبير", "price": 20, "kcal": 420}]},
-    {"name": "رمان", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 80}, {"name": "كاس وسط", "price": 8, "kcal": 100}, {"name": "كاس كبير", "price": 10, "kcal": 128}, {"name": "جالون صغير", "price": 15, "kcal": 300}, {"name": "جالون كبير", "price": 20, "kcal": 440}]},
-    {"name": "برتقال", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 200}, {"name": "كاس وسط", "price": 8, "kcal": 260}, {"name": "كاس كبير", "price": 10, "kcal": 300}, {"name": "جالون صغير", "price": 15, "kcal": 620}, {"name": "جالون كبير", "price": 20, "kcal": 1030}]},
-    {"name": "ليمون", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 15}, {"name": "كاس وسط", "price": 8, "kcal": 18}, {"name": "كاس كبير", "price": 10, "kcal": 20}, {"name": "جالون صغير", "price": 15, "kcal": 50}, {"name": "جالون كبير", "price": 20, "kcal": 70}]},
-    {"name": "كيوي", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 65}, {"name": "كاس وسط", "price": 8, "kcal": 80}, {"name": "كاس كبير", "price": 10, "kcal": 100}, {"name": "جالون صغير", "price": 15, "kcal": 230}, {"name": "جالون كبير", "price": 20, "kcal": 330}]},
-    {"name": "جزر", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 75}, {"name": "كاس وسط", "price": 8, "kcal": 90}, {"name": "كاس كبير", "price": 10, "kcal": 110}, {"name": "جالون صغير", "price": 15, "kcal": 260}, {"name": "جالون كبير", "price": 20, "kcal": 375}]},
-    {"name": "شمام", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 115}, {"name": "كاس وسط", "price": 8, "kcal": 145}, {"name": "كاس كبير", "price": 10, "kcal": 185}, {"name": "جالون صغير", "price": 15, "kcal": 400}, {"name": "جالون كبير", "price": 20, "kcal": 575}]},
-    {"name": "أناناس", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 90}, {"name": "كاس وسط", "price": 8, "kcal": 110}, {"name": "كاس كبير", "price": 10, "kcal": 135}, {"name": "جالون صغير", "price": 15, "kcal": 315}, {"name": "جالون كبير", "price": 20, "kcal": 415}]},
-    {"name": "توت", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 15}, {"name": "كاس وسط", "price": 8, "kcal": 20}, {"name": "كاس كبير", "price": 10, "kcal": 25}, {"name": "جالون صغير", "price": 15, "kcal": 35}, {"name": "جالون كبير", "price": 20, "kcal": 45}]},
-    {"name": "بابايا", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 75}, {"name": "كاس وسط", "price": 8, "kcal": 80}, {"name": "كاس كبير", "price": 10, "kcal": 90}, {"name": "جالون صغير", "price": 15, "kcal": 250}, {"name": "جالون كبير", "price": 20, "kcal": 350}]},
-    {"name": "حبحب", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 65}, {"name": "كاس وسط", "price": 8, "kcal": 85}, {"name": "كاس كبير", "price": 10, "kcal": 100}, {"name": "جالون صغير", "price": 15, "kcal": 235}, {"name": "جالون كبير", "price": 20, "kcal": 340}]},
-    {"name": "أفوكادو", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 185}, {"name": "كاس وسط", "price": 8, "kcal": 230}, {"name": "كاس كبير", "price": 10, "kcal": 275}, {"name": "جالون صغير", "price": 15, "kcal": 645}, {"name": "جالون كبير", "price": 20, "kcal": 920}]},
-    {"name": "زنجبيل", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 20}, {"name": "كاس وسط", "price": 8, "kcal": 25}, {"name": "كاس كبير", "price": 10, "kcal": 35}, {"name": "جالون صغير", "price": 15, "kcal": 80}, {"name": "جالون كبير", "price": 20, "kcal": 120}]},
-    {"name": "تفاح", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 95}, {"name": "كاس وسط", "price": 8, "kcal": 114}, {"name": "كاس كبير", "price": 10, "kcal": 153}, {"name": "جالون صغير", "price": 15, "kcal": 375}, {"name": "جالون كبير", "price": 20, "kcal": 485}]},
-    {"name": "عنب", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 10}, {"name": "كاس وسط", "price": 8, "kcal": 13}, {"name": "كاس كبير", "price": 10, "kcal": 15}, {"name": "جالون صغير", "price": 15, "kcal": 35}, {"name": "جالون كبير", "price": 20, "kcal": 50}]}
-  ]},
-  {"id": "shake", "group": "juice", "title": "ميلك شيك", "tab": "ميلك شيك","items":[
-    {"name": "جالكسي", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 544}, {"name": "كاس وسط", "price": 8, "kcal": 680}, {"name": "كاس كبير", "price": 10, "kcal": 814}, {"name": "جالون صغير", "price": 20, "kcal": null}, {"name": "جالون كبير", "price": 25, "kcal": null}]},
-    {"name": "سنكرس", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 530}, {"name": "كاس وسط", "price": 8, "kcal": 660}, {"name": "كاس كبير", "price": 10, "kcal": 880}, {"name": "جالون صغير", "price": 20, "kcal": null}, {"name": "جالون كبير", "price": 25, "kcal": null}]},
-    {"name": "توكس", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 544}, {"name": "كاس وسط", "price": 8, "kcal": 680}, {"name": "كاس كبير", "price": 10, "kcal": 814}, {"name": "جالون صغير", "price": 20, "kcal": null}, {"name": "جالون كبير", "price": 25, "kcal": null}]},
-    {"name": "أوريو", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 360}, {"name": "كاس وسط", "price": 8, "kcal": 430}, {"name": "كاس كبير", "price": 10, "kcal": 750}, {"name": "جالون صغير", "price": 20, "kcal": null}, {"name": "جالون كبير", "price": 25, "kcal": null}]},
-    {"name": "باونتي", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 570}, {"name": "كاس وسط", "price": 8, "kcal": 680}, {"name": "كاس كبير", "price": 10, "kcal": 860}, {"name": "جالون صغير", "price": 20, "kcal": null}, {"name": "جالون كبير", "price": 25, "kcal": null}]},
-    {"name": "كيت كات", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 550}, {"name": "كاس وسط", "price": 8, "kcal": 690}, {"name": "كاس كبير", "price": 10, "kcal": 750}, {"name": "جالون صغير", "price": 20, "kcal": null}, {"name": "جالون كبير", "price": 25, "kcal": null}]},
-    {"name": "مارس", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 530}, {"name": "كاس وسط", "price": 8, "kcal": 660}, {"name": "كاس كبير", "price": 10, "kcal": 800}, {"name": "جالون صغير", "price": 20, "kcal": null}, {"name": "جالون كبير", "price": 25, "kcal": null}]},
-    {"name": "ديري ميلك", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 544}, {"name": "كاس وسط", "price": 8, "kcal": 680}, {"name": "كاس كبير", "price": 10, "kcal": 810}, {"name": "جالون صغير", "price": 20, "kcal": null}, {"name": "جالون كبير", "price": 25, "kcal": null}]},
-    {"name": "فراولة", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 570}, {"name": "كاس وسط", "price": 8, "kcal": 690}, {"name": "كاس كبير", "price": 10, "kcal": 880}, {"name": "جالون صغير", "price": 20, "kcal": null}, {"name": "جالون كبير", "price": 25, "kcal": null}]},
-    {"name": "مانجو", "sizes": [{"name": "كاس صغير", "price": 5, "kcal": 560}, {"name": "كاس وسط", "price": 8, "kcal": 670}, {"name": "كاس كبير", "price": 10, "kcal": 860}, {"name": "جالون صغير", "price": 20, "kcal": null}, {"name": "جالون كبير", "price": 25, "kcal": null}]}
-  ]},
-  {"id": "energy", "group": "juice", "title": "مشروبات الطاقة", "tab": "مشروبات الطاقة","items":[
-    {"name": "ماركوس", "sizes": [{"name": "كاس وسط", "price": 10}, {"name": "كاس كبير", "price": 12}, {"name": "جالون صغير", "price": 20}, {"name": "جالون كبير", "price": 25}]},
-    {"name": "بلاك", "sizes": [{"name": "كاس وسط", "price": 10}, {"name": "كاس كبير", "price": 12}, {"name": "جالون صغير", "price": 20}, {"name": "جالون كبير", "price": 25}]},
-    {"name": "مخلوط", "sizes": [{"name": "كاس وسط", "price": 10}, {"name": "كاس كبير", "price": 12}, {"name": "جالون صغير", "price": 20}, {"name": "جالون كبير", "price": 25}]},
-    {"name": "بلوبيري", "sizes": [{"name": "كاس وسط", "price": 10}, {"name": "كاس كبير", "price": 12}, {"name": "جالون صغير", "price": 20}, {"name": "جالون كبير", "price": 25}]},
-    {"name": "موهيتو", "sizes": [{"name": "كاس وسط", "price": 10}, {"name": "كاس كبير", "price": 12}, {"name": "جالون صغير", "price": 20}, {"name": "جالون كبير", "price": 25}]},
-    {"name": "كود رد", "sizes": [{"name": "كاس وسط", "price": 10}, {"name": "كاس كبير", "price": 12}, {"name": "جالون صغير", "price": 20}, {"name": "جالون كبير", "price": 25}]},
-    {"name": "سفن أب", "sizes": [{"name": "كاس وسط", "price": 8}, {"name": "كاس كبير", "price": 10}, {"name": "جالون صغير", "price": 20}, {"name": "جالون كبير", "price": 25}]},
-    {"name": "ريد بول", "sizes": [{"name": "كاس وسط", "price": null}, {"name": "كاس كبير", "price": 17}, {"name": "جالون صغير", "price": 25}, {"name": "جالون كبير", "price": 30}]}
-  ]},
-  {"id": "salad", "group": "juice", "title": "سلطة الفواكه", "tab": "سلطة الفواكه","items":[
-    {"name": "سلطة فواكه", "sizes": [{"name": "كاس كبير", "price": 10}, {"name": "صحن صغير", "price": 15}, {"name": "صحن وسط", "price": 20}, {"name": "صحن كبير", "price": 25}]}
-  ]}
+{"id":"foul","group":"foul","title":"الفول والقلابة والعدس","tab":"الفول","note":"الحجم العائلي الكبير 20 ريال","items":[
+{"name":"فول","sizes":[{"name":"صغير","price":4},{"name":"وسط","price":6},{"name":"كبير","price":10},{"name":"عائلي","price":15}]},
+{"name":"قلابة","sizes":[{"name":"صغير","price":4},{"name":"وسط","price":6},{"name":"كبير","price":10},{"name":"عائلي","price":15}]},
+{"name":"عدس","sizes":[{"name":"صغير","price":4},{"name":"وسط","price":6},{"name":"كبير","price":10},{"name":"عائلي","price":15}]}
+]},
+{"id":"foulx","group":"foul","title":"إضافات الفول","tab":"إضافات الفول","items":[
+{"name":"زيت زيتون","sizes":[{"name":"صغير","price":2},{"name":"وسط","price":3},{"name":"كبير","price":4}],"g":"حسب الحجم"},
+{"name":"سمن","sizes":[{"name":"صغير","price":2},{"name":"وسط","price":3},{"name":"كبير","price":4}],"g":"حسب الحجم"},
+{"name":"طحينة","sizes":[{"name":"صغير","price":2},{"name":"وسط","price":3},{"name":"كبير","price":4}],"g":"حسب الحجم"},
+{"name":"زيت زيتون الجوف","sizes":[{"price":5}],"g":"بسعر واحد"},
+{"name":"سمن بري","sizes":[{"price":5}],"g":"بسعر واحد"}
+]},
+{"id":"local","group":"foul","title":"فول محلي","tab":"فول محلي","note":"السعر نفسه للفول أو القلابة أو العدس","items":[
+{"name":"عادي · زيت زيتون","sub":"فول أو قلابة أو عدس","sizes":[{"price":8}],"g":"عادي"},
+{"name":"عادي · بالسمن","sub":"فول أو قلابة أو عدس","sizes":[{"price":8}],"g":"عادي"},
+{"name":"عادي · زيت زيتون الجوف","sub":"فول أو قلابة أو عدس","sizes":[{"price":10}],"g":"عادي"},
+{"name":"عادي · سمن بري","sub":"فول أو قلابة أو عدس","sizes":[{"price":10}],"g":"عادي"},
+{"name":"صاج · زيت زيتون","sub":"فول أو قلابة أو عدس","sizes":[{"price":10}],"g":"صاج"},
+{"name":"صاج · بالسمن","sub":"فول أو قلابة أو عدس","sizes":[{"price":10}],"g":"صاج"},
+{"name":"صاج · زيت زيتون الجوف","sub":"فول أو قلابة أو عدس","sizes":[{"price":12}],"g":"صاج"},
+{"name":"صاج · سمن بري","sub":"فول أو قلابة أو عدس","sizes":[{"price":12}],"g":"صاج"}
+]},
+{"id":"idam","group":"foul","title":"إيدامات","tab":"الإيدامات","items":[
+{"name":"كبدة طازج طاوة","sizes":[{"price":20}],"g":"الكبدة واللحم"},
+{"name":"لحم مقلقل","sizes":[{"price":20}],"g":"الكبدة واللحم"},
+{"name":"كبدة مع لحم مقلقل","sizes":[{"price":20}],"g":"الكبدة واللحم"},
+{"name":"كبدة مع الجبنة","sizes":[{"price":24}],"g":"الكبدة واللحم"},
+{"name":"لحم مقلقل مع الجبنة","sizes":[{"price":24}],"g":"الكبدة واللحم"},
+{"name":"تونة","sizes":[{"price":13}],"g":"التونة"},
+{"name":"تونة بالجبنة","sizes":[{"price":15}],"g":"التونة"},
+{"name":"تونة بالبيض","sizes":[{"price":15}],"g":"التونة"},
+{"name":"تونة جبنتين","sizes":[{"price":17}],"g":"التونة"},
+{"name":"بازليا مع التونة","sizes":[{"price":13}],"g":"البازليا والفاصوليا"},
+{"name":"بازليا مع البيض","sizes":[{"price":12}],"g":"البازليا والفاصوليا"},
+{"name":"بازليا سادة","sizes":[{"price":10}],"g":"البازليا والفاصوليا"},
+{"name":"فاصوليا بيضاء","sizes":[{"price":10}],"g":"البازليا والفاصوليا"},
+{"name":"فاصوليا حمراء","sizes":[{"price":10}],"g":"البازليا والفاصوليا"},
+{"name":"علبة فاصوليا","sizes":[{"price":13}],"g":"البازليا والفاصوليا"},
+{"name":"علبة فاصوليا مع البيض","sizes":[{"price":17}],"g":"البازليا والفاصوليا"},
+{"name":"فاصوليا بالجبنة","sizes":[{"price":13}],"g":"البازليا والفاصوليا"},
+{"name":"فاصوليا بالبيض","sizes":[{"price":12}],"g":"البازليا والفاصوليا"},
+{"name":"فاصوليا مع التونة","sizes":[{"price":13}],"g":"البازليا والفاصوليا"},
+{"name":"بازليا مع فاصوليا","sizes":[{"price":10}],"g":"البازليا والفاصوليا"},
+{"name":"مجنونة","sizes":[{"price":17}],"g":"أطباق شعبية"},
+{"name":"الدمعة","sizes":[{"price":20}],"g":"أطباق شعبية"},
+{"name":"ربع عقدة دجاج","sizes":[{"price":15}],"g":"الدجاج"},
+{"name":"نص عقدة دجاج","sizes":[{"price":30}],"g":"الدجاج"},
+{"name":"بيض عيون","sizes":[{"price":10}],"g":"البيض"},
+{"name":"بيض فرن","sizes":[{"price":10}],"g":"البيض"},
+{"name":"بيض سادة","sizes":[{"price":10}],"g":"البيض"},
+{"name":"شكشوكة","sizes":[{"price":10}],"g":"البيض"},
+{"name":"لحسة","sizes":[{"price":13}],"g":"أطباق شعبية"},
+{"name":"لحسة جبنتين","sizes":[{"price":16}],"g":"أطباق شعبية"},
+{"name":"فول صنعاني","sizes":[{"price":16}],"g":"الفول والعدس والقلابة"},
+{"name":"فول صاج","sizes":[{"price":9}],"g":"الفول والعدس والقلابة"},
+{"name":"فول بالجبنة","sizes":[{"price":13}],"g":"الفول والعدس والقلابة"},
+{"name":"فول بالبيض","sizes":[{"price":12}],"g":"الفول والعدس والقلابة"},
+{"name":"فول بالتونة","sizes":[{"price":13}],"g":"الفول والعدس والقلابة"},
+{"name":"عدس صاج","sizes":[{"price":9}],"g":"الفول والعدس والقلابة"},
+{"name":"عدس بالجبنة","sizes":[{"price":13}],"g":"الفول والعدس والقلابة"},
+{"name":"عدس بالبيض","sizes":[{"price":12}],"g":"الفول والعدس والقلابة"},
+{"name":"عدس بالتونة","sizes":[{"price":13}],"g":"الفول والعدس والقلابة"},
+{"name":"نفر ونص قلابة صاج","sizes":[{"price":13}],"g":"الفول والعدس والقلابة"},
+{"name":"نفر ونص عدس صاج","sizes":[{"price":13}],"g":"الفول والعدس والقلابة"},
+{"name":"سلته","sizes":[{"price":18}],"g":"أطباق شعبية"}
+]},
+{"id":"taq","group":"foul","title":"التقاطيع","tab":"التقاطيع","items":[
+{"name":"كبدة طازج صاج","sizes":[{"price":20}]},
+{"name":"لحم مقلقل صاج","sizes":[{"price":20}]},
+{"name":"تقاطيع","sizes":[{"price":20}]},
+{"name":"كوارع","sizes":[{"price":15}]},
+{"name":"كرشة","sizes":[{"price":12}]},
+{"name":"شوربة كوارع","sizes":[{"price":3}]}
+]},
+{"id":"tam","group":"foul","title":"التميس","tab":"التميس","items":[
+{"name":"تميس بالسمن","sizes":[{"price":1}],"g":"التميس السادة"},
+{"name":"تميس بسكوت","sizes":[{"price":2}],"g":"التميس السادة"},
+{"name":"تميس بر","sizes":[{"price":2}],"g":"التميس السادة"},
+{"name":"تميس بالسمسم","sizes":[{"price":2}],"g":"التميس السادة"},
+{"name":"تميس بسكوت سمسم","sizes":[{"price":3}],"g":"التميس السادة"},
+{"name":"تميس بر بالسمسم","sizes":[{"price":3}],"g":"التميس السادة"},
+{"name":"تميس ملبلب","sizes":[{"price":1}],"g":"التميس السادة"},
+{"name":"تميس جبنة","sizes":[{"price":7}],"g":"تميس الجبنة"},
+{"name":"تميس جبنة دبل","sizes":[{"price":10}],"g":"تميس الجبنة"},
+{"name":"تميس جبنة بسكوت","sizes":[{"price":7}],"g":"تميس الجبنة"}
+]},
+{"id":"mat","group":"foul","title":"المطبق","tab":"المطبق","items":[
+{"name":"مطبق مالح","sizes":[{"price":7}],"g":"مطبق مالح"},
+{"name":"مطبق مالح مع اللحم","sizes":[{"price":7}],"g":"مطبق مالح"},
+{"name":"مطبق مالح دبل","sizes":[{"price":10}],"g":"مطبق مالح"},
+{"name":"مطبق تونة","sizes":[{"price":10}],"g":"مطبق مالح"},
+{"name":"مطبق تونة جبنة","sizes":[{"price":12}],"g":"مطبق مالح"},
+{"name":"مطبق تونة دبل","sizes":[{"price":12}],"g":"مطبق مالح"},
+{"name":"مطبق جبنة بيضاء","sizes":[{"price":9}],"g":"مطبق مالح"},
+{"name":"مطبق جبنة شيدر","sizes":[{"price":9}],"g":"مطبق مالح"},
+{"name":"مطبق جبنة سائل","sizes":[{"price":9}],"g":"مطبق مالح"},
+{"name":"مطبق جبنة بيضاء دبل","sizes":[{"price":12}],"g":"مطبق مالح"},
+{"name":"مطبق جبنة شيدر دبل","sizes":[{"price":12}],"g":"مطبق مالح"},
+{"name":"مطبق جبنتين","sizes":[{"price":12}],"g":"مطبق مالح"},
+{"name":"مطبق حلو جبنة","sizes":[{"price":8}],"g":"مطبق حلو"},
+{"name":"مطبق حلو قشطة","sizes":[{"price":8}],"g":"مطبق حلو"},
+{"name":"مطبق حلو موز","sizes":[{"price":8}],"g":"مطبق حلو"},
+{"name":"مطبق حلو قشطة موز","sizes":[{"price":10}],"g":"مطبق حلو"},
+{"name":"مطبق حلو موز جبنة","sizes":[{"price":10}],"g":"مطبق حلو"},
+{"name":"مطبق حلو جبنة قشطة","sizes":[{"price":10}],"g":"مطبق حلو"},
+{"name":"مطبق حلو جبنة دبل","sizes":[{"price":12}],"g":"مطبق حلو"},
+{"name":"مطبق حلو كوكتيل","sizes":[{"price":12}],"g":"مطبق حلو"},
+{"name":"مطبق حلو كوكتيل دبل","sizes":[{"price":16}],"g":"مطبق حلو"},
+{"name":"مطبق كوكتيل خضار","sizes":[{"price":14}],"g":"مطبق مالح"},
+{"name":"مطبق نوتيلا","sizes":[{"price":10}],"g":"مطبق حلو"}
+]},
+{"id":"ari","group":"foul","title":"العريكة والفتة","tab":"العريكة","items":[
+{"name":"فتة تمر","sizes":[{"name":"صغير","price":5},{"name":"وسط","price":8},{"name":"كبير","price":11},{"name":"عائلي","price":16}],"g":"الفتة"},
+{"name":"فتة تمر عسل","sizes":[{"name":"صغير","price":6},{"name":"وسط","price":10},{"name":"كبير","price":13},{"name":"عائلي","price":18}],"g":"الفتة"},
+{"name":"عريكة قشطة","sizes":[{"name":"صغير","price":7},{"name":"وسط","price":11},{"name":"كبير","price":16},{"name":"عائلي","price":21}],"g":"العريكة"},
+{"name":"عريكة قشطة عسل","sizes":[{"name":"صغير","price":8},{"name":"وسط","price":13},{"name":"كبير","price":18},{"name":"عائلي","price":23}],"g":"العريكة"},
+{"name":"عريكة قشطة جبنة","sizes":[{"name":"صغير","price":8},{"name":"وسط","price":13},{"name":"كبير","price":18},{"name":"عائلي","price":23}],"g":"العريكة"},
+{"name":"عريكة قشطة حليب","sizes":[{"name":"صغير","price":8},{"name":"وسط","price":13},{"name":"كبير","price":18},{"name":"عائلي","price":23}],"g":"العريكة"},
+{"name":"عريكة قشطة كورن فلكس","sizes":[{"name":"صغير","price":8},{"name":"وسط","price":13},{"name":"كبير","price":18},{"name":"عائلي","price":23}],"g":"العريكة"},
+{"name":"عريكة ملكي","sizes":[{"name":"صغير","price":10},{"name":"وسط","price":15},{"name":"كبير","price":21},{"name":"عائلي","price":25}],"g":"العريكة"},
+{"name":"عريكة ملكي كورن فلكس","sizes":[{"name":"صغير","price":12},{"name":"وسط","price":17},{"name":"كبير","price":23},{"name":"عائلي","price":27}],"g":"العريكة"},
+{"name":"عريكة ملكي قشطة دبل","sizes":[{"name":"صغير","price":13},{"name":"وسط","price":18},{"name":"كبير","price":24},{"name":"عائلي","price":28}],"g":"العريكة"},
+{"name":"عريكة كاجو","sizes":[{"name":"صغير","price":null},{"name":"وسط","price":21},{"name":"كبير","price":25},{"name":"عائلي","price":30}],"g":"العريكة"},
+{"name":"عريكة شرائح الموز","sizes":[{"name":"صغير","price":null},{"name":"وسط","price":19},{"name":"كبير","price":24},{"name":"عائلي","price":28}],"g":"العريكة"},
+{"name":"فتة قشطة","sizes":[{"price":7}],"g":"بسعر واحد"},
+{"name":"فتة عسل","sizes":[{"price":6}],"g":"بسعر واحد"},
+{"name":"فتة عسل سمن","sizes":[{"price":8}],"g":"بسعر واحد"},
+{"name":"فطيرة","sizes":[{"price":2}],"g":"بسعر واحد"},
+{"name":"فطيرة مفرومة","sizes":[{"price":2}],"g":"بسعر واحد"}
+]},
+{"id":"maa","group":"foul","title":"المعصوب","tab":"المعصوب","items":[
+{"name":"معصوب عادي","sizes":[{"name":"صغير","price":5},{"name":"وسط","price":8},{"name":"كبير","price":11},{"name":"عائلي","price":16}],"g":"المعصوب العادي"},
+{"name":"معصوب عادي عسل","sizes":[{"name":"صغير","price":6},{"name":"وسط","price":10},{"name":"كبير","price":13},{"name":"عائلي","price":18}],"g":"المعصوب العادي"},
+{"name":"معصوب عادي حليب","sizes":[{"name":"صغير","price":6},{"name":"وسط","price":10},{"name":"كبير","price":13},{"name":"عائلي","price":18}],"g":"المعصوب العادي"},
+{"name":"معصوب عادي تمر","sizes":[{"name":"صغير","price":6},{"name":"وسط","price":10},{"name":"كبير","price":13},{"name":"عائلي","price":18}],"g":"المعصوب العادي"},
+{"name":"معصوب قشطة","sizes":[{"name":"صغير","price":7},{"name":"وسط","price":11},{"name":"كبير","price":16},{"name":"عائلي","price":21}],"g":"معصوب القشطة"},
+{"name":"معصوب قشطة دبل","sizes":[{"name":"صغير","price":10},{"name":"وسط","price":14},{"name":"كبير","price":19},{"name":"عائلي","price":24}],"g":"معصوب القشطة"},
+{"name":"معصوب قشطة عسل","sizes":[{"name":"صغير","price":8},{"name":"وسط","price":13},{"name":"كبير","price":18},{"name":"عائلي","price":23}],"g":"معصوب القشطة"},
+{"name":"معصوب قشطة تمر","sizes":[{"name":"صغير","price":8},{"name":"وسط","price":13},{"name":"كبير","price":18},{"name":"عائلي","price":23}],"g":"معصوب القشطة"},
+{"name":"معصوب قشطة جبنة","sizes":[{"name":"صغير","price":8},{"name":"وسط","price":13},{"name":"كبير","price":18},{"name":"عائلي","price":23}],"g":"معصوب القشطة"},
+{"name":"معصوب قشطة حليب","sizes":[{"name":"صغير","price":8},{"name":"وسط","price":13},{"name":"كبير","price":18},{"name":"عائلي","price":23}],"g":"معصوب القشطة"},
+{"name":"معصوب قشطة كورن فلكس","sizes":[{"name":"صغير","price":8},{"name":"وسط","price":13},{"name":"كبير","price":18},{"name":"عائلي","price":23}],"g":"معصوب القشطة"},
+{"name":"معصوب قشطة عسل تمر","sizes":[{"name":"صغير","price":10},{"name":"وسط","price":15},{"name":"كبير","price":20},{"name":"عائلي","price":25}],"g":"معصوب القشطة"},
+{"name":"معصوب قشطة عسل كورن فلكس","sizes":[{"name":"صغير","price":10},{"name":"وسط","price":15},{"name":"كبير","price":20},{"name":"عائلي","price":25}],"g":"معصوب القشطة"},
+{"name":"معصوب قشطة دبل مع الجبنة","sizes":[{"name":"صغير","price":11},{"name":"وسط","price":16},{"name":"كبير","price":21},{"name":"عائلي","price":26}],"g":"معصوب القشطة"},
+{"name":"معصوب ملكي","sizes":[{"name":"صغير","price":10},{"name":"وسط","price":15},{"name":"كبير","price":21},{"name":"عائلي","price":25}],"g":"الملكي والكاجو"},
+{"name":"معصوب ملكي كورن فلكس","sizes":[{"name":"صغير","price":12},{"name":"وسط","price":17},{"name":"كبير","price":23},{"name":"عائلي","price":27}],"g":"الملكي والكاجو"},
+{"name":"معصوب كاجو","sizes":[{"name":"صغير","price":null},{"name":"وسط","price":21},{"name":"كبير","price":25},{"name":"عائلي","price":30}],"g":"الملكي والكاجو"}
+]},
+{"id":"dokhn","group":"foul","title":"العريكة والمعصوب بالدخن","tab":"الدخن","items":[
+{"name":"معصوب عادي دخن","sizes":[{"name":"وسط","price":12},{"name":"كبير","price":15},{"name":"عائلي","price":20}],"g":"المعصوب بالدخن"},
+{"name":"معصوب عادي عسل دخن","sizes":[{"name":"وسط","price":14},{"name":"كبير","price":17},{"name":"عائلي","price":22}],"g":"المعصوب بالدخن"},
+{"name":"معصوب قشطة دخن","sizes":[{"name":"وسط","price":15},{"name":"كبير","price":20},{"name":"عائلي","price":25}],"g":"المعصوب بالدخن"},
+{"name":"معصوب قشطة عسل دخن","sizes":[{"name":"وسط","price":17},{"name":"كبير","price":22},{"name":"عائلي","price":27}],"g":"المعصوب بالدخن"},
+{"name":"معصوب ملكي دخن","sizes":[{"name":"وسط","price":19},{"name":"كبير","price":25},{"name":"عائلي","price":29}],"g":"المعصوب بالدخن"},
+{"name":"معصوب كاجو دخن","sizes":[{"name":"وسط","price":25},{"name":"كبير","price":29},{"name":"عائلي","price":34}],"g":"المعصوب بالدخن"},
+{"name":"فتة تمر دخن","sizes":[{"name":"وسط","price":12},{"name":"كبير","price":15},{"name":"عائلي","price":20}],"g":"العريكة والفتة بالدخن"},
+{"name":"فتة تمر عسل دخن","sizes":[{"name":"وسط","price":14},{"name":"كبير","price":17},{"name":"عائلي","price":22}],"g":"العريكة والفتة بالدخن"},
+{"name":"عريكة قشطة دخن","sizes":[{"name":"وسط","price":15},{"name":"كبير","price":20},{"name":"عائلي","price":25}],"g":"العريكة والفتة بالدخن"},
+{"name":"عريكة قشطة عسل دخن","sizes":[{"name":"وسط","price":17},{"name":"كبير","price":22},{"name":"عائلي","price":27}],"g":"العريكة والفتة بالدخن"},
+{"name":"عريكة ملكي دخن","sizes":[{"name":"وسط","price":19},{"name":"كبير","price":25},{"name":"عائلي","price":29}],"g":"العريكة والفتة بالدخن"},
+{"name":"عريكة كاجو دخن","sizes":[{"name":"وسط","price":25},{"name":"كبير","price":29},{"name":"عائلي","price":34}],"g":"العريكة والفتة بالدخن"}
+]},
+{"id":"add","group":"foul","title":"إضافات العريكة والمعصوب","tab":"الإضافات","items":[
+{"name":"علبة قشطة","sizes":[{"price":3}]},
+{"name":"جبن شيدر","sizes":[{"price":3}]},
+{"name":"جبن سائل","sizes":[{"price":3}]},
+{"name":"حليب","sizes":[{"price":2}]},
+{"name":"تمر","sizes":[{"price":2}]},
+{"name":"عسل","sizes":[{"price":2}]},
+{"name":"حليب مكثف","sizes":[{"price":2}]},
+{"name":"كورن فلكس","sizes":[{"price":2}]}
+]},
+{"id":"sal","group":"foul","title":"السلطات والحلا","tab":"السلطات والحلا","items":[
+{"name":"حلاوة طحينية","sizes":[{"price":2}],"g":"الجبن والحلا"},
+{"name":"جبنة بيضاء","sizes":[{"price":2}],"g":"الجبن والحلا"},
+{"name":"سلطة جبنة","sizes":[{"price":5}],"g":"السلطات"},
+{"name":"سلطة زبادي","sizes":[{"price":5}],"g":"السلطات"},
+{"name":"سلطة جبنة مع الزبادي","sizes":[{"price":7}],"g":"السلطات"},
+{"name":"كنافة","sizes":[{"price":10}],"g":"الجبن والحلا"},
+{"name":"كريم كراميل","sizes":[{"price":10}],"g":"الجبن والحلا"}
+]},
+{"id":"drk","group":"foul","title":"المشروبات","tab":"المشروبات","items":[
+{"name":"ماء كبير","sizes":[{"price":1}],"g":"الماء والغازيات"},
+{"name":"ماء صغير","sizes":[{"price":0.5}],"g":"الماء والغازيات"},
+{"name":"مشروبات غازية صغير","sizes":[{"price":2}],"g":"الماء والغازيات"},
+{"name":"مشروبات غازية","sizes":[{"price":2.5}],"g":"الماء والغازيات"},
+{"name":"شاهي سادة","sizes":[{"price":1}],"g":"الشاهي والزنجبيل"},
+{"name":"شاهي عدني","sizes":[{"price":2}],"g":"الشاهي والزنجبيل"},
+{"name":"شاهي حليب","sizes":[{"price":2}],"g":"الشاهي والزنجبيل"},
+{"name":"زنجبيل","sizes":[{"price":1}],"g":"الشاهي والزنجبيل"},
+{"name":"زنجبيل حليب","sizes":[{"price":2}],"g":"الشاهي والزنجبيل"},
+{"name":"لبن مراعي","sizes":[{"price":2}],"g":"الألبان"},
+{"name":"لبن مراعي وسط","sizes":[{"price":3}],"g":"الألبان"},
+{"name":"زبادي","sizes":[{"price":2}],"g":"الألبان"},
+{"name":"بي كولا","sizes":[{"price":1.5}],"g":"الماء والغازيات"}
+]},
+{"id":"juices","group":"juice","title":"قسم العصائر","tab":"العصائر","items":[
+{"name":"أفوكادو مانجو","sizes":[{"name":"كاس صغير","price":5,"kcal":175},{"name":"كاس وسط","price":8,"kcal":220},{"name":"كاس كبير","price":10,"kcal":265},{"name":"جالون صغير","price":15,"kcal":615},{"name":"جالون كبير","price":20,"kcal":950}]},
+{"name":"أفوكادو جوافة","sizes":[{"name":"كاس صغير","price":5,"kcal":145},{"name":"كاس وسط","price":8,"kcal":180},{"name":"كاس كبير","price":10,"kcal":215},{"name":"جالون صغير","price":15,"kcal":500},{"name":"جالون كبير","price":20,"kcal":800}]},
+{"name":"أفوكادو موز","sizes":[{"name":"كاس صغير","price":5,"kcal":115},{"name":"كاس وسط","price":8,"kcal":145},{"name":"كاس كبير","price":10,"kcal":175},{"name":"جالون صغير","price":15,"kcal":410},{"name":"جالون كبير","price":20,"kcal":1010}]},
+{"name":"المتزوجين","sizes":[{"name":"كاس صغير","price":5,"kcal":170},{"name":"كاس وسط","price":8,"kcal":210},{"name":"كاس كبير","price":10,"kcal":255},{"name":"جالون صغير","price":15,"kcal":590},{"name":"جالون كبير","price":20,"kcal":1060}]},
+{"name":"كيوي زنجبيل","sizes":[{"name":"كاس صغير","price":5,"kcal":10},{"name":"كاس وسط","price":8,"kcal":12},{"name":"كاس كبير","price":10,"kcal":14},{"name":"جالون صغير","price":15,"kcal":30},{"name":"جالون كبير","price":20,"kcal":45}]},
+{"name":"تفاح موز حليب","sizes":[{"name":"كاس صغير","price":5,"kcal":115},{"name":"كاس وسط","price":8,"kcal":145},{"name":"كاس كبير","price":10,"kcal":175},{"name":"جالون صغير","price":15,"kcal":410},{"name":"جالون كبير","price":20,"kcal":1010}]},
+{"name":"ليمون فراولة","sizes":[{"name":"كاس صغير","price":5,"kcal":110},{"name":"كاس وسط","price":8,"kcal":130},{"name":"كاس كبير","price":10,"kcal":150},{"name":"جالون صغير","price":15,"kcal":400},{"name":"جالون كبير","price":20,"kcal":900}]},
+{"name":"توت جوافة","sizes":[{"name":"كاس صغير","price":5,"kcal":170},{"name":"كاس وسط","price":8,"kcal":210},{"name":"كاس كبير","price":10,"kcal":255},{"name":"جالون صغير","price":15,"kcal":590},{"name":"جالون كبير","price":20,"kcal":1060}]},
+{"name":"أنناس رمان","sizes":[{"name":"كاس صغير","price":5,"kcal":90},{"name":"كاس وسط","price":8,"kcal":115},{"name":"كاس كبير","price":10,"kcal":140},{"name":"جالون صغير","price":15,"kcal":320},{"name":"جالون كبير","price":20,"kcal":880}]},
+{"name":"فراولة توت","sizes":[{"name":"كاس صغير","price":5,"kcal":115},{"name":"كاس وسط","price":8,"kcal":145},{"name":"كاس كبير","price":10,"kcal":175},{"name":"جالون صغير","price":15,"kcal":410},{"name":"جالون كبير","price":20,"kcal":1010}]},
+{"name":"رمان برتقال","sizes":[{"name":"كاس صغير","price":5,"kcal":145},{"name":"كاس وسط","price":8,"kcal":180},{"name":"كاس كبير","price":10,"kcal":215},{"name":"جالون صغير","price":15,"kcal":500},{"name":"جالون كبير","price":20,"kcal":800}]},
+{"name":"كيوي برتقال","sizes":[{"name":"كاس صغير","price":5,"kcal":170},{"name":"كاس وسط","price":8,"kcal":210},{"name":"كاس كبير","price":10,"kcal":255},{"name":"جالون صغير","price":15,"kcal":590},{"name":"جالون كبير","price":20,"kcal":1060}]},
+{"name":"أنناس برتقال","sizes":[{"name":"كاس صغير","price":5,"kcal":70},{"name":"كاس وسط","price":8,"kcal":85},{"name":"كاس كبير","price":10,"kcal":100},{"name":"جالون صغير","price":15,"kcal":245},{"name":"جالون كبير","price":20,"kcal":800}]},
+{"name":"ليمون نعناع","sizes":[{"name":"كاس صغير","price":5,"kcal":230},{"name":"كاس وسط","price":8,"kcal":290},{"name":"كاس كبير","price":10,"kcal":350},{"name":"جالون صغير","price":15,"kcal":810},{"name":"جالون كبير","price":20,"kcal":1160}]},
+{"name":"أنناس كيوي","sizes":[{"name":"كاس صغير","price":5,"kcal":70},{"name":"كاس وسط","price":8,"kcal":85},{"name":"كاس كبير","price":10,"kcal":100},{"name":"جالون صغير","price":15,"kcal":245},{"name":"جالون كبير","price":20,"kcal":600}]},
+{"name":"موز بالعسل","sizes":[{"name":"كاس صغير","price":5,"kcal":90},{"name":"كاس وسط","price":8,"kcal":110},{"name":"كاس كبير","price":10,"kcal":130},{"name":"جالون صغير","price":15,"kcal":280},{"name":"جالون كبير","price":20,"kcal":900}]},
+{"name":"شمام موز حليب","sizes":[{"name":"كاس صغير","price":5,"kcal":145},{"name":"كاس وسط","price":8,"kcal":180},{"name":"كاس كبير","price":10,"kcal":215},{"name":"جالون صغير","price":15,"kcal":500},{"name":"جالون كبير","price":20,"kcal":800}]},
+{"name":"موز فراولة","sizes":[{"name":"كاس صغير","price":5,"kcal":70},{"name":"كاس وسط","price":8,"kcal":85},{"name":"كاس كبير","price":10,"kcal":100},{"name":"جالون صغير","price":15,"kcal":245},{"name":"جالون كبير","price":20,"kcal":800}]},
+{"name":"تفاح كيوي","sizes":[{"name":"كاس صغير","price":5,"kcal":230},{"name":"كاس وسط","price":8,"kcal":290},{"name":"كاس كبير","price":10,"kcal":350},{"name":"جالون صغير","price":15,"kcal":810},{"name":"جالون كبير","price":20,"kcal":1160}]},
+{"name":"تمر حليب","sizes":[{"name":"كاس صغير","price":5,"kcal":90},{"name":"كاس وسط","price":8,"kcal":110},{"name":"كاس كبير","price":10,"kcal":130},{"name":"جالون صغير","price":15,"kcal":280},{"name":"جالون كبير","price":20,"kcal":900}]}
+]},
+{"id":"mixes","group":"juice","title":"قسم الخلطات","tab":"الخلطات","items":[
+{"name":"خلطة ليالي جدة","sizes":[{"name":"كاس صغير","price":5,"kcal":155},{"name":"كاس وسط","price":8,"kcal":195},{"name":"كاس كبير","price":10,"kcal":230},{"name":"جالون صغير","price":20,"kcal":545},{"name":"جالون كبير","price":25,"kcal":1015}]},
+{"name":"خلطة العمدة","sizes":[{"name":"كاس صغير","price":5,"kcal":200},{"name":"كاس وسط","price":8,"kcal":250},{"name":"كاس كبير","price":10,"kcal":300},{"name":"جالون صغير","price":20,"kcal":700},{"name":"جالون كبير","price":25,"kcal":730}]},
+{"name":"خلطة جي","sizes":[{"name":"كاس صغير","price":5,"kcal":155},{"name":"كاس وسط","price":8,"kcal":195},{"name":"كاس كبير","price":10,"kcal":230},{"name":"جالون صغير","price":20,"kcal":545},{"name":"جالون كبير","price":25,"kcal":1015}]},
+{"name":"خلطة سوبر جي","sizes":[{"name":"كاس صغير","price":5,"kcal":150},{"name":"كاس وسط","price":8,"kcal":190},{"name":"كاس كبير","price":10,"kcal":230},{"name":"جالون صغير","price":20,"kcal":520},{"name":"جالون كبير","price":25,"kcal":1020}]},
+{"name":"خلطة كوكتيل","sizes":[{"name":"كاس صغير","price":5,"kcal":125},{"name":"كاس وسط","price":8,"kcal":155},{"name":"كاس كبير","price":10,"kcal":185},{"name":"جالون صغير","price":20,"kcal":435},{"name":"جالون كبير","price":25,"kcal":780}]},
+{"name":"خلطة أصفهاني","sizes":[{"name":"كاس صغير","price":5,"kcal":145},{"name":"كاس وسط","price":8,"kcal":180},{"name":"كاس كبير","price":10,"kcal":220},{"name":"جالون صغير","price":20,"kcal":510},{"name":"جالون كبير","price":25,"kcal":1015}]},
+{"name":"خلطة عربي","sizes":[{"name":"كاس صغير","price":5,"kcal":125},{"name":"كاس وسط","price":8,"kcal":155},{"name":"كاس كبير","price":10,"kcal":185},{"name":"جالون صغير","price":20,"kcal":435},{"name":"جالون كبير","price":25,"kcal":780}]},
+{"name":"خلطة إنجليزي","sizes":[{"name":"كاس صغير","price":5,"kcal":180},{"name":"كاس وسط","price":8,"kcal":225},{"name":"كاس كبير","price":10,"kcal":270},{"name":"جالون صغير","price":20,"kcal":630},{"name":"جالون كبير","price":25,"kcal":900}]},
+{"name":"خلطة فرنسي","sizes":[{"name":"كاس صغير","price":5,"kcal":190},{"name":"كاس وسط","price":8,"kcal":240},{"name":"كاس كبير","price":10,"kcal":300},{"name":"جالون صغير","price":20,"kcal":750},{"name":"جالون كبير","price":25,"kcal":950}]},
+{"name":"خلطة إيطالي","sizes":[{"name":"كاس صغير","price":5,"kcal":125},{"name":"كاس وسط","price":8,"kcal":155},{"name":"كاس كبير","price":10,"kcal":185},{"name":"جالون صغير","price":20,"kcal":435},{"name":"جالون كبير","price":25,"kcal":780}]},
+{"name":"خلطة ملكي","sizes":[{"name":"كاس صغير","price":5,"kcal":145},{"name":"كاس وسط","price":8,"kcal":180},{"name":"كاس كبير","price":10,"kcal":220},{"name":"جالون صغير","price":20,"kcal":510},{"name":"جالون كبير","price":25,"kcal":1015}]},
+{"name":"خلطة فيتامين سي","sizes":[{"name":"كاس صغير","price":5,"kcal":190},{"name":"كاس وسط","price":8,"kcal":240},{"name":"كاس كبير","price":10,"kcal":300},{"name":"جالون صغير","price":20,"kcal":750},{"name":"جالون كبير","price":25,"kcal":950}]},
+{"name":"خلطة عوار قلب","sizes":[{"name":"كاس صغير","price":5,"kcal":180},{"name":"كاس وسط","price":8,"kcal":225},{"name":"كاس كبير","price":10,"kcal":270},{"name":"جالون صغير","price":20,"kcal":630},{"name":"جالون كبير","price":25,"kcal":900}]},
+{"name":"خلطة ركب","sizes":[{"name":"كاس صغير","price":5,"kcal":125},{"name":"كاس وسط","price":8,"kcal":155},{"name":"كاس كبير","price":10,"kcal":185},{"name":"جالون صغير","price":20,"kcal":435},{"name":"جالون كبير","price":25,"kcal":780}]},
+{"name":"خلطة تخسيس","sizes":[{"name":"كاس صغير","price":5,"kcal":170},{"name":"كاس وسط","price":8,"kcal":210},{"name":"كاس كبير","price":10,"kcal":280},{"name":"جالون صغير","price":20,"kcal":650},{"name":"جالون كبير","price":25,"kcal":850}]},
+{"name":"خلطة 2030","sizes":[{"name":"كاس صغير","price":5,"kcal":145},{"name":"كاس وسط","price":8,"kcal":180},{"name":"كاس كبير","price":10,"kcal":220},{"name":"جالون صغير","price":20,"kcal":510},{"name":"جالون كبير","price":25,"kcal":1015}]},
+{"name":"خلطة قلب الأسد","sizes":[{"name":"كاس صغير","price":5,"kcal":180},{"name":"كاس وسط","price":8,"kcal":225},{"name":"كاس كبير","price":10,"kcal":270},{"name":"جالون صغير","price":20,"kcal":630},{"name":"جالون كبير","price":25,"kcal":900}]},
+{"name":"خلطة الرياضيين","sizes":[{"name":"كاس صغير","price":5,"kcal":160},{"name":"كاس وسط","price":8,"kcal":200},{"name":"كاس كبير","price":10,"kcal":230},{"name":"جالون صغير","price":20,"kcal":550},{"name":"جالون كبير","price":25,"kcal":750}]},
+{"name":"خلطة ليالي عدن","sizes":[{"name":"كاس صغير","price":5,"kcal":140},{"name":"كاس وسط","price":8,"kcal":180},{"name":"كاس كبير","price":10,"kcal":250},{"name":"جالون صغير","price":20,"kcal":530},{"name":"جالون كبير","price":25,"kcal":680}]},
+{"name":"خلطة أفوكادو مغربي","sizes":[{"name":"كاس صغير","price":5,"kcal":145},{"name":"كاس وسط","price":8,"kcal":180},{"name":"كاس كبير","price":10,"kcal":220},{"name":"جالون صغير","price":20,"kcal":510},{"name":"جالون كبير","price":25,"kcal":1015}]},
+{"name":"خلطة فقر الدم","sizes":[{"name":"كاس صغير","price":5,"kcal":180},{"name":"كاس وسط","price":8,"kcal":225},{"name":"كاس كبير","price":10,"kcal":270},{"name":"جالون صغير","price":20,"kcal":630},{"name":"جالون كبير","price":25,"kcal":900}]}
+]},
+{"id":"fresh","group":"juice","title":"عصائر طازجة","tab":"عصائر طازجة","items":[
+{"name":"مانجو","sizes":[{"name":"كاس صغير","price":5,"kcal":170},{"name":"كاس وسط","price":8,"kcal":210},{"name":"كاس كبير","price":10,"kcal":255},{"name":"جالون صغير","price":15,"kcal":599},{"name":"جالون كبير","price":20,"kcal":855}]},
+{"name":"جوافة","sizes":[{"name":"كاس صغير","price":5,"kcal":120},{"name":"كاس وسط","price":8,"kcal":145},{"name":"كاس كبير","price":10,"kcal":175},{"name":"جالون صغير","price":15,"kcal":175},{"name":"جالون كبير","price":20,"kcal":585}]},
+{"name":"فراولة","sizes":[{"name":"كاس صغير","price":5,"kcal":85},{"name":"كاس وسط","price":8,"kcal":100},{"name":"كاس كبير","price":10,"kcal":125},{"name":"جالون صغير","price":15,"kcal":295},{"name":"جالون كبير","price":20,"kcal":420}]},
+{"name":"رمان","sizes":[{"name":"كاس صغير","price":5,"kcal":80},{"name":"كاس وسط","price":8,"kcal":100},{"name":"كاس كبير","price":10,"kcal":128},{"name":"جالون صغير","price":15,"kcal":300},{"name":"جالون كبير","price":20,"kcal":440}]},
+{"name":"برتقال","sizes":[{"name":"كاس صغير","price":5,"kcal":200},{"name":"كاس وسط","price":8,"kcal":260},{"name":"كاس كبير","price":10,"kcal":300},{"name":"جالون صغير","price":15,"kcal":620},{"name":"جالون كبير","price":20,"kcal":1030}]},
+{"name":"ليمون","sizes":[{"name":"كاس صغير","price":5,"kcal":15},{"name":"كاس وسط","price":8,"kcal":18},{"name":"كاس كبير","price":10,"kcal":20},{"name":"جالون صغير","price":15,"kcal":50},{"name":"جالون كبير","price":20,"kcal":70}]},
+{"name":"كيوي","sizes":[{"name":"كاس صغير","price":5,"kcal":65},{"name":"كاس وسط","price":8,"kcal":80},{"name":"كاس كبير","price":10,"kcal":100},{"name":"جالون صغير","price":15,"kcal":230},{"name":"جالون كبير","price":20,"kcal":330}]},
+{"name":"جزر","sizes":[{"name":"كاس صغير","price":5,"kcal":75},{"name":"كاس وسط","price":8,"kcal":90},{"name":"كاس كبير","price":10,"kcal":110},{"name":"جالون صغير","price":15,"kcal":260},{"name":"جالون كبير","price":20,"kcal":375}]},
+{"name":"شمام","sizes":[{"name":"كاس صغير","price":5,"kcal":115},{"name":"كاس وسط","price":8,"kcal":145},{"name":"كاس كبير","price":10,"kcal":185},{"name":"جالون صغير","price":15,"kcal":400},{"name":"جالون كبير","price":20,"kcal":575}]},
+{"name":"أناناس","sizes":[{"name":"كاس صغير","price":5,"kcal":90},{"name":"كاس وسط","price":8,"kcal":110},{"name":"كاس كبير","price":10,"kcal":135},{"name":"جالون صغير","price":15,"kcal":315},{"name":"جالون كبير","price":20,"kcal":415}]},
+{"name":"توت","sizes":[{"name":"كاس صغير","price":5,"kcal":15},{"name":"كاس وسط","price":8,"kcal":20},{"name":"كاس كبير","price":10,"kcal":25},{"name":"جالون صغير","price":15,"kcal":35},{"name":"جالون كبير","price":20,"kcal":45}]},
+{"name":"بابايا","sizes":[{"name":"كاس صغير","price":5,"kcal":75},{"name":"كاس وسط","price":8,"kcal":80},{"name":"كاس كبير","price":10,"kcal":90},{"name":"جالون صغير","price":15,"kcal":250},{"name":"جالون كبير","price":20,"kcal":350}]},
+{"name":"حبحب","sizes":[{"name":"كاس صغير","price":5,"kcal":65},{"name":"كاس وسط","price":8,"kcal":85},{"name":"كاس كبير","price":10,"kcal":100},{"name":"جالون صغير","price":15,"kcal":235},{"name":"جالون كبير","price":20,"kcal":340}]},
+{"name":"أفوكادو","sizes":[{"name":"كاس صغير","price":5,"kcal":185},{"name":"كاس وسط","price":8,"kcal":230},{"name":"كاس كبير","price":10,"kcal":275},{"name":"جالون صغير","price":15,"kcal":645},{"name":"جالون كبير","price":20,"kcal":920}]},
+{"name":"زنجبيل","sizes":[{"name":"كاس صغير","price":5,"kcal":20},{"name":"كاس وسط","price":8,"kcal":25},{"name":"كاس كبير","price":10,"kcal":35},{"name":"جالون صغير","price":15,"kcal":80},{"name":"جالون كبير","price":20,"kcal":120}]},
+{"name":"تفاح","sizes":[{"name":"كاس صغير","price":5,"kcal":95},{"name":"كاس وسط","price":8,"kcal":114},{"name":"كاس كبير","price":10,"kcal":153},{"name":"جالون صغير","price":15,"kcal":375},{"name":"جالون كبير","price":20,"kcal":485}]},
+{"name":"عنب","sizes":[{"name":"كاس صغير","price":5,"kcal":10},{"name":"كاس وسط","price":8,"kcal":13},{"name":"كاس كبير","price":10,"kcal":15},{"name":"جالون صغير","price":15,"kcal":35},{"name":"جالون كبير","price":20,"kcal":50}]}
+]},
+{"id":"shake","group":"juice","title":"ميلك شيك","tab":"ميلك شيك","items":[
+{"name":"جالكسي","sizes":[{"name":"كاس صغير","price":5,"kcal":544},{"name":"كاس وسط","price":8,"kcal":680},{"name":"كاس كبير","price":10,"kcal":814},{"name":"جالون صغير","price":20,"kcal":null},{"name":"جالون كبير","price":25,"kcal":null}]},
+{"name":"سنكرس","sizes":[{"name":"كاس صغير","price":5,"kcal":530},{"name":"كاس وسط","price":8,"kcal":660},{"name":"كاس كبير","price":10,"kcal":880},{"name":"جالون صغير","price":20,"kcal":null},{"name":"جالون كبير","price":25,"kcal":null}]},
+{"name":"توكس","sizes":[{"name":"كاس صغير","price":5,"kcal":544},{"name":"كاس وسط","price":8,"kcal":680},{"name":"كاس كبير","price":10,"kcal":814},{"name":"جالون صغير","price":20,"kcal":null},{"name":"جالون كبير","price":25,"kcal":null}]},
+{"name":"أوريو","sizes":[{"name":"كاس صغير","price":5,"kcal":360},{"name":"كاس وسط","price":8,"kcal":430},{"name":"كاس كبير","price":10,"kcal":750},{"name":"جالون صغير","price":20,"kcal":null},{"name":"جالون كبير","price":25,"kcal":null}]},
+{"name":"باونتي","sizes":[{"name":"كاس صغير","price":5,"kcal":570},{"name":"كاس وسط","price":8,"kcal":680},{"name":"كاس كبير","price":10,"kcal":860},{"name":"جالون صغير","price":20,"kcal":null},{"name":"جالون كبير","price":25,"kcal":null}]},
+{"name":"كيت كات","sizes":[{"name":"كاس صغير","price":5,"kcal":550},{"name":"كاس وسط","price":8,"kcal":690},{"name":"كاس كبير","price":10,"kcal":750},{"name":"جالون صغير","price":20,"kcal":null},{"name":"جالون كبير","price":25,"kcal":null}]},
+{"name":"مارس","sizes":[{"name":"كاس صغير","price":5,"kcal":530},{"name":"كاس وسط","price":8,"kcal":660},{"name":"كاس كبير","price":10,"kcal":800},{"name":"جالون صغير","price":20,"kcal":null},{"name":"جالون كبير","price":25,"kcal":null}]},
+{"name":"ديري ميلك","sizes":[{"name":"كاس صغير","price":5,"kcal":544},{"name":"كاس وسط","price":8,"kcal":680},{"name":"كاس كبير","price":10,"kcal":810},{"name":"جالون صغير","price":20,"kcal":null},{"name":"جالون كبير","price":25,"kcal":null}]},
+{"name":"فراولة","sizes":[{"name":"كاس صغير","price":5,"kcal":570},{"name":"كاس وسط","price":8,"kcal":690},{"name":"كاس كبير","price":10,"kcal":880},{"name":"جالون صغير","price":20,"kcal":null},{"name":"جالون كبير","price":25,"kcal":null}]},
+{"name":"مانجو","sizes":[{"name":"كاس صغير","price":5,"kcal":560},{"name":"كاس وسط","price":8,"kcal":670},{"name":"كاس كبير","price":10,"kcal":860},{"name":"جالون صغير","price":20,"kcal":null},{"name":"جالون كبير","price":25,"kcal":null}]}
+]},
+{"id":"energy","group":"juice","title":"مشروبات الطاقة","tab":"مشروبات الطاقة","items":[
+{"name":"ماركوس","sizes":[{"name":"كاس وسط","price":10},{"name":"كاس كبير","price":12},{"name":"جالون صغير","price":20},{"name":"جالون كبير","price":25}]},
+{"name":"بلاك","sizes":[{"name":"كاس وسط","price":10},{"name":"كاس كبير","price":12},{"name":"جالون صغير","price":20},{"name":"جالون كبير","price":25}]},
+{"name":"مخلوط","sizes":[{"name":"كاس وسط","price":10},{"name":"كاس كبير","price":12},{"name":"جالون صغير","price":20},{"name":"جالون كبير","price":25}]},
+{"name":"بلوبيري","sizes":[{"name":"كاس وسط","price":10},{"name":"كاس كبير","price":12},{"name":"جالون صغير","price":20},{"name":"جالون كبير","price":25}]},
+{"name":"موهيتو","sizes":[{"name":"كاس وسط","price":10},{"name":"كاس كبير","price":12},{"name":"جالون صغير","price":20},{"name":"جالون كبير","price":25}]},
+{"name":"كود رد","sizes":[{"name":"كاس وسط","price":10},{"name":"كاس كبير","price":12},{"name":"جالون صغير","price":20},{"name":"جالون كبير","price":25}]},
+{"name":"سفن أب","sizes":[{"name":"كاس وسط","price":8},{"name":"كاس كبير","price":10},{"name":"جالون صغير","price":20},{"name":"جالون كبير","price":25}]},
+{"name":"ريد بول","sizes":[{"name":"كاس وسط","price":null},{"name":"كاس كبير","price":17},{"name":"جالون صغير","price":25},{"name":"جالون كبير","price":30}]}
+]},
+{"id":"salad","group":"juice","title":"سلطة الفواكه","tab":"سلطة الفواكه","items":[
+{"name":"سلطة فواكه","sizes":[{"name":"كاس كبير","price":10},{"name":"صحن صغير","price":15},{"name":"صحن وسط","price":20},{"name":"صحن كبير","price":25}]}
+]}
 ]}</script>
+<!-- صور أقسام العصير (من صور المطعم نفسه، WebP مضغوطة ومضمنة) -->
+<script type="application/json" id="imgs">{"juices": "data:image/webp;base64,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", "mixes": "data:image/webp;base64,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", "fresh": "data:image/webp;base64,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", "shake": "data:image/webp;base64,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", "energy": "data:image/webp;base64,UklGRnwOAABXRUJQVlA4IHAOAADQMQCdASpwAHAAPoU0k0glIyGhNtmfaKAQiWwAsSUAOUsv5338jfY2rP+r3X6ofLM6R88v+59Uv9z9Hnoa+YzzefSr/cN+B9Dj9t+t9/udq9tNtPZVXfRqF93+en+g70/j/qFuo+TvoEd7vNh+l8z/tB7AHA+0DfF70hfX37Q/AwrN46EKNoSFo2+EQZF+A2bKDhfiVO94OiCTA3B5ie4f4ncMsvtbHXigt4IfPAzFXpMvq8lb6dSQShLuHGI3f2GMEVOX6D3VLQErJhmQuCVldu7fhSNvMdzLmuMLHImpsLg2lvmFa7hAecO5hDOekaXryrgK5w3zaHcni4Zkg2BTO6FUKdgP/JkBcLNJq7y+m3Cot7Rocl1Vmh+OQctT/DtA4VXxIN/2tk2kza8tE/kJRwvR+AvmziLPG4SiUS63WPoIKsXLXt98dVhJhLF1EKjjdIwceRvBbCqTTpN6ZThrfuvX/Z2UwTi5aDJdRwl6YFeZodDN6DvSBhrcnVGo6FGpOMrRt3Q192e6Iqi7LYkmGSsKFdjJ4AD++qT9pQbY3b/FOBWoULSsgCvI9E/+scjJFL5jlQ2QJ/ln2BePLZeNhsr1a7v3woL/6631FIv5pQ/5rt4GJoi/gBeT/oQoE4VLI86HbxxPdmob+QFf+X6Luxf7IRZ7d5w/R94+qjVXtyBcBed5gzVB+8mnixOAVH6nNGbPvQCeDy2QLGTRt42c6NxNLtqQsJURAn8WotFw4OemAKBL7SKp4FvM/a9HtoSlbg09baGxL1025gEfCc3h/nHvrQ9FWRO+n+soGEuWf0ii21JuLyAq2Jnd7UPWjufJboADZuCWPZZsUozcaCSeYyv1f3x9svWCXDjm1Za4k0pVZ7KpaWD3HevRi05bqfbA4rAP7EsFwQcV80FXNKzcoVW8dRo+5mrMcZul498dSJ4q8EnTArE5qQp0JhNqZusUhXqcqeyIj9mWLLg1lph1P+qUzfbwYuh4sjNdYAFIFgd1NpYSXcq+AHwou7n1zFPDlltP94i0a2/fn62KrvUTKzNMFtCc+Qc5AcqS+IM2c3B3nPPnf06+Pckr6tJ55XaFXvr3Oqe6cnmaLbLgcy58Z9p8K1L93mrJLwDmsGrPHEkqFckcOMrzXK0xz/gPT4u5ptIq/tY+1LU3tnrFEDB8j8qhX3yd4LSbxeN/bYNsIOsg2+EFU/Wz0ufsYYRpVPjJlxNEieKbzWTF9X3Azcmk4vfjwXo2K6fvN/OiWofMTwYmalnKtOAeKOuK6IjxqqalWOr2D24/4Kfff9Xn49fVoZ5YRkLmQ62er+/fjrx4ZvLKvFOO2cgn9iXUa4tG3dZ3KzU3RsTC6wVy21lFktnb33FtnjYWyNWvv4qVs0y6Q1xDtMz96O0j+GjV0vrxr4lU+4fwacrUk51fVmhkjwzXjcYgcswLaie1x2wwHbY4B8FqV0HLroYZ3P7CR+pd9cVh1Xhk37SkA3xPesUSPcVqm9StpNUdcyVj7ImOr3nCa4JV/+7dBbCN6byaGBfKvyYbhAllvAMj275r78EUtRwlOoWLgnxsFmQY3SM+YCAgHTVEhYySOd7DXzV5XOzawAOv/CX9sg2aD6dwF8uVHtALQzCc1EN/nfvr5VC+P0xy71TX6GuqPMLeCueGFekXE8nYkA5lqFeJFgYZs1+HTAfY/VpImzD2ZFP0bwk7sMX3li4cpEZL6u66PtKt2hn4Ta0ZkU3SX2REBb2h/IjDfpEH7Iyy/wRdP+cq0rXF8IS+/Hs9dgpFZNK/MCI5q7clMZ9bIzUH/KC/Rlt5CtqBH9bzCuh/SyeOWCSJt9gp49ZOQC7ofDandFWJj7FBU9EJ9rVuHg/RJ7pZzMM3JRHzKgvptF6QfiVK97wB5oNnvSbBzXkGr/kMYoeouVJNpTcrPBWG4tkCL5fHqmFhmbQDdWhIixS1nmv3ajZAskaMNBjfjYD7KD+1QIGbTVnBMN3AZV4A62LSULSt1WkV+1fcOr2az8FJ1eAglT4PeGzmVzgbkMvNjQj6Szozul1rsQPwLUE51ZD02MnwwiDEMi33OUhLWA9HIkf5Oh6Pq+WC9t524B3oWWaRmvI4doJxuEoh9QIlKsAwUyIGFtzCFx0DFI+l8f0BqkYjFj1jucOceALdcFR0CnW0HY5KaLFIDZiAKv3BzbrAvWoKeSwqRjMIPjUnkQ8kgpjrkbafpFaxTPxPb3C8RJDU9KBNSjBQ+36hwoYG3bBc3qIb/dOOCSVYZOSUgeC8WRWpM18VA2WgIcV3NFAcJoY/71wtN6XbFk3dqKOUJqcEApZ4Anj470vs+2j9HwZlDyYbBMkhBtiwBvaaxIUQ/4oMDMSdg1UHViR6yRjrh/ff8ixDuvqLSZ8zCoWRnTnX42mkcZUiSwI461kf+o6F+OFCM6US9TkgcrzfHIxaLRG8jCKg0Om+YtNc27EeaoF83JGtEu8scGdS71PHeOzxEr00uiqy7RhzIl0EjF9Uw3aHNg/akUf5ipnPyjUd/ue7oUtACj2/QMeqe5/Q7fT/VZEam27+NYfb8gLN2/Fd6ZVNen9IHyvl2VbECZtpWbeSLsArcjBP5vmA27S1LfI/OS1qcGwxdDrYqW1yKNOIG8pADxokdtR/M+drELTxs7snDf17hg/DoSHDEbQRupbDCbutRyLCGNZ2RoDiMScy7fkH/vdRTJS/864DEJbyeyQ4Gv2us4m79ttZooG+rPDnJeJ+2vvzelPHjvz9wW9LCa/UdF4fh9RicFNuljCFX0Lvn39b7VpfJ25Qp4o9tfuTO+bjFffoXkWCiS/KfYWCPwPsqzpL9d5xIuRSXQd6QTFDDaOEPsqWoSzplqaPmLI5gDTrADEjMfXbFWimmzQlYgxrPQqmlYMzjFHeccRux6NFl94xAceOxZ+EL0aGwFDus6ks3+mFdpY1FYZ7fdyPsbcp3j1V4LRGUu5wOzsLq8YK2sjPUY3fSBfgqKHo20lyuwuKWnkGxqQjGm48oaB2kjqK5KqlptP/IynD+bu8HHie198PzhFqajvmO3NCIl0jETwSYYUnQmrAyc8UZ9nzkRAXFFfpJ6aE5qcO1S4nX0+Z0Y5v1d3GwW565OghW7nks43TralTB/O+abNfg5YgznmUmHRNq3ThanSt7Nzmrc4anmgIZKEaYroZfgL4bzHCU6EIHT5z7KOxz1GefJnRTWGWfGnScyXYGU+JdAcpbwVpJpRLBZ/VraixpHm6OpatvrKwsxImn1CjfGtO+V5RVQHutYUQ0nEMnpdRuK7mHHTwZ+axR131dZLatZw5wltCtv5KbhYb0O8/xKqEf/0kMYo6B/uucWPPeiiJtYbUzqT7DxWLGStdq4PY0QqRsS3NTSl7U+VIct+MoD4THUz8NTahVuvV9IDA2SHMIJEheLgDFbOCpnhu5/+63ArPkXQcqCWZIJi+YkcSQS6ssnXR9E1QGvmuoylg5eHLh/Ublpa+76Dvq290j1lzjr9j0BCwNx1nf8MYA2xfIJL/mLz7OZSKzATDczkxW2jlCpGToS67R/6DMgl2VNfHrWtZ4jICcWZWgdwtOziF17ffCcNIm2qQgG0gHxFyZWmDjeiLOHHJKxdmSTznAWIJ9GQYgqAVVolDO0/UbJo+E63EawHaunFV0SpWmSW+QvasL8gGlyKhhS4Ip6Yyu8Ho+qr5KTVNVo/LN23awYOHnNHD+KurwxDAR3EZJTcd+axwxvj4WkixMSN55L3YNtt17cG/+1nV57P4JYsVj1J2AdBNkMbOJ3BuJCMghQowRREB6x33CC/u4wJ+2mmywFOH3bZkY4TawAmrBoBsNolC3O6YVQNtQc4B6f+eMvVwEc3qF6Pr+ShEqfvS0XY+yEcIa7gaqCafFT0CqErqYbLqRvbD7kOOR8+Dj+KWHET2Y/WuQUEmqiyFi9/HQT1eParPC7k1YZb+ciDwkq644RdiW1B0lmMbxRCWyFtu+P6BqhLxDydg/2sUP1Bk0UKlrGn9kE1XJbsEsHR3IawULuH8BZo1w3z7UQrsKzvJ6HrMwWCmY2i9PsQhzBkw3L+Anv9QyUJ3tqNYZSpeGfv7lnX+sYiIUE7Rxl75YdqQaYmUeM048suf6xwtrv3sqmn/9hL1/O8QLkVSBuf9efx8zVq8NTwRV0NpRnzWvMow0LcAIvtWizyp1ZNHY5+kRinY1AKkJEV6y3DHnCbI+rdAOHtzgMwVJjsUtzIycxhsZWU5pQdDgYwqT8AGuy7AX9YnisYs3UNhwoCS+CaTbmGxJ/CiWF1ix1OXZXuH1mp6lvPZ2M4w2tMZGM1zYUcZZEvu80Lq6ekvSkT9VS150ZwF18XQXUlKdHK5kjY9pSh72QzpcXcmX9D7PBS8i0xLQeRTfWv3WSJ0/VymMgigbcdtNgd+q63PfwGxZlHjcQCFDsVasovEDi0DbslT5h9F/XTyszMXXUIuwfVO2ZQSWnHRpfXhmjYKY0G4Xeby9/R82wUuOMOZwvoh/XBq+5KZC/wfueL++ybpdoDvVnluyMDny+g5t5tJNox1eTbGK1ZfTlpmcOnTCMSudBUUPbAV9/T5+cPN6gKIAJr3YX9KDDalERULRPwH7HUVG7yUSbpHMeC3fYj+xIGLIm0RwVCdAc8aNi8h/POQZgTahYoPAXtLsAB6rH5baC3eCgL8AzsdTzOZr8JCkvP9BxUKWwmm6s1OwapAOZnw06oZZBUcg33U+Z2lcEan825pBcZ4Qjg3+tEoBLXnt7rD7NJGXx40UkVFY6/Gv9evYADKm9IKphZK0XnhohBWU7J9nOnHS+OxE3m2BfTqd/8u5F1JfPOSlEFSF3oG9mXTpG6O8ZZbu7rDE+8N07UkMUYySCfTyKOABFxtVy9QPUGeXZqKza3r9pzolTl5ksO7h6VUN6J/ts+jsGEq4gwAAAA=", "salad": "data:image/webp;base64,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"}</script>
 
 <script>
 {
 'use strict';
-/* ================= تجهيز البيانات ================= */
+/* ================= البيانات والأدوات ================= */
 const DATA = JSON.parse(document.getElementById('data').textContent);
+const IMGS = JSON.parse(document.getElementById('imgs').textContent);
 const SHOP = DATA.shop, SECTIONS = DATA.sections;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const norm = s => String(s).trim().replace(/[ًٌٍَُِّْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const css = n => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(n)) || 0;
 
-/* ================= أيقونات الأقسام =================
-   st = بخار يصعد، wv = عصير يتموّج، bn = نبضة؛ تتحرك مرة واحدة عند التفعيل */
-const ICONS = {
-  foul:  '<path d="M3 12h18a9 7 0 0 1-18 0z"/><path class="st" d="M8 8c0-1.5 1.5-1.5 1.5-3M14 8c0-1.5 1.5-1.5 1.5-3"/>',
-  foulx: '<path d="M10 3h4v3l2 3v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9l2-3z"/><path class="wv" d="M8 14c1.3-1 2.7 1 4 0s2.7 1 4 0"/>',
-  local: '<path d="M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"/><path d="M2 10h20"/><path class="st" d="M9 7c0-1 1-1 1-2.5M14 7c0-1 1-1 1-2.5"/>',
-  idam:  '<circle cx="10" cy="13" r="7"/><path d="M17 13h5"/><circle class="bn" cx="10" cy="13" r="2.4"/><path class="st" d="M8 4.5c0-1 1-1 1-2M12 4.5c0-1 1-1 1-2"/>',
-  taq:   '<path d="M4 20 20 4"/><g class="bn"><rect x="8" y="9" width="5" height="4" rx="1.5" transform="rotate(-45 10.5 11)"/><rect x="12" y="5" width="5" height="4" rx="1.5" transform="rotate(-45 14.5 7)"/></g>',
-  tam:   '<ellipse cx="12" cy="13" rx="9" ry="7"/><g class="bn"><circle cx="9" cy="11" r=".8"/><circle cx="13" cy="10" r=".8"/><circle cx="15" cy="14" r=".8"/><circle cx="10" cy="15" r=".8"/></g>',
-  mat:   '<rect x="5" y="6" width="14" height="14" rx="2"/><path d="M5 13h14M12 6v14"/><path class="st" d="M9 3.5c0-.8.8-.8.8-1.6M14 3.5c0-.8.8-.8.8-1.6"/>',
-  ari:   '<path d="M3 12h18a9 7 0 0 1-18 0z"/><path class="st" d="M12 3v5M10 6l2 2 2-2"/>',
-  maa:   '<path d="M3 12h18a9 7 0 0 1-18 0z"/><path class="bn" d="M16 4c-3 1-4 4-4 8"/>',
-  dokhn: '<path d="M12 21V8"/><g class="bn"><path d="M12 8c-2-1-3-3-3-5 2 0 3 2 3 5zm0 4c-2-1-4-2-4-4 2 0 4 2 4 4zm0 0c2-1 4-2 4-4-2 0-4 2-4 4zm0 4c-2-1-4-2-4-4 2 0 4 2 4 4zm0 0c2-1 4-2 4-4-2 0-4 2-4 4z"/></g>',
-  add:   '<circle cx="12" cy="12" r="9"/><path class="bn" d="M12 8v8M8 12h8"/>',
-  sal:   '<path d="M3 11h18a9 8 0 0 1-18 0z"/><path class="bn" d="M8 11c0-3 2-5 4-5M12 11c0-2 2-4 4-4"/>',
-  drk:   '<path d="M4 9h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path class="st" d="M8 3c0 1.5 1.5 1.5 1.5 3M12 3c0 1.5 1.5 1.5 1.5 3"/>',
-  juices:'<path d="M6 7h12l-1.5 14h-9z"/><path d="M13 7l2-5h3"/><path class="wv" d="M6.6 12c1.8-1.2 3.6 1.2 5.4 0s3.6 1.2 5.4 0"/>',
-  mixes: '<path d="M3 8h8l-1 12H4z"/><path d="M13 8h8l-1 12h-6z"/><path class="wv" d="M3.4 12.5c1.2-.8 2.4.8 3.6 0s2.4.8 3.6 0M13.4 12.5c1.2-.8 2.4.8 3.6 0s2.4.8 3.6 0"/>',
-  fresh: '<circle cx="12" cy="12" r="9"/><g class="bn"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></g><circle cx="12" cy="12" r="5.5"/>',
-  shake: '<path d="M7 10h10l-1.5 11h-7z"/><path class="bn" d="M6 10c0-3 2.5-4 4-4 .5-2 3.5-2 4 0 1.5 0 4 1 4 4z"/><path d="M14 4l2-3"/>',
-  energy:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path class="bn" d="M13 6l-3 6h4l-3 6"/>',
-  salad: '<path d="M3 12h18a9 8 0 0 1-18 0z"/><g class="bn"><circle cx="8.5" cy="9" r="2.5"/><circle cx="14" cy="8" r="3"/><path d="M17 10.5l2-3"/></g>'
-};
-const ico = id => `<span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[id] || ICONS.add}</svg></span>`;
-/* إعادة تشغيل حركة الأيقونة مرة واحدة */
-const kick = el => { if (!el || reduce) return; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); };
+/* توحيد الكتابة العربية للبحث: الهمزات، التاء المربوطة، الألف المقصورة، التشكيل والتطويل */
+const norm = s => String(s).toLowerCase()
+  .replace(/[ً-ٰٟـ]/g, '')
+  .replace(/[أإآٱ]/g, 'ا').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+  .replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
+
+const byGroup = g => SECTIONS.filter(s => s.group === g);
+const isSized = it => it.sizes.length > 1;
+const val = v => v == null ? '<span class="na" aria-label="غير متوفر">—</span>' : v;
 
 /* ================= الحالة ================= */
-let group = 'foul';
-const at = { foul: 0, juice: 0 };      // رقم القسم المعروض في كل مجموعة
-let q = '';
-const pick = {};                       // الحجم المختار لكل بطاقة: "قسم|رقم الصنف" → رقم الحجم
-const inGroup = g => SECTIONS.filter(s => s.group === g);
-const firstOk = it => Math.max(0, it.sizes.findIndex(z => z.price != null));
-const chosen = (sid, i, it) => pick[sid + '|' + i] ?? firstOk(it);
+const state = { group: 'foul', idx: { foul: 0, juice: 0 }, q: '' };
 
-/* ================= بطاقة الصنف ================= */
-const priceHTML = p => `<b class="price">${p}<small>ريال</small></b>`;
-function card(s, it, i, n, withTag) {
-  const multi = it.sizes.length > 1, k = chosen(s.id, i, it), z = it.sizes[k];
-  const hasK = it.sizes.some(x => x.kcal != null);
-  const kc = hasK ? `<span class="kc">${z.kcal != null ? z.kcal + ' سعرة حرارية' : 'السعرات غير متوفرة لهذا الحجم'}</span>` : '';
-  const chips = multi ? `<div class="sizes" role="radiogroup" aria-label="حجم ${esc(it.name)}">${it.sizes.map((x, j) => x.price == null
-      ? `<button class="sz" type="button" role="radio" aria-checked="false" disabled aria-label="${esc(x.name)} غير متوفر">${esc(x.name)}</button>`
-      : `<button class="sz press" type="button" role="radio" aria-checked="${j === k}" data-j="${j}">${esc(x.name)}</button>`).join('')}</div>` : '';
-  return `<article class="it in" style="--i:${Math.min(n, 12)}" data-s="${s.id}" data-n="${i}">
-    <div class="row"><div class="nm">${withTag ? `<span class="tag">${esc(s.tab || s.title)}</span>` : ''}<h3>${esc(it.name)}</h3>${it.sub ? `<span class="sub">${esc(it.sub)}</span>` : ''}${kc}</div>${priceHTML(z.price)}</div>${chips}</article>`;
+/* ================= بناء البطاقات ================= */
+/* رأس الأحجام: إذا كان سعر كل حجم واحداً لكل أصناف المجموعة (العصائر) يظهر السعر هنا مرة واحدة
+   والخلايا تعرض السعرات؛ غير ذلك تعرض الخلايا الأسعار */
+function sizeMode(items) {
+  const n = items[0].sizes.length;
+  const uniform = [...Array(n).keys()].every(j => items.every(it => it.sizes[j].price === items[0].sizes[j].price));
+  const kcal = items.some(it => it.sizes.some(z => z.kcal != null));
+  return uniform && kcal ? 'kcal' : 'price';
+}
+function sizedBlock(items, sec, tagged) {
+  const n = items[0].sizes.length, mode = sizeMode(items);
+  const head = items[0].sizes.map(z => `<div class="c">${esc(z.name)}${mode === 'kcal' ? `<b class="num">${val(z.price)} <span class="cur">ريال</span></b>` : ''}</div>`).join('');
+  const rows = items.map(it => `<div class="srow ${mode === 'kcal' ? 'kcal' : ''}" data-n="${esc(it.name)}">
+      <div class="it-n">${tagged ? `<span class="tag">${esc(sec.tab)}</span>` : ''}${esc(it.name)}</div>
+      ${it.sizes.map((z, j) => `<div class="c num" aria-label="${esc(z.name)}: ${mode === 'kcal' ? (z.kcal == null ? 'السعرات غير متوفرة' : z.kcal + ' سعرة') : (z.price == null ? 'غير متوفر' : z.price + ' ريال')}">${mode === 'kcal' ? val(z.kcal) : val(z.price)}</div>`).join('')}
+    </div>`).join('');
+  const hasNA = items.some(it => it.sizes.some(z => (mode === 'kcal' ? z.kcal : z.price) == null));
+  const legend = mode === 'kcal'
+    ? `<p class="legend">الأرقام = السعرات الحرارية لكل حجم${hasNA ? ' · — غير متوفرة' : ''}</p>`
+    : (hasNA ? `<p class="legend">— غير متوفر بهذا الحجم · الأسعار بالريال</p>` : `<p class="legend">الأسعار بالريال</p>`);
+  return `<div class="n${n}" style="--n:${n}"><div class="grid-hd"><div class="sp"></div>${head}</div>${rows}${legend}</div>`;
+}
+function singleRows(items, sec, tagged, hideSub) {
+  return items.map(it => `<div class="row" data-n="${esc(it.name)}">
+      <div class="it-n">${tagged ? `<span class="tag">${esc(sec.tab)}</span>` : ''}${esc(it.name)}${it.sub && !hideSub ? `<small>${esc(it.sub)}</small>` : ''}</div>
+      <div class="price num">${val(it.sizes[0].price)}<span class="cur">ريال</span></div></div>`).join('');
+}
+/* مجموعة فرعية = بطاقة واحدة */
+function cardBody(items, sec, tagged, hideSub) {
+  const sized = items.filter(isSized), single = items.filter(it => !isSized(it));
+  return (sized.length ? sizedBlock(sized, sec, tagged) : '') + (single.length ? singleRows(single, sec, tagged, hideSub) : '');
+}
+function groupCard(title, items, sec, tagged, hideSub) {
+  return `<div class="card">${title ? `<h3 class="card-t">${esc(title)}</h3>` : ''}${cardBody(items, sec, tagged, hideSub)}</div>`;
+}
+/* تقسيم الأصناف حسب المجموعة الفرعية مع الحفاظ على ترتيبها */
+function groups(items) {
+  const map = new Map();
+  items.forEach(it => { const k = it.g || ''; if (!map.has(k)) map.set(k, []); map.get(k).push(it); });
+  return [...map];
 }
 
 /* ================= صفحة القسم ================= */
-function paneHTML(g, idx) {
-  const list = inGroup(g), s = list[idx];
-  return `<section class="pane" aria-labelledby="h-${s.id}">
-    <div class="sh">${ico(s.id)}<div><h2 id="h-${s.id}">${esc(s.title)}</h2><span class="meta">${s.items.length} ${s.items.length > 10 ? 'صنف' : s.items.length > 2 ? 'أصناف' : s.items.length === 2 ? 'صنفان' : 'صنف'}</span></div>
-      <span class="pos" aria-label="القسم ${idx + 1} من ${list.length}">${idx + 1} / ${list.length}</span></div>
-    ${s.note ? `<p class="note">${esc(s.note)}</p>` : ''}
-    <div class="list">${s.items.map((it, i) => card(s, it, i, i)).join('')}</div>
-    <p class="hint">اسحب يمين أو يسار للانتقال بين الأقسام</p></section>`;
+function sectionHTML(s) {
+  const list = byGroup(s.group), i = list.indexOf(s);
+  // السطر التوضيحي المكرر لكل الأصناف يُعرض مرة واحدة
+  const subs = [...new Set(s.items.map(it => it.sub || ''))];
+  const sharedSub = subs.length === 1 && subs[0] ? subs[0] : '';
+  const img = IMGS[s.id] ? `<img class="thumb" src="${IMGS[s.id]}" alt="" width="56" height="56" loading="lazy" decoding="async">` : '';
+  const prev = list[i - 1], next = list[i + 1];
+  const arrowR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+  const arrowL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>';
+  return `<section class="sec" aria-labelledby="h-${s.id}">
+    <div class="sec-hd">${img}<h2 id="h-${s.id}">${esc(s.title)}</h2><span class="pos num">${i + 1} / ${list.length}</span></div>
+    ${s.note || sharedSub ? `<p class="note">${s.note ? `<b>${esc(s.note)}</b>` : ''}${s.note && sharedSub ? ' · ' : ''}${sharedSub ? esc(sharedSub) : ''}</p>` : ''}
+    ${groups(s.items).map(([t, its]) => groupCard(t, its, s, false, !!sharedSub)).join('')}
+    <div class="pager">
+      ${prev ? `<button type="button" data-go="${i - 1}">${arrowR}<span>${esc(prev.tab)}</span></button>` : ''}
+      ${next ? `<button type="button" class="nx" data-go="${i + 1}"><span>${esc(next.tab)}</span>${arrowL}</button>` : ''}
+    </div></section>`;
 }
 
-/* ================= نتائج البحث (قائمة مؤقتة) ================= */
+/* ================= نتائج البحث ================= */
 function resultsHTML() {
-  const nq = norm(q), hits = [];
-  SECTIONS.forEach(s => s.items.forEach((it, i) => {
-    if (norm(it.name + ' ' + (it.sub || '') + ' ' + s.title).includes(nq)) hits.push([s, it, i]);
-  }));
-  if (!hits.length) return `<section class="pane"><div class="empty">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18a9 7 0 0 1-18 0z"/><path d="M8 8c0-1.5 1.5-1.5 1.5-3M14 8c0-1.5 1.5-1.5 1.5-3"/></svg>
-    <h3>ما لقينا «${esc(q.trim())}»</h3><p>جرّب كلمة ثانية مثل: فول، تميس، معصوب، مانجو</p>
-    <button class="btn press" type="button" id="back">رجوع للمنيو</button></div></section>`;
-  return `<section class="pane"><div class="sh"><div><h2>نتائج البحث</h2><span class="meta">${hits.length} نتيجة عن «${esc(q.trim())}»</span></div></div>
-    <div class="list">${hits.map(([s, it, i], n) => card(s, it, i, n, true)).join('')}</div></section>`;
+  const nq = norm(state.q), out = [];
+  let count = 0;
+  SECTIONS.forEach(s => {
+    const secHit = norm(s.title + ' ' + s.tab).includes(nq);
+    const its = s.items.filter(it => secHit || norm(it.name + ' ' + (it.sub || '')).includes(nq));
+    if (!its.length) return;
+    count += its.length;
+    out.push(`<div class="card"><h3 class="card-t">${esc(s.title)}</h3>${cardBody(its, s, false, false)}</div>`);
+  });
+  if (!count) return `<section class="sec"><div class="empty"><h3>ما لقينا «${esc(state.q.trim())}»</h3>
+    <p>جرّب كلمة ثانية مثل: فول، تميس، معصوب، مانجو</p><button class="btn" type="button" id="back">رجوع للمنيو</button></div></section>`;
+  return `<section class="sec"><div class="sec-hd"><h2>نتائج البحث</h2><span class="pos num">${count} نتيجة</span></div>${out.join('')}</section>`;
 }
 
-/* ================= عرض القسم مع حركة الانتقال ================= */
-function show(dir) {
-  const stage = $('stage'), old = stage.firstElementChild;
-  const html = q ? resultsHTML() : paneHTML(group, at[group]);
-  const tmp = document.createElement('div'); tmp.innerHTML = html.trim();
-  const pane = tmp.firstElementChild;
-  if (old && dir && !reduce) {
-    old.classList.add(dir === 'next' ? 'out-next' : 'out-prev');
-    pane.classList.add(dir === 'next' ? 'in-next' : 'in-prev');
-    setTimeout(() => old.remove(), 270);
-    stage.appendChild(pane);
-  } else { stage.replaceChildren(pane); }
-  // ارجع لبداية القسم
-  if (scrollY > 0) scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
-  kick(pane.querySelector('.sh .ico'));
-  renderCats();
+/* ================= العرض ================= */
+let lastDir = null;
+function render(dir) {
+  const stage = $('stage');
+  const s = byGroup(state.group)[state.idx[state.group]];
+  stage.innerHTML = state.q ? resultsHTML() : sectionHTML(s);
+  // انتقال قصير؛ إعادة تشغيله عند الضغط السريع بدون تراكم
+  const el = stage.firstElementChild;
+  if (dir && !reduce) el.classList.add(dir === 'next' ? 'enter-next' : dir === 'prev' ? 'enter-prev' : 'enter-fade');
+  renderTabs(); renderCats();
 }
-
-/* شريط الأقسام: القسم النشط يبقى في المنتصف */
+function renderTabs() {
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.g === state.group));
+  $('top').classList.toggle('searching', !!state.q);
+}
 function renderCats() {
-  const list = inGroup(group), bar = $('cats');
-  bar.innerHTML = list.map((s, i) => `<a class="cat press${!q && i === at[group] ? ' on' : ''}" href="#${s.id}" data-i="${i}"${!q && i === at[group] ? ' aria-current="page"' : ''}>${ico(s.id)}${esc(s.tab || s.title)}</a>`).join('');
-  const on = bar.querySelector('.on');
-  if (on) {
-    kick(on.querySelector('.ico'));
-    requestAnimationFrame(() => bar.scrollTo({ left: on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2, behavior: reduce ? 'auto' : 'smooth' }));
-  }
+  const list = byGroup(state.group), bar = $('cats');
+  bar.innerHTML = list.map((s, i) => {
+    const on = !state.q && i === state.idx[state.group];
+    return `<a class="cat${on ? ' on' : ''}" href="#${s.id}" data-i="${i}"${on ? ' aria-current="page"' : ''}>${esc(s.tab)}</a>`;
+  }).join('');
+  centerActive();
 }
+/* إبقاء القسم النشط في منتصف الشريط (يعمل صحيحاً في RTL) */
+function centerActive() {
+  const bar = $('cats'), on = bar.querySelector('.on');
+  if (!on) return;
+  const b = bar.getBoundingClientRect(), c = on.getBoundingClientRect();
+  bar.scrollBy({ left: (c.left + c.width / 2) - (b.left + b.width / 2), behavior: reduce ? 'auto' : 'smooth' });
+}
+/* الرجوع لأعلى القسم بدون اهتزاز */
+function toTop() { if (scrollY > 0) scrollTo(0, 0); }
 
-/* الانتقال لقسم */
+/* ================= التنقل ================= */
 function go(i) {
-  const n = inGroup(group).length;
+  const n = byGroup(state.group).length;
   if (i < 0 || i >= n) return;
-  const dir = i > at[group] ? 'next' : i < at[group] ? 'prev' : null;
-  if (q) closeSearch(false);
-  at[group] = i;
-  show(dir);
-  history.replaceState(null, '', '#' + inGroup(group)[i].id);
+  const cur = state.idx[state.group];
+  if (state.q) closeSearch(false);
+  else if (i === cur) return;
+  state.idx[state.group] = i;
+  render(i > cur ? 'next' : i < cur ? 'prev' : 'fade');
+  toTop(); setHash();
 }
-
-/* تبديل المجموعة والمؤشر المنزلق */
 function setGroup(g) {
-  if (q) closeSearch(false);
-  if (g === group) return;
-  const dir = g === 'juice' ? 'next' : 'prev';
-  group = g;
-  $('tabs').classList.toggle('g2', g === 'juice');
-  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.g === g));
-  show(dir);
-  history.replaceState(null, '', '#' + inGroup(group)[at[group]].id);
+  if (state.q) closeSearch(false);
+  if (g === state.group) { render('fade'); toTop(); return; }
+  state.group = g;
+  render(g === 'juice' ? 'next' : 'prev');
+  toTop(); setHash();
 }
-
-/* ================= تحريك السعر (عدّاد) ================= */
-function countTo(el, from, to) {
-  const node = el.firstChild;
-  if (reduce || from === to) { node.nodeValue = to; return; }
-  const t0 = performance.now(), dur = 320, isInt = Number.isInteger(from) && Number.isInteger(to);
-  const step = t => {
-    const p = Math.min(1, (t - t0) / dur), v = from + (to - from) * (1 - Math.pow(1 - p, 3));
-    node.nodeValue = p < 1 ? (isInt ? Math.round(v) : v.toFixed(1)) : to;
-    if (p < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
-
-/* اختيار حجم: يتغير في هذه البطاقة فقط */
-function choose(btn) {
-  const cardEl = btn.closest('.it'), sid = cardEl.dataset.s, i = +cardEl.dataset.n;
-  const s = SECTIONS.find(x => x.id === sid), it = s.items[i], j = +btn.dataset.j;
-  const old = chosen(sid, i, it);
-  if (old === j) return;
-  pick[sid + '|' + i] = j;
-  cardEl.querySelectorAll('.sz[data-j]').forEach(b => b.setAttribute('aria-checked', +b.dataset.j === j));
-  btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
-  const pe = cardEl.querySelector('.price');
-  pe.classList.remove('flip'); void pe.offsetWidth; pe.classList.add('flip');
-  countTo(pe, it.sizes[old].price, it.sizes[j].price);
-  const ke = cardEl.querySelector('.kc');
-  if (ke) { const k = it.sizes[j].kcal; ke.textContent = k != null ? k + ' سعرة حرارية' : 'السعرات غير متوفرة لهذا الحجم'; ke.classList.remove('flip'); void ke.offsetWidth; ke.classList.add('flip'); }
-}
+function setHash() { history.replaceState(null, '', '#' + byGroup(state.group)[state.idx[state.group]].id); }
 
 /* ================= البحث ================= */
 function openSearch() {
-  $('find').hidden = false; $('find').classList.add('open');
-  $('sbtn').setAttribute('aria-expanded', 'true');
+  $('hd').hidden = true; $('find').hidden = false;
   $('q').focus();
 }
-function closeSearch(render = true) {
-  const had = !!q;
-  q = ''; $('q').value = '';
-  $('find').hidden = true; $('sbtn').setAttribute('aria-expanded', 'false');
-  $('tabs').classList.remove('dim');
-  if (render && had) show('prev'); else if (render) renderCats();
+function closeSearch(rerender = true) {
+  const had = !!state.q;
+  state.q = ''; $('q').value = '';
+  $('find').hidden = true; $('hd').hidden = false;
+  if (rerender) { render(had ? 'fade' : null); if (had) toTop(); }
 }
-let qT;
+let qTimer;
 $('q').addEventListener('input', e => {
-  clearTimeout(qT);
-  qT = setTimeout(() => {
-    const was = !!q; q = e.target.value.trim() ? e.target.value : '';
-    $('tabs').classList.toggle('dim', !!q);
-    show(!was && q ? 'next' : was && !q ? 'prev' : null);
-  }, 120);
+  clearTimeout(qTimer);
+  qTimer = setTimeout(() => {
+    const was = !!state.q;
+    state.q = norm(e.target.value) ? e.target.value : '';
+    render(was !== !!state.q ? 'fade' : null); toTop();
+  }, 100);
 });
-$('sbtn').addEventListener('click', () => $('find').hidden ? openSearch() : closeSearch());
-$('clr').addEventListener('click', () => closeSearch());
 $('q').addEventListener('keydown', e => { if (e.key === 'Escape') closeSearch(); });
+$('sBtn').addEventListener('click', openSearch);
+$('close').addEventListener('click', () => closeSearch());
+
+/* ================= لوحة جميع الأقسام ================= */
+function openSheet() {
+  const block = (g, t) => `<h3>${t}</h3><div class="all">${byGroup(g).map((s, i) =>
+    `<button type="button" data-g="${g}" data-i="${i}"${!state.q && g === state.group && i === state.idx[g] ? ' aria-current="true"' : ''}>${esc(s.tab)}<span class="num">${s.items.length}</span></button>`).join('')}</div>`;
+  $('sheetBody').innerHTML = block('foul', 'الفطور') + block('juice', 'العصيرات');
+  $('sheet').hidden = false;
+  document.body.style.overflow = 'hidden';
+  ($('sheetBody').querySelector('[aria-current]') || $('sheetX')).focus();
+}
+function closeSheet() { $('sheet').hidden = true; document.body.style.overflow = ''; $('allBtn').focus({ preventScroll: true }); }
+$('allBtn').addEventListener('click', openSheet);
+$('sheetX').addEventListener('click', closeSheet);
+$('sheet').addEventListener('click', e => {
+  if (e.target === $('sheet')) return closeSheet();
+  const b = e.target.closest('button[data-g]'); if (!b) return;
+  closeSheet();
+  if (state.q) closeSearch(false);
+  const g = b.dataset.g, i = +b.dataset.i;
+  const dir = g !== state.group ? (g === 'juice' ? 'next' : 'prev') : i > state.idx[g] ? 'next' : i < state.idx[g] ? 'prev' : 'fade';
+  state.group = g; state.idx[g] = i;
+  render(dir); toTop(); setHash();
+});
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('sheet').hidden) closeSheet(); });
 
 /* ================= الأحداث ================= */
-$('tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (t) setGroup(t.dataset.g); });
+document.querySelector('.tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (t) setGroup(t.dataset.g); });
 $('cats').addEventListener('click', e => { const a = e.target.closest('.cat'); if (!a) return; e.preventDefault(); go(+a.dataset.i); });
 $('stage').addEventListener('click', e => {
-  const b = e.target.closest('.sz[data-j]'); if (b) return choose(b);
+  const p = e.target.closest('[data-go]'); if (p) return go(+p.dataset.go);
   if (e.target.closest('#back')) closeSearch();
 });
-/* لوحة المفاتيح: الأسهم تنقل بين الأقسام (في RTL اليسار = التالي) */
+/* لوحة المفاتيح: في RTL السهم الأيسر = التالي */
 addEventListener('keydown', e => {
-  if (q || e.target.matches('input')) return;
-  if (e.key === 'ArrowLeft') go(at[group] + 1);
-  if (e.key === 'ArrowRight') go(at[group] - 1);
+  if (state.q || e.target.matches('input') || !$('sheet').hidden) return;
+  if (e.key === 'ArrowLeft') go(state.idx[state.group] + 1);
+  if (e.key === 'ArrowRight') go(state.idx[state.group] - 1);
 });
 
-/* ================= السحب بالإصبع (Swipe) =================
-   في RTL القسم التالي على اليسار: السحب لليمين يجيب التالي */
-let sx = 0, sy = 0, st = 0;
-$('stage').addEventListener('touchstart', e => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); }, { passive: true });
-$('stage').addEventListener('touchend', e => {
-  if (q) return;
-  const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
-  if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6 && Date.now() - st < 700) go(at[group] + (dx > 0 ? 1 : -1));
+/* ================= السحب بين الأقسام =================
+   يعمل فقط مع حركة أفقية واضحة وسريعة حتى لا يتعارض مع التمرير.
+   في RTL القسم التالي على اليسار، فالسحب لليمين يفتح التالي */
+let t0 = null;
+$('stage').addEventListener('touchstart', e => {
+  if (e.touches.length !== 1) { t0 = null; return; }
+  const t = e.touches[0]; t0 = { x: t.clientX, y: t.clientY, at: Date.now() };
 }, { passive: true });
-
-/* ================= Ripple عند اللمس ================= */
-document.addEventListener('pointerdown', e => {
-  const b = e.target.closest('.press'); if (!b || reduce || b.disabled) return;
-  const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2;
-  const s = document.createElement('span'); s.className = 'rip';
-  s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
-  b.appendChild(s); setTimeout(() => s.remove(), 420);
-});
+$('stage').addEventListener('touchend', e => {
+  if (!t0 || state.q) return;
+  const t = e.changedTouches[0], dx = t.clientX - t0.x, dy = t.clientY - t0.y, dt = Date.now() - t0.at;
+  t0 = null;
+  if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2 && dt < 600) go(state.idx[state.group] + (dx > 0 ? 1 : -1));
+}, { passive: true });
 
 /* ================= ارتفاع الشريطين الثابتين ================= */
 const fit = () => {
-  document.documentElement.style.setProperty('--top', $('top').offsetHeight + 'px');
-  document.documentElement.style.setProperty('--bottom', $('dock').offsetHeight + 'px');
+  const r = document.documentElement.style;
+  r.setProperty('--top', $('top').offsetHeight + 'px');
+  r.setProperty('--bottom', $('dock').offsetHeight + 'px');
 };
-const ro = new ResizeObserver(fit); ro.observe($('top')); ro.observe($('dock'));
+new ResizeObserver(fit).observe($('top'));
+new ResizeObserver(fit).observe($('dock'));
 
-/* روابط الطلب */
+/* ================= معلومات المطعم ================= */
+$('shopName').textContent = SHOP.name;
+$('shopAddr').textContent = SHOP.address;
+$('fAddr').textContent = SHOP.name + ' · ' + SHOP.address;
+$('tel').textContent = SHOP.phone;
 $('call').href = 'tel:' + SHOP.phoneIntl;
-$('wa').href = 'https://wa.me/' + SHOP.phoneIntl.replace(/\D/g, '') + '?text=' + encodeURIComponent('السلام عليكم، أبغى أطلب من ' + SHOP.name);
+$('call').setAttribute('aria-label', 'اتصل للطلب ' + SHOP.phone);
+$('wa').href = 'https://wa.me/' + SHOP.phoneIntl.replace(/\D/g, '');
+if (SHOP.logo) { $('logo').src = SHOP.logo; $('logo').hidden = false; }
 
-/* البداية: افتح القسم من الرابط إن وُجد (#foul مثلاً) */
-const start = SECTIONS.findIndex(s => s.id === location.hash.slice(1));
-if (start > -1) {
-  const s = SECTIONS[start]; group = s.group; at[group] = inGroup(group).indexOf(s);
-  $('tabs').classList.toggle('g2', group === 'juice');
-  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.g === group));
+/* البداية: يفتح القسم من الرابط إن وُجد مثل #maa */
+function fromHash() {
+  const s = SECTIONS.find(x => x.id === location.hash.slice(1));
+  if (!s) return false;
+  state.group = s.group; state.idx[s.group] = byGroup(s.group).indexOf(s);
+  return true;
 }
+addEventListener('hashchange', () => { if (fromHash()) { if (state.q) closeSearch(false); render('fade'); toTop(); } });
+fromHash();
 fit();
-show(null);
+render(null);
 }
 </script>
 </body>
