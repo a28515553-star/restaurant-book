@@ -94,7 +94,8 @@ a{color:inherit;text-decoration:none}
 .plate.empty{background:radial-gradient(circle,#FFFDF8 0 52%,#F1E6D2 54%,#FFFDF8 60%,#F6EEDF 88%,#E9DCC2 100%);box-shadow:0 14px 22px -12px rgba(104,44,34,.4)}
 .plate .art{position:absolute;inset:14%;width:72%;height:72%}
 /* صورة المالك: بدون إطار؛ الصورة المفرغة تندمج مع الخلفية، وغير المفرغة تُقص دائرة */
-.plate img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;filter:drop-shadow(0 16px 14px rgba(104,44,34,.3))}
+.plate.own{border-radius:0}
+.plate img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 18px 14px rgba(104,44,34,.28)) drop-shadow(0 3px 3px rgba(104,44,34,.18))}
 .h-art .p1{width:37%;top:8%;right:1%;z-index:1}
 .h-art .p3{width:37%;top:8%;left:1%;z-index:1}
 .h-art .p2{width:50%;top:22%;left:25%;z-index:2}
@@ -271,12 +272,22 @@ footer p{margin:var(--s1) 0}
 @media (min-width:640px){.pc{grid-template-columns:1.15fr 1fr}.pc .pi{aspect-ratio:auto;min-height:210px}.pc .pb{align-self:center;padding:var(--s5)}.pc.no-img{grid-template-columns:1fr}}
 
 /* ================= صور الأصناف ================= */
-.thumb{flex:none;width:56px;height:56px;padding:0;border-radius:14px;overflow:hidden;background:var(--cream-2);border:1px solid var(--line)}
-.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb{flex:none;width:68px;height:68px;padding:0;background:none;border:0;margin:-6px 0}
+.thumb img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 8px 6px rgba(104,44,34,.25)) drop-shadow(0 1px 1px rgba(104,44,34,.15));transition:transform 220ms var(--ease)}
+.thumb:active img{transform:scale(.94)}
+.sh-art .cut{position:absolute;inset:4%;width:92%;height:92%;object-fit:contain;filter:drop-shadow(0 16px 12px rgba(104,44,34,.3))}
+.busy{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(30,18,14,.55)}
+.busy div{display:flex;align-items:center;gap:12px;max-width:320px;padding:16px 20px;border-radius:18px;background:var(--paper);color:var(--ink);font-weight:700;font-size:15px;line-height:1.6;box-shadow:0 20px 40px -20px rgba(0,0,0,.5)}
+.busy i{flex:none;width:26px;height:26px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--brown);animation:spin 900ms linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+.toast{position:fixed;inset:auto 16px calc(var(--bottom,0px) + 12px);z-index:55;max-width:520px;margin:0 auto;padding:12px 16px;border-radius:14px;background:var(--ink);color:#fff;font-size:14px;line-height:1.6}
+.edtools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:10px}
+.edtools label{display:flex;align-items:center;gap:6px;font-weight:700}
+.edtools input{width:18px;height:18px;accent-color:var(--brown)}
 .row.has{align-items:center}
 .srow .it-n.has{display:flex;align-items:center;gap:var(--s3)}
 .lb{position:fixed;inset:0;z-index:50;background:rgba(30,18,14,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s3);padding:var(--s5);animation:fade 160ms var(--ease)}
-.lb img{max-width:100%;max-height:72vh;border-radius:16px;object-fit:contain;background:var(--cream)}
+.lb img{max-width:100%;max-height:72vh;object-fit:contain;filter:drop-shadow(0 20px 24px rgba(0,0,0,.45))}
 .lb p{margin:0;color:#fff;font-size:18px;font-weight:800;text-align:center}
 .lb button{min-height:var(--tap);padding:0 var(--s5);border-radius:var(--tap);background:var(--cream);color:var(--brown);font-weight:800}
 
@@ -418,6 +429,9 @@ footer p{margin:var(--s1) 0}
   </div>
 </div>
 <input type="file" id="pick" accept="image/*" hidden>
+<input type="file" id="pickMany" accept="image/*" multiple hidden>
+<div class="busy" id="busy" role="status" aria-live="polite" hidden><div><i></i><span id="busyT"></span></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
 <!-- عرض الصورة مكبرة -->
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="صورة الصنف" hidden><img id="lbImg" alt=""><p id="lbName"></p><button type="button" id="lbX">إغلاق</button></div>
 <!-- نموذج العرض -->
@@ -906,6 +920,10 @@ const state = { group: 'foul', idx: { foul: 0, juice: 0 }, q: '' };
 
 /* ================= الصور ووضع التعديل ================= */
 let editing = false, dirty = false;
+/* صور جديدة أضافها المالك ولم تُنشر بعد: مسارها ← { blob, url } */
+const PENDING = new Map();
+const srcOf = u => (PENDING.has(u) ? PENDING.get(u).url : u);
+let cleanOn = true;
 const REF = new Map();      // الصنف ← "معرّف القسم:رقمه"
 const indexRefs = () => { REF.clear(); SECTIONS.forEach(s => s.items.forEach((it, i) => REF.set(it, s.id + ':' + i))); };
 indexRefs();
@@ -913,7 +931,7 @@ const itemByRef = r => { const [sid, i] = String(r).split(':'); const s = SECTIO
 /* يقبل صورة مضمنة أو رابط https أو مسار ملف بجانب الصفحة فقط */
 const okSrc = u => typeof u === 'string' && /^(data:image\/(webp|jpeg|png|gif);base64,|https:\/\/|(\.\/)?[\w\-][\w\-./]*\.(webp|jpe?g|png|gif|avif)$)/i.test(u);
 const CAM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
-const thumbHTML = it => okSrc(it.img) ? `<button type="button" class="thumb" data-zoom="${esc(REF.get(it))}" aria-label="صورة ${esc(it.name)}"><img src="${esc(it.img)}" alt="" loading="lazy" decoding="async" width="56" height="56"></button>` : '';
+const thumbHTML = it => okSrc(it.img) ? `<button type="button" class="thumb" data-zoom="${esc(REF.get(it))}" aria-label="صورة ${esc(it.name)}"><img src="${esc(srcOf(it.img))}" alt="" loading="lazy" decoding="async" width="68" height="68"></button>` : '';
 const edItem = it => `<span class="ed"><button type="button" class="edb" data-pic="${esc(REF.get(it))}" aria-label="${it.img ? 'تغيير' : 'إضافة'} صورة ${esc(it.name)}">${CAM}${it.img ? 'تغيير' : 'صورة'}</button>${it.img ? `<button type="button" class="edb x" data-unpic="${esc(REF.get(it))}" aria-label="حذف صورة ${esc(it.name)}">حذف</button>` : ''}</span>`;
 
 /* ================= بناء الأصناف ================= */
@@ -956,9 +974,9 @@ function groups(items) {
 function headArt(s, i) {
   const look = LOOK[s.id] || {};
   const blob = `<svg class="blob" viewBox="0 0 200 200" preserveAspectRatio="none"><path d="${BLOBS[i % 4]}"/></svg>`;
-  const src = okSrc(s.img) ? s.img : IMGS[s.id];   // صورة يضيفها المالك تتقدم على الصورة الافتراضية
-  const pic = src
-    ? `<div class="arch${s.id === 'salad' && !okSrc(s.img) ? ' sq' : ''}"><img src="${esc(src)}" alt="${esc(s.title)}" loading="lazy" decoding="async"></div>`
+  const own = okSrc(s.img), src = own ? s.img : IMGS[s.id];   // صورة يضيفها المالك (مفرّغة بلا إطار) تتقدم على الصورة الافتراضية
+  const pic = own ? `<img class="cut" src="${esc(srcOf(src))}" alt="${esc(s.title)}" loading="lazy" decoding="async">`
+    : src ? `<div class="arch${s.id === 'salad' ? ' sq' : ''}"><img src="${esc(src)}" alt="${esc(s.title)}" loading="lazy" decoding="async"></div>`
     : art(look.art || 'pot');
   return `<div class="sh-art" aria-hidden="${src ? 'false' : 'true'}">${blob}<span class="roshan"></span>${pic}</div>`;
 }
@@ -1010,7 +1028,7 @@ function resultsHTML() {
 function render(dir) {
   const stage = $('stage');
   const s = byGroup(state.group)[state.idx[state.group]];
-  stage.innerHTML = (editing ? `<p class="ednote"><b>وضع التعديل:</b> أضف أو غيّر صور الأصناف والأقسام، وأضف العروض أعلى المنيو. التغييرات لا تظهر للعملاء حتى تضغط «حفظ وتنزيل الملف» ثم تنشر الملف الجديد مكان القديم. الأسماء والأسعار لا تتغير من هنا.</p>` : '') + (state.q ? resultsHTML() : sectionHTML(s));
+  stage.innerHTML = (editing ? `<p class="ednote"><b>وضع التعديل:</b> أضف أو غيّر صور الأصناف والأقسام، وأضف العروض أعلى المنيو. التغييرات لا تظهر للعملاء حتى تضغط «حفظ وتنزيل الملف» ثم تنشر الملف الجديد مكان القديم. الأسماء والأسعار لا تتغير من هنا.<span class="edtools"><label><input type="checkbox" id="cleanOn"${cleanOn ? ' checked' : ''}>تنظيف خلفية صور الأطباق تلقائياً</label><button type="button" class="edb" data-many>إضافة صور كثيرة دفعة واحدة</button></span><small>للإضافة دفعة واحدة: سمِّ كل صورة باسم الصنف كما في المنيو، مثل «فول بالسمن.jpg».</small></p>` : '') + (state.q ? resultsHTML() : sectionHTML(s));
   const el = stage.querySelector('.sec');
   if (dir && !reduce) el.classList.add('enter', dir === 'prev' ? 'dir-prev' : 'dir-next');
   renderTabs(); renderCats();
@@ -1153,8 +1171,8 @@ const PLATE_ART = ['mutabbaq', 'pot', 'honey'];
 function renderHero() {
   [0, 1, 2].forEach(i => {
     const box = $('pl' + (i + 1)), own = (SHOP.hero || [])[i];
-    if (okSrc(own)) { box.className = box.className.replace(' empty', ''); box.innerHTML = `<img src="${esc(own)}" alt="">`; }
-    else { if (!box.classList.contains('empty')) box.classList.add('empty'); box.innerHTML = `<svg class="art" viewBox="0 0 160 160" aria-hidden="true">${ART[PLATE_ART[i]]}</svg>`; }
+    if (okSrc(own)) { box.classList.remove('empty'); box.classList.add('own'); box.innerHTML = `<img src="${esc(srcOf(own))}" alt="">`; }
+    else { box.classList.remove('own'); box.classList.add('empty'); box.innerHTML = `<svg class="art" viewBox="0 0 160 160" aria-hidden="true">${ART[PLATE_ART[i]]}</svg>`; }
   });
 }
 renderHero();
@@ -1171,7 +1189,7 @@ function renderPromos() {
   const fmt = d => d.split('-').reverse().join('/');
   box.innerHTML = `<h2 class="promo-h" id="promoT">العروض</h2><div class="promos${list.length + (editing ? 1 : 0) > 1 ? ' multi' : ''}">${list.map(({ p, i }) => `
     <article class="pc${okSrc(p.img) ? '' : ' no-img'}">
-      ${okSrc(p.img) ? `<div class="pi"><img src="${esc(p.img)}" alt="" loading="lazy" decoding="async"></div>` : ''}
+      ${okSrc(p.img) ? `<div class="pi"><img src="${esc(srcOf(p.img))}" alt="" loading="lazy" decoding="async"></div>` : ''}
       <div class="pb">
         ${p.title ? `<h3>${esc(p.title)}</h3>` : ''}${p.text ? `<p>${esc(p.text)}</p>` : ''}
         ${p.until ? `<span class="until num">ينتهي العرض: <bdi dir="ltr">${esc(fmt(p.until))}</bdi></span>` : ''}
@@ -1181,93 +1199,184 @@ function renderPromos() {
     </article>`).join('')}${editing ? '<button type="button" class="pc add" data-promo="new">+ إضافة عرض</button>' : ''}</div>`;
 }
 
-/* ================= تصغير الصورة قبل حفظها =================
-   الصورة تُصغّر وتُحوّل WebP (أو JPEG) وتُضمّن في الملف، فلا تحتاج استضافة */
-async function shrink(file, max) {
-  let src;
-  try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
-  catch (e) { src = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(file); }); }
-  const w0 = src.width, h0 = src.height, k = Math.min(1, max / Math.max(w0, h0));
-  const c = document.createElement('canvas'); c.width = Math.round(w0 * k); c.height = Math.round(h0 * k);
-  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
-  let url = c.toDataURL('image/webp', .82);
-  if (!url.startsWith('data:image/webp')) {
-    // المتصفح لا يدعم WebP: PNG للصور المفرغة حتى تبقى الشفافية، وJPEG لغيرها
-    const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
-    let alpha = false; for (let i = 3; i < px.length; i += 16) if (px[i] < 250) { alpha = true; break; }
-    url = alpha ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', .82);
-  }
-  return url;
+/* ================= معالجة الصور =================
+   1) تنظيف الخلفية تلقائياً (ذكاء اصطناعي داخل المتصفح، وإن تعذّر: إزالة الخلفية السادة)
+   2) قص الفراغ حول الطبق  3) تصغير وحفظ WebP بشفافية
+   الصور تُحفظ ملفات مستقلة في مجلد img بجانب الصفحة، وتُحمّل فقط عند فتح قسمها */
+let bgLib = null;
+function busy(msg) { const b = $('busy'); if (msg) { $('busyT').textContent = msg; b.hidden = false; } else b.hidden = true; }
+async function toCanvas(src, max) {
+  let bmp;
+  try { bmp = await createImageBitmap(src, { imageOrientation: 'from-image' }); }
+  catch (e) { bmp = await new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = URL.createObjectURL(src); }); }
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  return c;
 }
+/* إزالة الخلفية بالذكاء الاصطناعي: المكتبة في tools/bgremove.js تُحمّل في وضع التعديل فقط */
+let aiFail = 0;
+async function aiCut(file) {
+  if (aiFail > 1) throw new Error('ai off');   // تعذّر مرتين: نكمل بالطريقة البسيطة دون انتظار
+  try {
+    if (!bgLib) bgLib = await import('./tools/bgremove.js');
+    return await bgLib.removeBackground(file, { model: 'small', output: { format: 'image/png' } });
+  } catch (e) { aiFail++; throw e; }
+}
+/* بديل بسيط: إزالة الخلفية السادة الممتدة من حواف الصورة */
+function plainCut(c) {
+  const w = c.width, h = c.height, ctx = c.getContext('2d'), im = ctx.getImageData(0, 0, w, h), d = im.data;
+  const border = []; for (let x = 0; x < w; x += 3) border.push(x, (h - 1) * w + x); for (let y = 0; y < h; y += 3) border.push(y * w, y * w + w - 1);
+  const med = ch => { const v = border.map(p => d[p * 4 + ch]).sort((a, b) => a - b); return v[v.length >> 1]; };
+  const R = med(0), G = med(1), B = med(2), tol = 42 * 42;
+  const near = p => { const r = d[p * 4] - R, g = d[p * 4 + 1] - G, b = d[p * 4 + 2] - B; return r * r + g * g + b * b < tol; };
+  const out = new Uint8Array(w * h), st = border.filter(near);
+  st.forEach(p => { out[p] = 1; });
+  while (st.length) { const p = st.pop(), x = p % w, y = (p / w) | 0;
+    for (const q of [x > 0 && p - 1, x < w - 1 && p + 1, y > 0 && p - w, y < h - 1 && p + w]) if (q !== false && !out[q] && near(q)) { out[q] = 1; st.push(q); } }
+  let n = 0; for (let p = 0; p < w * h; p++) if (out[p]) n++;
+  if (n / (w * h) < .06) return false;     // الخلفية ليست سادة: نترك الصورة كما هي
+  for (let p = 0; p < w * h; p++) if (out[p]) d[p * 4 + 3] = 0;
+  else { const x = p % w, y = (p / w) | 0; if ((x && out[p - 1]) || (x < w - 1 && out[p + 1]) || (y && out[p - w]) || (y < h - 1 && out[p + w])) d[p * 4 + 3] = 150; }
+  ctx.putImageData(im, 0, 0); return true;
+}
+/* قص الفراغ الشفاف حول الطبق ليملأ مكانه */
+function trim(c) {
+  const w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return c;
+  const pad = Math.round(Math.max(x1 - x0, y1 - y0) * .03);
+  x0 = Math.max(0, x0 - pad); y0 = Math.max(0, y0 - pad); x1 = Math.min(w - 1, x1 + pad); y1 = Math.min(h - 1, y1 + pad);
+  const o = document.createElement('canvas'); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
+  o.getContext('2d').drawImage(c, x0, y0, o.width, o.height, 0, 0, o.width, o.height); return o;
+}
+const hasAlpha = c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 16) if (d[i] < 250) return true; return false; };
+const toBlob = (c, type, q) => new Promise(ok => c.toBlob(ok, type, q));
+async function processImage(file, { max, clean }) {
+  let c, how = '';
+  if (clean) {
+    try { busy('جاري تنظيف خلفية الطبق… أول صورة قد تأخذ دقيقة'); c = await toCanvas(await aiCut(file), 1600); how = 'ai'; }
+    catch (e) { c = await toCanvas(file, 1600); how = plainCut(c) ? 'plain' : 'none'; }
+    if (how !== 'none') c = trim(c);
+  } else c = await toCanvas(file, 1600);
+  if (Math.max(c.width, c.height) > max) { const k = max / Math.max(c.width, c.height), o = document.createElement('canvas'); o.width = Math.round(c.width * k); o.height = Math.round(c.height * k); o.getContext('2d').drawImage(c, 0, 0, o.width, o.height); c = o; }
+  let blob = await toBlob(c, 'image/webp', .82), ext = 'webp';
+  if (!blob || blob.type !== 'image/webp') { if (hasAlpha(c)) { blob = await toBlob(c, 'image/png'); ext = 'png'; } else { blob = await toBlob(c, 'image/jpeg', .84); ext = 'jpg'; } }
+  return { blob, ext, how };
+}
+let seq = 0;
+function addPending(blob, ext, tag) {
+  const path = `img/${tag}-${Date.now().toString(36)}${(seq++).toString(36)}.${ext}`;
+  PENDING.set(path, { blob, url: URL.createObjectURL(blob) });
+  return path;
+}
+/* اختيار صورة واحدة */
 let pickCb = null;
-function pickImage(max, cb) { pickCb = { max, cb }; $('pick').value = ''; $('pick').click(); }
+function pickImage(opts, cb) { pickCb = { opts, cb }; $('pick').value = ''; $('pick').click(); }
 $('pick').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f || !pickCb) return;
-  const { max, cb } = pickCb; pickCb = null;
-  try { cb(await shrink(f, max)); } catch (err) { alert('تعذّر قراءة الصورة. جرّب صورة JPG أو PNG.'); }
+  const { opts, cb } = pickCb; pickCb = null;
+  try {
+    busy('جاري تجهيز الصورة…');
+    const r = await processImage(f, { max: opts.max, clean: opts.clean && cleanOn });
+    cb(addPending(r.blob, r.ext, opts.tag));
+    if (opts.clean && cleanOn && r.how === 'none') toast('لم تُنظَّف الخلفية تلقائياً لهذه الصورة. للحصول على أفضل نتيجة استخدم صورة مفرّغة PNG.');
+  } catch (err) { alert('تعذّر قراءة الصورة. جرّب صورة JPG أو PNG.'); }
+  finally { busy(); }
 });
+/* صور كثيرة دفعة واحدة: اسم الملف = اسم الصنف (مثل: فول.jpg) */
+$('pickMany').addEventListener('change', async e => {
+  const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
+  const byName = new Map();
+  SECTIONS.forEach(s => s.items.forEach(it => { const k = norm(it.name); byName.set(k, (byName.get(k) || []).concat([it])); }));
+  const done = [], dup = [], miss = [];
+  for (let i = 0; i < files.length; i++) {
+    const f = files[i], key = norm(f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' '));
+    const hits = byName.get(key) || [];
+    if (hits.length !== 1) { (hits.length ? dup : miss).push(f.name); continue; }
+    busy(`صورة ${i + 1} من ${files.length}: ${hits[0].name}`);
+    try { const r = await processImage(f, { max: 640, clean: cleanOn }); hits[0].img = addPending(r.blob, r.ext, 'item'); done.push(hits[0].name); }
+    catch (err) { miss.push(f.name); }
+  }
+  busy(); if (done.length) await changed();
+  alert(`تمت إضافة ${done.length} صورة.` +
+    (dup.length ? `\n\nأسماء موجودة في أكثر من قسم (أضفها يدوياً من زر الصنف):\n${dup.join('، ')}` : '') +
+    (miss.length ? `\n\nلم يُعثر على صنف بنفس الاسم:\n${miss.join('، ')}` : ''));
+});
+let toastT;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 5000); }
 
-/* ================= وضع التعديل ================= */
-const DRAFT = 'omda-menu-draft';
-const store = { get() { try { return localStorage.getItem(DRAFT); } catch (e) { return null; } },
-  set(v) { try { localStorage.setItem(DRAFT, v); return true; } catch (e) { return false; } },
-  del() { try { localStorage.removeItem(DRAFT); } catch (e) {} } };
+/* ================= المسودة (IndexedDB: تتسع لمئات الصور) ================= */
+const idb = {
+  open() { return this.p || (this.p = new Promise((ok, no) => { const r = indexedDB.open('omda-menu', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); },
+  async run(mode, fn) { const db = await this.open(); return new Promise((ok, no) => { const tx = db.transaction('kv', mode), q = fn(tx.objectStore('kv')); tx.oncomplete = () => ok(q && q.result); tx.onerror = () => no(tx.error); }); },
+  get(k) { return this.run('readonly', s => s.get(k)); }, set(k, v) { return this.run('readwrite', s => s.put(v, k)); }, del(k) { return this.run('readwrite', s => s.delete(k)); }
+};
+const snapshot = () => ({ promos: DATA.promos || [], hero: SHOP.hero || [], sec: SECTIONS.map(s => [s.img || '', s.items.map(it => it.img || '')]) });
 let dlNs = null;
 function refresh(note) {
   const n = SECTIONS.reduce((a, s) => a + s.items.filter(it => it.img).length, 0);
-  $('edStat').textContent = `صور الأصناف: ${n} · العروض: ${(DATA.promos || []).length}${note || ''}`;
+  $('edStat').textContent = `صور الأطباق: ${n} · العروض: ${(DATA.promos || []).length}${note || ''}`;
   render(null); renderPromos(); renderHero();
 }
-function changed() {
-  dirty = true;
-  const saved = store.set(JSON.stringify({ promos: DATA.promos || [], hero: SHOP.hero || [], sec: SECTIONS.map(s => [s.img || '', s.items.map(it => it.img || '')]) }));
-  refresh(saved ? ' · لم تُنزَّل بعد' : ' · نزّل الملف قبل إغلاق الصفحة');
+async function changed() {
+  dirty = true; refresh(' · لم تُحفظ بعد');
+  try {
+    const used = usedPaths(), blobs = {};
+    used.forEach(p => { if (PENDING.has(p)) blobs[p] = PENDING.get(p).blob; });
+    await idb.set('draft', { meta: snapshot(), blobs });
+  } catch (e) { refresh(' · احفظ الملف قبل إغلاق الصفحة'); }
 }
 /* استرجاع مسودة سابقة (الصور والعروض فقط، دون لمس الأسماء والأسعار) */
-function loadDraft() {
-  const raw = store.get(); if (!raw) return;
-  try {
-    const d = JSON.parse(raw);
-    if (!confirm('توجد تعديلات سابقة لم تُنزَّل بعد. تريد استكمالها؟')) { store.del(); return; }
-    DATA.promos = Array.isArray(d.promos) ? d.promos : [];
-    SHOP.hero = Array.isArray(d.hero) ? d.hero.filter(okSrc) : [];
-    (d.sec || []).forEach(([simg, imgs], si) => {
-      const s = SECTIONS[si]; if (!s) return;
-      if (okSrc(simg)) s.img = simg;
-      (imgs || []).forEach((u, i) => { if (s.items[i] && okSrc(u)) s.items[i].img = u; });
-    });
-    dirty = true;
-  } catch (e) { store.del(); }
+async function loadDraft() {
+  let d; try { d = await idb.get('draft'); } catch (e) { return; }
+  if (!d || !d.meta) return;
+  if (!confirm('توجد تعديلات سابقة لم تُحفظ في ملف بعد. تريد استكمالها؟')) { idb.del('draft').catch(() => {}); return; }
+  Object.entries(d.blobs || {}).forEach(([p, b]) => PENDING.set(p, { blob: b, url: URL.createObjectURL(b) }));
+  const m = d.meta;
+  DATA.promos = Array.isArray(m.promos) ? m.promos : [];
+  SHOP.hero = Array.isArray(m.hero) ? m.hero.map(u => (okSrc(u) ? u : '')) : [];
+  (m.sec || []).forEach(([simg, imgs], si) => {
+    const s = SECTIONS[si]; if (!s) return;
+    if (okSrc(simg)) s.img = simg; else delete s.img;
+    (imgs || []).forEach((u, i) => { if (!s.items[i]) return; if (okSrc(u)) s.items[i].img = u; else delete s.items[i].img; });
+  });
+  dirty = true;
 }
-function enterEdit() {
+async function enterEdit() {
   if (editing) return;
   editing = true; document.body.classList.add('editing');
   $('editbar').hidden = false;
   if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(ns => { dlNs = ns; });
-  loadDraft();
-  fit(); refresh(dirty ? ' · لم تُنزَّل بعد' : '');
+  await loadDraft();
+  fit(); refresh(dirty ? ' · لم تُحفظ بعد' : '');
 }
 function quitEdit() {
-  if (dirty && !confirm('لم تنزّل الملف بعد. التعديلات محفوظة على هذا الجهاز كمسودة. تخرج من وضع التعديل؟')) return;
-  location.hash = ''; location.reload();
+  if (dirty && !confirm('لم تحفظ الملف بعد. التعديلات باقية على هذا الجهاز كمسودة. تخرج من وضع التعديل؟')) return;
+  dirty = false; location.hash = ''; location.reload();
 }
 $('ownerLink').addEventListener('click', e => { e.preventDefault(); enterEdit(); toMenu(); });
 $('edQuit').addEventListener('click', quitEdit);
+document.addEventListener('change', e => { if (e.target.id === 'cleanOn') cleanOn = e.target.checked; });
 
 /* أزرار الصور داخل المنيو */
+const ITEM = { max: 640, clean: true, tag: 'item' }, SEC = { max: 800, clean: true, tag: 'section' }, HERO = { max: 900, clean: true, tag: 'hero' }, PROMO = { max: 1400, clean: false, tag: 'offer' };
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-pic],[data-unpic],[data-secpic],[data-secunpic],[data-hero],[data-promo],[data-zoom]');
+  const b = e.target.closest('[data-pic],[data-unpic],[data-secpic],[data-secunpic],[data-hero],[data-promo],[data-zoom],[data-many]');
   if (!b) return;
   const d = b.dataset;
-  if (d.zoom) { const it = itemByRef(d.zoom); if (!it || editing) { if (it && editing) pickImage(900, u => { it.img = u; changed(); }); return; }
-    $('lbImg').src = it.img; $('lbName').textContent = it.name; $('lb').hidden = false; $('lbX').focus(); return; }
+  if (d.zoom) { const it = itemByRef(d.zoom); if (!it) return;
+    if (editing) { pickImage(ITEM, u => { it.img = u; changed(); }); return; }
+    $('lbImg').src = srcOf(it.img); $('lbName').textContent = it.name; $('lb').hidden = false; $('lbX').focus(); return; }
   if (!editing) return;
-  if (d.pic) { const it = itemByRef(d.pic); if (it) pickImage(900, u => { it.img = u; changed(); }); }
+  if (d.many !== undefined) $('pickMany').click();
+  else if (d.pic) { const it = itemByRef(d.pic); if (it) pickImage(ITEM, u => { it.img = u; changed(); }); }
   else if (d.unpic) { const it = itemByRef(d.unpic); if (it && confirm('حذف صورة «' + it.name + '»؟')) { delete it.img; changed(); } }
-  else if (d.secpic) { const s = SECTIONS.find(x => x.id === d.secpic); if (s) pickImage(900, u => { s.img = u; changed(); }); }
+  else if (d.secpic) { const s = SECTIONS.find(x => x.id === d.secpic); if (s) pickImage(SEC, u => { s.img = u; changed(); }); }
   else if (d.secunpic) { const s = SECTIONS.find(x => x.id === d.secunpic); if (s) { delete s.img; changed(); } }
   else if (d.hero === 'reset') { delete SHOP.hero; changed(); }
-  else if (d.hero) { const i = +d.hero; pickImage(800, u => { SHOP.hero = (SHOP.hero || []).slice(); while (SHOP.hero.length < i) SHOP.hero.push(''); SHOP.hero[i] = u; changed(); }); }
+  else if (d.hero) { const i = +d.hero; pickImage(HERO, u => { SHOP.hero = (SHOP.hero || []).slice(); while (SHOP.hero.length < i) SHOP.hero.push(''); SHOP.hero[i] = u; changed(); }); }
   else if (d.promo) openPromo(d.promo === 'new' ? -1 : +d.promo);
 });
 $('lbX').addEventListener('click', () => { $('lb').hidden = true; });
@@ -1283,8 +1392,8 @@ function openPromo(i) {
   $('pfOn').checked = p.active !== false; pfImg = okSrc(p.img) ? p.img : '';
   showPfImg(); $('pfDel').hidden = i < 0; $('pform').hidden = false; $('pfTitle').focus();
 }
-function showPfImg() { $('pfImg').hidden = !pfImg; if (pfImg) $('pfImg').src = pfImg; $('pfNoImg').hidden = !pfImg; $('pfPick').textContent = pfImg ? 'تغيير الصورة' : 'اختيار صورة'; }
-$('pfPick').addEventListener('click', () => pickImage(1400, u => { pfImg = u; showPfImg(); }));
+function showPfImg() { $('pfImg').hidden = !pfImg; if (pfImg) $('pfImg').src = srcOf(pfImg); $('pfNoImg').hidden = !pfImg; $('pfPick').textContent = pfImg ? 'تغيير الصورة' : 'اختيار صورة'; }
+$('pfPick').addEventListener('click', () => pickImage(PROMO, u => { pfImg = u; showPfImg(); }));
 $('pfNoImg').addEventListener('click', () => { pfImg = ''; showPfImg(); });
 $('pfX').addEventListener('click', () => { $('pform').hidden = true; });
 $('pform').addEventListener('click', e => { if (e.target === $('pform')) $('pform').hidden = true; });
@@ -1304,7 +1413,12 @@ $('pfDel').addEventListener('click', () => {
   DATA.promos.splice(pfIdx, 1); $('pform').hidden = true; changed();
 });
 
-/* حفظ: ملف index.html جديد بنفس التصميم والبيانات + الصور والعروض */
+/* ================= الحفظ: ملف مضغوط فيه index.html ومجلد img ================= */
+function usedPaths() {
+  const all = [...(SHOP.hero || []), ...(DATA.promos || []).map(p => p.img)];
+  SECTIONS.forEach(s => { all.push(s.img); s.items.forEach(it => all.push(it.img)); });
+  return [...new Set(all.filter(u => okSrc(u) && !/^(data:|https:)/i.test(u)))];
+}
 function serialize() {
   const j = o => JSON.stringify(o);
   const secs = SECTIONS.map(s => { const { items, ...head } = s; return j(head).slice(0, -1) + ',"items":[\n' + items.map(j).join(',\n') + '\n]}'; });
@@ -1318,13 +1432,47 @@ function buildFile() {
   doc.getElementById('data').textContent = serialize();
   return '<!DOCTYPE html>\n' + doc.documentElement.outerHTML;
 }
+/* ملف ZIP بسيط بدون ضغط (الصور مضغوطة أصلاً) */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zip(files) {
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  const n = new Date(), dt = ((n.getFullYear() - 1980) << 9 | (n.getMonth() + 1) << 5 | n.getDate()), tm = (n.getHours() << 11 | n.getMinutes() << 5 | n.getSeconds() >> 1);
+  for (const f of files) {
+    const name = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true); lh.setUint16(10, tm, true); lh.setUint16(12, dt, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, sz, true); lh.setUint32(22, sz, true); lh.setUint16(26, name.length, true);
+    parts.push(new Uint8Array(lh.buffer), name, f.data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(12, tm, true); ch.setUint16(14, dt, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, sz, true); ch.setUint32(24, sz, true); ch.setUint16(28, name.length, true); ch.setUint32(42, off, true);
+    central.push(new Uint8Array(ch.buffer), name);
+    off += 30 + name.length + sz;
+  }
+  const csize = central.reduce((a, b) => a + b.length, 0), end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, csize, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], { type: 'application/zip' });
+}
 $('edSave').addEventListener('click', async () => {
-  const html = buildFile(), name = 'index.html';
+  busy('جاري تجهيز الملف…');
+  const files = [{ name: 'index.html', data: new TextEncoder().encode(buildFile()) }];
+  let missing = 0;
+  for (const p of usedPaths()) {
+    let blob = PENDING.has(p) ? PENDING.get(p).blob : null;
+    if (!blob) blob = await fetch(p).then(r => (r.ok ? r.blob() : null)).catch(() => null);
+    if (blob) files.push({ name: p, data: new Uint8Array(await blob.arrayBuffer()) }); else missing++;
+  }
+  // أداة تنظيف الخلفية ترافق الملف ليعمل وضع التعديل بعد النشر
+  const tool = await fetch('./tools/bgremove.js').then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+  if (tool) files.push({ name: 'tools/bgremove.js', data: new Uint8Array(tool) });
+  const out = zip(files), name = 'omda-menu.zip';
+  busy();
   try {
-    if (dlNs) await dlNs.save({ filename: name, data: html });
-    else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], { type: 'text/html' })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
-    dirty = false; store.del();
-    $('edStat').textContent = 'تم تنزيل index.html · انشره مكان الملف القديم ليراه العملاء';
+    if (dlNs) await dlNs.save({ filename: name, data: out });
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(out); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+    dirty = false; idb.del('draft').catch(() => {});
+    $('edStat').textContent = `تم حفظ ${name} (${files.length - 1 - (tool ? 1 : 0)} صورة)${missing ? ` · ${missing} صورة قديمة لم تُضمَّن وتبقى كما هي في مكانها` : ''}`;
   } catch (err) {
     if (err && err.code === 'declined') return;
     alert('تعذّر التنزيل هنا. افتح المنيو في متصفح على الكمبيوتر وجرّب مرة أخرى.');
