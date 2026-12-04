@@ -4,24 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>منيو عمدة الفول</title>
-<meta name="theme-color" content="#fbf3e3">
+<meta name="theme-color" content="#f7953a">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
-/* VOICE: منيو مطعم فول شعبي: دافئ، نظيف، الأسعار واضحة.
+/* VOICE: منيو مطعم فول شعبي بألوان بوستر "عصيرات العمدة".
    IDEA: لوحة المنيو المعلّقة: تضغط على قسم فيظهر وحده.
    PICTURE: ضربة فرشاة عنابية عليها الاسم، وصور كاسات العصير في قسم العصيرات.
-   COLOUR and TYPE: كريمي أساسي، عنابي ثانوي، برتقالي جاذب للمختار والأسعار المهمة. خط Cairo.
+   COLOUR and TYPE: خلفية برتقالية متدرجة، أشرطة حمراء بإطار ذهبي، بطاقات كريمية، الذهبي للمختار. خط Cairo.
    LAYOUT: رأس، شريط مجموعات (الفطور/العصيرات) وأقسامها ثابت، ثم القسم المختار فقط. */
 :root{color-scheme:light dark;
---bg:light-dark(#fbf3e3,#1f1410);--card:light-dark(#fffcf5,#2b1d17);--soft:light-dark(#f5e8cf,#3a2820);
---line:light-dark(#e9d9bb,#4a362b);--ink:light-dark(#3a2116,#f6eadb);--muted:light-dark(#86654f,#c9ad94);
---sec:light-dark(#7b1e22,#e9b9a4);--secbg:#7b1e22;--sec2:#5c1418;
---acc:#f26b1d;--acc2:#ff8a3d;--price:light-dark(#7b1e22,#ffb27a)}
+--bg:light-dark(#fde3b8,#2a0b07);--bg2:light-dark(#f7953a,#4a120a);--card:light-dark(#fff8ea,#3a130c);--soft:light-dark(#fdeccc,#4a1a0f);
+--line:light-dark(#f3d29a,#6a2a17);--ink:light-dark(#3b1a10,#fbe9d0);--muted:light-dark(#7a4a32,#d9b48f);
+--sec:light-dark(#9e0f18,#ffd88a);--secbg:#b3121b;--sec2:#7c0a10;
+--acc:#f4b43a;--acc2:#ffcf5c;--price:light-dark(#b3121b,#ffcf5c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.55 Cairo,Tahoma,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:linear-gradient(180deg,var(--bg2) 0,var(--bg) 560px) no-repeat,var(--bg);color:var(--ink);font:600 16px/1.55 Cairo,Tahoma,system-ui,sans-serif;overflow-x:clip}
 img{display:block;max-width:100%}
 [hidden]{display:none!important}
 .wrap{max-width:1100px;margin:auto;padding:0 max(3vw,12px)}
@@ -34,32 +34,32 @@ header{position:relative;text-align:center;padding:24px 12px 14px;overflow:hidde
 .brush{position:relative;display:inline-grid;place-items:center;padding:14px clamp(28px,7vw,70px) 20px}
 .brush svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 6px 10px #5c141840)}
 h1{position:relative;margin:0;color:#fff;font-weight:900;font-size:clamp(44px,11vw,80px);line-height:1.05;text-shadow:0 3px 0 var(--sec2)}
-.sub{display:inline-block;margin-top:6px;border-radius:40px;background:var(--card);border:2px solid var(--acc);color:var(--sec);font-weight:800;font-size:clamp(13px,3.6vw,20px);white-space:nowrap;padding:5px clamp(12px,4vw,22px)}
-.addr{margin:8px 0 0;color:var(--muted);font-weight:700;font-size:15px}
+.sub{display:inline-block;margin-top:6px;border-radius:40px;background:linear-gradient(#fffaf0,#fde7bf);border:2px solid var(--acc);color:var(--sec2);box-shadow:0 4px 10px #a4111a33;font-weight:800;font-size:clamp(13px,3.6vw,20px);white-space:nowrap;padding:5px clamp(12px,4vw,22px)}
+.addr{margin:8px 0 0;color:light-dark(#7c0a10,#ffd88a);font-weight:700;font-size:15px}
 /* التنقل */
-nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);box-shadow:0 6px 14px -10px #5c141855}
+nav{position:sticky;top:0;z-index:5;background:linear-gradient(90deg,var(--sec2),var(--secbg),var(--sec2));border-block:3px solid var(--acc);box-shadow:0 6px 14px #7c0a1044}
 .navin{max-width:1100px;margin:auto;padding:10px max(3vw,12px) 8px}
-.groups{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:18px;background:var(--secbg)}
+.groups{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:18px;background:#00000026;border:1px solid #ffffff30}
 .groups button{min-height:44px;border:0;border-radius:14px;background:transparent;color:#f6dcd0;font-weight:900;font-size:17px;cursor:pointer}
-.groups button.on{background:var(--acc);color:#fff;box-shadow:0 4px 10px #0003}
+.groups button.on{background:linear-gradient(#fffaf0,#fde7bf);color:var(--sec2);box-shadow:0 4px 10px #0003}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding:10px 0 2px;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
-.tabs a{flex:none;padding:5px 16px;min-height:42px;display:flex;align-items:center;border-radius:30px;background:var(--card);color:var(--sec);text-decoration:none;font-weight:800;font-size:15px;border:2px solid var(--line)}
-.tabs a.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.tabs a{flex:none;padding:5px 16px;min-height:42px;display:flex;align-items:center;border-radius:30px;background:transparent;color:#fff;text-decoration:none;font-weight:800;font-size:15px;border:2px solid #ffffff45}
+.tabs a.on{background:var(--acc);color:var(--sec2);border-color:#fff3d0}
 .find{max-width:1100px;margin:12px auto 0;padding:0 max(3vw,12px)}
-.find input{width:100%;font:inherit;font-size:16px;padding:10px 18px;border-radius:30px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.find input{width:100%;font:inherit;font-size:16px;padding:10px 18px;border-radius:30px;border:2px solid var(--acc);background:var(--card);color:var(--ink)}
 .find input:focus{border-color:var(--acc);outline:0}
 .empty{display:none;text-align:center;color:var(--muted);padding:30px 0}
 /* القسم */
 section{margin:22px 0 10px;scroll-margin-top:140px}
 @media(prefers-reduced-motion:no-preference){section{animation:in .3s ease-out}@keyframes in{from{opacity:0;transform:translateY(8px)}}}
 .ribbon{display:flex;justify-content:center;margin-bottom:-16px;position:relative;z-index:1}
-h2{margin:0;padding:5px 30px 7px;border-radius:30px;background:var(--secbg);color:#fff;font-weight:900;font-size:clamp(22px,5vw,30px);line-height:1.25;border-bottom:4px solid var(--acc);box-shadow:0 6px 14px #5c141833}
-.box{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:30px 14px 14px;box-shadow:0 10px 24px #5c14181a;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:start}
+h2{margin:0;padding:5px 32px 7px;border-radius:30px 30px 14px 14px;background:linear-gradient(#c8161f,var(--sec2));color:#fff;font-weight:900;font-size:clamp(22px,5vw,30px);line-height:1.25;border:3px solid var(--acc);box-shadow:0 6px 14px #7c0a1044;text-shadow:0 2px 0 #0003}
+.box{background:var(--card);border:3px solid var(--acc);border-radius:24px;padding:30px 14px 14px;box-shadow:0 10px 24px #5c14181a;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:start}
 .box>div{min-width:0}
 .box>.pic{width:150px;align-self:center;border-radius:18px;overflow:hidden;box-shadow:0 6px 14px #5c141833}
 .note{margin:0 0 8px;text-align:center}
-.note span{display:inline-block;padding:2px 14px;border-radius:20px;background:#f26b1d1f;color:light-dark(#b5470b,var(--acc2));font-size:14px;font-weight:800}
+.note span{display:inline-block;padding:2px 14px;border-radius:20px;background:#f4b43a33;color:var(--sec);font-size:14px;font-weight:800}
 .flat{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));column-gap:28px}
 .flat li{display:flex;align-items:baseline;gap:8px;padding:9px 2px;border-top:1px dashed var(--line)}
 .flat li span{font-weight:800;font-size:16px}
@@ -75,13 +75,13 @@ th{padding:0 3px 8px;vertical-align:bottom}
 .sz b{display:block;border:2px solid var(--line);border-top:0;border-radius:0 0 10px 10px;background:var(--card);color:var(--price);font-size:20px;font-weight:900;padding:2px 4px;white-space:nowrap}
 .sz span:only-child{border-radius:10px;padding-block:8px}
 .sz b small{font-size:13px;font-weight:800}
-th.on .sz span,.sizes .sz.on span{background:var(--acc)}
-th.on .sz b,.sizes .sz.on b{border-color:var(--acc);color:light-dark(#b5470b,var(--acc2))}
+th.on .sz span,.sizes .sz.on span{background:var(--acc);color:var(--sec2)}
+th.on .sz b,.sizes .sz.on b{border-color:var(--acc);background:#f4b43a33;color:var(--price)}
 td{padding:8px 6px;border-top:1px dashed var(--line);text-align:center;font-size:14px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 td:first-child{text-align:start;color:var(--ink);font-weight:800;font-size:16px;white-space:normal}
-td.on{color:var(--ink);font-weight:800;background:#f26b1d14}
+td.on{color:var(--ink);font-weight:800;background:light-dark(#fdefd2,#4a1a0f)}
 td .p{color:var(--price);font-weight:900;font-size:16px}
-td.on .p{color:light-dark(#b5470b,var(--acc2))}
+td.on .p{color:var(--price)}
 tr:hover td{background:var(--soft)}
 .hint{display:none}
 @media(max-width:700px){
@@ -99,22 +99,22 @@ tr:hover td{background:var(--soft)}
 @media(max-width:700px){.salad{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* عرض العصيرات */
 .show{margin-top:18px}
-.banner{display:block;width:100%;height:auto;border-radius:22px;border:2px solid var(--line);box-shadow:0 10px 24px #5c141822}
+.banner{display:block;width:100%;height:auto;border-radius:22px;border:3px solid var(--acc);box-shadow:0 10px 24px #5c141822}
 .glasses{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 2px 6px;scrollbar-width:none}
 .glasses::-webkit-scrollbar{display:none}
 .g{flex:0 0 84px;scroll-snap-align:start;text-align:center}
 .g img{width:84px;height:165px;object-fit:cover;border-radius:16px;box-shadow:0 6px 14px #5c141826;background:#fff3dc}
-.pill{display:inline-block;margin-top:-16px;position:relative;padding:1px 12px;border-radius:20px;background:var(--card);border:2px solid var(--acc);color:var(--sec);font-weight:800;font-size:14px;white-space:nowrap}
+.pill{display:inline-block;margin-top:-16px;position:relative;padding:1px 12px;border-radius:20px;background:var(--card);border:2px solid var(--secbg);color:var(--sec2);font-weight:800;font-size:14px;white-space:nowrap}
 .perks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:6px}
 .perk{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:16px;background:var(--card);border:2px solid var(--line);color:var(--sec);font-weight:800;font-size:14px;line-height:1.3}
-.perk i{flex:none;width:32px;height:32px;border-radius:50%;background:var(--acc);display:grid;place-items:center}
+.perk i{flex:none;width:32px;height:32px;border-radius:50%;background:var(--secbg);display:grid;place-items:center}
 .perk svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 @media(max-width:640px){.perks{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* التذييل */
-footer{margin-top:34px;background:var(--secbg);border-top:5px solid var(--acc);color:#fff;text-align:center;padding:20px 12px 26px}
+footer{margin-top:34px;background:linear-gradient(90deg,var(--sec2),var(--secbg),var(--sec2));border-top:5px solid var(--acc);color:#fff;text-align:center;padding:20px 12px 26px}
 footer h3{margin:0 0 4px;font-weight:900;font-size:20px;color:#f6dcd0}
-footer .tel{display:inline-block;color:#fff;background:var(--acc);border-radius:30px;padding:4px 22px;font-weight:900;font-size:24px;text-decoration:none;margin-bottom:12px;font-variant-numeric:tabular-nums}
-footer p{margin:0;font-size:15px;font-weight:800;color:#fbe3d5}
+footer .tel{display:inline-block;color:var(--sec2);background:linear-gradient(#fffaf0,#fde7bf);border:2px solid var(--acc);border-radius:30px;padding:4px 22px;font-weight:900;font-size:24px;text-decoration:none;margin-bottom:12px;font-variant-numeric:tabular-nums}
+footer p{display:inline-block;margin:0;font-size:15px;font-weight:800;color:var(--sec2);background:#fff8ea;border:2px solid var(--acc);border-radius:30px;padding:5px 20px}
 footer small{display:block;margin-top:8px;opacity:.9;font-size:13px}
 footer .warn{max-width:520px;margin:10px auto 0;border:1px solid #ffffff44;border-radius:12px;padding:8px 12px}
 </style>
@@ -124,7 +124,7 @@ footer .warn{max-width:520px;margin:10px auto 0;border:1px solid #ffffff44;borde
   <svg class="leaf r" viewBox="0 0 160 120" aria-hidden="true"><defs><linearGradient id="lf" x1="0" x2="1"><stop offset="0" stop-color="#2f8f2a"/><stop offset="1" stop-color="#8ccf3c"/></linearGradient></defs><path d="M160 0C110 10 60 30 40 80c40 10 90-10 120-50Z" fill="url(#lf)"/><path d="M160 6C120 30 80 55 48 76" stroke="#1f6b1c" stroke-width="2" fill="none"/><path d="M150 0c-20 30-50 45-80 45 10-25 40-40 80-45Z" fill="#3ea12f"/></svg>
   <svg class="leaf l" viewBox="0 0 160 120" aria-hidden="true"><path d="M160 0C110 10 60 30 40 80c40 10 90-10 120-50Z" fill="url(#lf)"/><path d="M160 6C120 30 80 55 48 76" stroke="#1f6b1c" stroke-width="2" fill="none"/><path d="M150 0c-20 30-50 45-80 45 10-25 40-40 80-45Z" fill="#3ea12f"/></svg>
   <div class="brush">
-    <svg viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path fill="#7b1e22" d="M14 22 40 10l60 6 50-12 70 8 60-6 60 8 40-4-6 20 16 14-10 18 8 22-20 10 6 14-44-6-60 10-70-8-56 10-60-10-50 10-30-12 8-14-16-14 10-20-14-16 18-8Z"/><path fill="#f26b1d" d="M30 90l80-6 90 8 80-6 90 4-8 10-90 4-80-6-80 8-80-4Z" opacity=".7"/></svg>
+    <svg viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path fill="#b3121b" d="M14 22 40 10l60 6 50-12 70 8 60-6 60 8 40-4-6 20 16 14-10 18 8 22-20 10 6 14-44-6-60 10-70-8-56 10-60-10-50 10-30-12 8-14-16-14 10-20-14-16 18-8Z"/><path fill="#7c0a10" d="M30 90l80-6 90 8 80-6 90 4-8 10-90 4-80-6-80 8-80-4Z" opacity=".7"/></svg>
     <h1>عمدة الفول</h1>
   </div>
   <div><span class="sub">فول · تميس · مطبق · عريكة · معصوب · عصيرات</span></div>
