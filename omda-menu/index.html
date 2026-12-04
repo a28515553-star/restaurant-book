@@ -31,7 +31,7 @@ header{position:relative;text-align:center;padding:26px 12px 8px;overflow:hidden
 .brush{position:relative;display:inline-grid;place-items:center;padding:14px clamp(28px,7vw,70px) 20px}
 .brush svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 6px 10px #7c0a1055)}
 h1{position:relative;margin:0;color:#fff;font-weight:900;font-size:clamp(44px,11vw,84px);line-height:1.05;text-shadow:0 3px 0 #7c0a10,0 6px 14px #0004}
-.sub{display:inline-block;margin-top:6px;padding:6px 22px;border-radius:40px;background:linear-gradient(#fff9ea,#fde7bf);border:2px solid var(--gold);color:var(--red2);font-weight:800;font-size:clamp(16px,3.6vw,22px);box-shadow:0 4px 10px #a4111a33}
+.sub{display:inline-block;margin-top:6px;padding:6px 22px;border-radius:40px;background:linear-gradient(#fff9ea,#fde7bf);border:2px solid var(--gold);color:var(--red2);font-weight:800;font-size:clamp(13px,3.6vw,22px);white-space:nowrap;padding-inline:clamp(12px,4vw,22px);box-shadow:0 4px 10px #a4111a33}
 /* شريط الكاسات */
 .show{margin:18px 0 6px}
 .glasses{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 12px;scrollbar-width:none}
@@ -61,7 +61,20 @@ section{margin:30px 0 10px;scroll-margin-top:70px}
 h2{margin:0;padding:6px 34px 8px;border-radius:30px 30px 14px 14px;background:linear-gradient(#c5161f,var(--red2));color:#fff;font-weight:900;font-size:clamp(24px,5vw,32px);line-height:1.2;border:3px solid var(--gold);box-shadow:0 6px 14px #7c0a1044;text-shadow:0 2px 0 #0003}
 .box{background:var(--card);border:3px solid var(--gold);border-radius:24px;padding:28px 14px 14px;box-shadow:0 10px 24px #7c0a1022;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:start}
 .box>.pic{width:150px;align-self:center;border-radius:18px;overflow:hidden;box-shadow:0 6px 14px #7c0a1033}
-.note{grid-column:1/-1;margin:0;color:var(--muted);font-size:14px;text-align:center}
+.note{margin:0 0 6px;color:var(--muted);font-size:14px;text-align:center}
+.addr{margin:8px 0 0;color:var(--red2);font-weight:800;font-size:15px}
+:root:not([data-theme=light]) .addr{color:light-dark(var(--red2),#ffd88a)}
+.flat{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));column-gap:28px}
+.flat li{display:flex;align-items:baseline;gap:8px;padding:8px 2px;border-top:1px dashed var(--line)}
+.flat li span{font-weight:800;font-size:16px}
+.flat li small{display:block;font-size:13px;color:var(--muted);font-weight:600}
+.flat li i{flex:1;border-bottom:2px dotted var(--line);transform:translateY(-4px)}
+.flat li b{color:var(--price);font-weight:900;font-size:18px;white-space:nowrap}
+.flat li b small{display:inline;font-size:12px;color:inherit;font-weight:800}
+table+.flat{margin-top:10px}
+.show{margin-top:40px;scroll-margin-top:70px}
+.show .banner{margin:0 0 14px}
+.box>div{min-width:0}
 table{width:100%;border-collapse:separate;border-spacing:0}
 th{padding:0 3px 8px;vertical-align:bottom}
 .sz{width:100%;font:inherit;text-align:center;cursor:pointer;border:0;padding:0;background:none;display:block}
@@ -74,7 +87,7 @@ th.on .sz b{background:var(--gold);color:var(--red2);border-color:var(--gold)}
 td{padding:7px 6px;border-top:1px dashed var(--line);text-align:center;font-size:14px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 td:first-child{text-align:start;color:var(--ink);font-weight:800;font-size:16px;white-space:normal}
 td.on{color:var(--ink);font-weight:800;background:light-dark(#fdefd2,#4a1a0f)}
-td .p{color:var(--price);font-weight:900}
+td .p{color:var(--price);font-weight:900;font-size:16px}
 tr:hover td{background:light-dark(#fde6bd,#52200f)}
 .hint{display:none}
 /* على الجوال: نعرض الحجم المختار فقط */
@@ -93,10 +106,13 @@ tr:hover td{background:light-dark(#fde6bd,#52200f)}
 .salad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .salad .sz{cursor:default}
 @media(max-width:700px){.salad{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.banner{margin:30px 0 0;border-radius:22px;overflow:hidden;border:3px solid var(--gold);box-shadow:0 10px 24px #7c0a1033}
+.banner{display:block;width:100%;height:auto;border-radius:22px;overflow:hidden;border:3px solid var(--gold);box-shadow:0 10px 24px #7c0a1033}
 footer{margin-top:30px;background:linear-gradient(90deg,var(--red2),var(--red),var(--red2));border-top:3px solid var(--gold);color:#fff;text-align:center;padding:18px 12px 26px}
-footer p{display:inline-block;margin:0;padding:6px 22px;border-radius:30px;background:#fff8ea;color:var(--red2);font-weight:800;border:2px solid var(--gold)}
-footer small{display:block;margin-top:10px;opacity:.85;font-size:13px}
+footer h3{margin:0 0 4px;font-weight:900;font-size:22px}
+footer .tel{display:inline-block;color:#fff;font-weight:900;font-size:26px;text-decoration:none;margin-bottom:12px;font-variant-numeric:tabular-nums}
+footer p{display:inline-block;margin:0;font-size:15px;padding:6px 22px;border-radius:30px;background:#fff8ea;color:var(--red2);font-weight:800;border:2px solid var(--gold)}
+footer small{display:block;margin-top:10px;opacity:.9;font-size:13px}
+footer .warn{max-width:520px;margin:10px auto 0;border:1px solid #ffffff55;border-radius:12px;padding:8px 12px}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}.g img{transition:transform .25s}.g:hover img{transform:translateY(-4px) rotate(-2deg)}}
 </style>
 </head>
@@ -108,10 +124,17 @@ footer small{display:block;margin-top:10px;opacity:.85;font-size:13px}
     <svg viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true"><path fill="#b3121b" d="M14 22 40 10l60 6 50-12 70 8 60-6 60 8 40-4-6 20 16 14-10 18 8 22-20 10 6 14-44-6-60 10-70-8-56 10-60-10-50 10-30-12 8-14-16-14 10-20-14-16 18-8Z"/><path fill="#8d0d14" d="M30 90l80-6 90 8 80-6 90 4-8 10-90 4-80-6-80 8-80-4Z" opacity=".7"/></svg>
     <h1>عمدة الفول</h1>
   </div>
-  <div><span class="sub">قائمة الأسعار والسعرات الحرارية</span></div>
+  <div><span class="sub">فول · تميس · مطبق · عريكة · معصوب · عصيرات</span></div>
+  <p class="addr">جدة · حي القرينية · شارع الثمانين</p>
 </header>
 
-<div class="wrap show" aria-label="عصائر طبيعية طازجة">
+<nav aria-label="أقسام المنيو"><div class="tabs" id="tabs"></div></nav>
+<div class="find"><input id="q" type="search" placeholder="ابحث عن صنف… مثل: مانجو" aria-label="بحث في المنيو" autocomplete="off"></div>
+
+<main class="wrap">
+  <div id="menu" class="menu"></div>
+  <div class="show" id="juice-start" aria-label="عصيرات العمدة طبيعية طازجة">
+  <img class="banner" src="img/banner.webp" alt="عصيرات العمدة: طبيعية طازجة" loading="lazy" width="1400" height="467">
   <div class="glasses" id="glasses"></div>
   <div class="perks">
     <div class="perk"><i><svg viewBox="0 0 24 24"><path d="M5 19C5 10 11 5 20 4c0 9-5 15-14 15M5 19l8-8"/></svg></i>غنية بالفيتامينات</div>
@@ -120,29 +143,80 @@ footer small{display:block;margin-top:10px;opacity:.85;font-size:13px}
     <div class="perk"><i><svg viewBox="0 0 24 24"><path d="M9 3v4c0 2 2 3 4 3h1a4 4 0 0 1 4 4v1a6 6 0 0 1-6 6H9a4 4 0 0 1-4-4v-1c0-2 2-3 4-3"/></svg></i>تحسن الهضم</div>
   </div>
 </div>
-
-<nav aria-label="أقسام المنيو"><div class="tabs" id="tabs"></div></nav>
-<div class="find"><input id="q" type="search" placeholder="ابحث عن صنف… مثل: مانجو" aria-label="بحث في المنيو" autocomplete="off"></div>
-
-<main class="wrap">
-  <div id="menu"></div>
+  <div id="menu2" class="menu"></div>
   <p class="empty" id="empty">ما لقينا صنف بهذا الاسم</p>
-  <img class="banner" src="img/banner.webp" alt="عصيرات العمدة: طبيعية طازجة" loading="lazy" width="1400" height="467">
 </main>
 
 <footer>
+  <h3>للتجهيز والطلب</h3>
+  <a class="tel" href="tel:+966545182033"><bdi dir="ltr">054 518 2033</bdi></a>
   <p>تختلف السعرات الحرارية حسب الحجم والإضافات</p>
-  <small>الأسعار بالريال السعودي</small>
+  <small>الأسعار بالريال السعودي وشاملة ضريبة القيمة المضافة</small>
+  <small class="warn">تنبيه: من مسببات الحساسية الألبان والبيض والتونة والموز والمكسرات</small>
 </footer>
 
 <script>
 {
 /* ======= بيانات المنيو: عدّل الأسماء والأسعار من هنا ======= */
 const CUP = ['كاس صغير','كاس وسط','كاس كبير','جالون صغير','جالون كبير'];
+const S4=[['صغير'],['وسط'],['كبير'],['عائلي']], S3=[['وسط'],['كبير'],['عائلي']];
+const LOCAL='فول أو قلابة أو عدس';
+/* group: 'foul' قبل صور العصير، 'juice' بعده.
+   priced:true = الأرقام أسعار لكل حجم. صنف برقم واحد بدل مصفوفة = سعر واحد. */
 const SECTIONS = [
-  /* قسم الفول: أضف الأصناف هنا وسيظهر القسم تلقائياً، مثال:
-  {id:'foul', title:'قسم الفول', sizes:[['صحن صغير',5],['صحن وسط',8],['صحن كبير',10]], items:[['فول سادة'],['فول بالزيت']]}, */
-  {id:'juices', title:'قسم العصائر', pic:'mango', sizes:CUP.map((n,i)=>[n,[5,8,10,15,20][i]]), items:[
+  {g:'foul', id:'foul', title:'الفول والقلابة والعدس', priced:true, note:'الحجم العائلي الكبير 20 ريال', sizes:S4, items:[
+    ['فول',[4,6,10,15]],['قلابة',[4,6,10,15]],['عدس',[4,6,10,15]]]},
+  {g:'foul', id:'foulx', title:'إضافات الفول', priced:true, sizes:[['صغير'],['وسط'],['كبير']], items:[
+    ['زيت زيتون',[2,3,4]],['سمن',[2,3,4]],['طحينة',[2,3,4]],['زيت زيتون الجوف',5],['سمن بري',5]]},
+  {g:'foul', id:'local', title:'فول محلي', note:'السعر نفسه للفول أو القلابة أو العدس', items:[
+    ['عادي · زيت زيتون',8,LOCAL],['عادي · بالسمن',8,LOCAL],['عادي · زيت زيتون الجوف',10,LOCAL],['عادي · سمن بري',10,LOCAL],
+    ['صاج · زيت زيتون',10,LOCAL],['صاج · بالسمن',10,LOCAL],['صاج · زيت زيتون الجوف',12,LOCAL],['صاج · سمن بري',12,LOCAL]]},
+  {g:'foul', id:'idam', title:'إيدامات', items:[
+    ['كبدة طازج طاوة',20],['لحم مقلقل',20],['كبدة مع لحم مقلقل',20],['كبدة مع الجبنة',24],['لحم مقلقل مع الجبنة',24],
+    ['تونة',13],['تونة بالجبنة',15],['تونة بالبيض',15],['تونة جبنتين',17],
+    ['بازليا مع التونة',13],['بازليا مع البيض',12],['بازليا سادة',10],
+    ['فاصوليا بيضاء',10],['فاصوليا حمراء',10],['علبة فاصوليا',13],['علبة فاصوليا مع البيض',17],
+    ['فاصوليا بالجبنة',13],['فاصوليا بالبيض',12],['فاصوليا مع التونة',13],['بازليا مع فاصوليا',10],
+    ['مجنونة',17],['الدمعة',20],['ربع عقدة دجاج',15],['نص عقدة دجاج',30],
+    ['بيض عيون',10],['بيض فرن',10],['بيض سادة',10],['شكشوكة',10],
+    ['لحسة',13],['لحسة جبنتين',16],['فول صنعاني',16],['فول صاج',9],
+    ['فول بالجبنة',13],['فول بالبيض',12],['فول بالتونة',13],
+    ['عدس صاج',9],['عدس بالجبنة',13],['عدس بالبيض',12],['عدس بالتونة',13],
+    ['نفر ونص قلابة صاج',13],['نفر ونص عدس صاج',13],['سلته',18]]},
+  {g:'foul', id:'taq', title:'التقاطيع', items:[
+    ['كبدة طازج صاج',20],['لحم مقلقل صاج',20],['تقاطيع',20],['كوارع',15],['كرشة',12],['شوربة كوارع',3]]},
+  {g:'foul', id:'tam', title:'التميس', items:[
+    ['تميس بالسمن',1],['تميس بسكوت',2],['تميس بر',2],['تميس بالسمسم',2],['تميس بسكوت سمسم',3],['تميس بر بالسمسم',3],
+    ['تميس ملبلب',1],['تميس جبنة',7],['تميس جبنة دبل',10],['تميس جبنة بسكوت',7]]},
+  {g:'foul', id:'mat', title:'المطبق', items:[
+    ['مطبق مالح',7],['مطبق مالح مع اللحم',7],['مطبق مالح دبل',10],['مطبق تونة',10],['مطبق تونة جبنة',12],['مطبق تونة دبل',12],
+    ['مطبق جبنة بيضاء',9],['مطبق جبنة شيدر',9],['مطبق جبنة سائل',9],['مطبق جبنة بيضاء دبل',12],['مطبق جبنة شيدر دبل',12],['مطبق جبنتين',12],
+    ['مطبق حلو جبنة',8],['مطبق حلو قشطة',8],['مطبق حلو موز',8],['مطبق حلو قشطة موز',10],['مطبق حلو موز جبنة',10],['مطبق حلو جبنة قشطة',10],
+    ['مطبق حلو جبنة دبل',12],['مطبق حلو كوكتيل',12],['مطبق حلو كوكتيل دبل',16],['مطبق كوكتيل خضار',14],['مطبق نوتيلا',10]]},
+  {g:'foul', id:'ari', title:'العريكة والفتة', priced:true, sizes:S4, items:[
+    ['فتة تمر',[5,8,11,16]],['فتة تمر عسل',[6,10,13,18]],['عريكة قشطة',[7,11,16,21]],['عريكة قشطة عسل',[8,13,18,23]],
+    ['عريكة قشطة جبنة',[8,13,18,23]],['عريكة قشطة حليب',[8,13,18,23]],['عريكة قشطة كورن فلكس',[8,13,18,23]],
+    ['عريكة ملكي',[10,15,21,25]],['عريكة ملكي كورن فلكس',[12,17,23,27]],['عريكة ملكي قشطة دبل',[13,18,24,28]],
+    ['عريكة كاجو',[null,21,25,30]],['عريكة شرائح الموز',[null,19,24,28]],
+    ['فتة قشطة',7],['فتة عسل',6],['فتة عسل سمن',8],['فطيرة',2],['فطيرة مفرومة',2]]},
+  {g:'foul', id:'maa', title:'المعصوب', priced:true, sizes:S4, items:[
+    ['معصوب عادي',[5,8,11,16]],['معصوب عادي عسل',[6,10,13,18]],['معصوب عادي حليب',[6,10,13,18]],['معصوب عادي تمر',[6,10,13,18]],
+    ['معصوب قشطة',[7,11,16,21]],['معصوب قشطة دبل',[10,14,19,24]],['معصوب قشطة عسل',[8,13,18,23]],['معصوب قشطة تمر',[8,13,18,23]],
+    ['معصوب قشطة جبنة',[8,13,18,23]],['معصوب قشطة حليب',[8,13,18,23]],['معصوب قشطة كورن فلكس',[8,13,18,23]],
+    ['معصوب قشطة عسل تمر',[10,15,20,25]],['معصوب قشطة عسل كورن فلكس',[10,15,20,25]],['معصوب قشطة دبل مع الجبنة',[11,16,21,26]],
+    ['معصوب ملكي',[10,15,21,25]],['معصوب ملكي كورن فلكس',[12,17,23,27]],['معصوب كاجو',[null,21,25,30]]]},
+  {g:'foul', id:'dokhn', title:'العريكة والمعصوب بالدخن', priced:true, sizes:S3, items:[
+    ['معصوب عادي دخن',[12,15,20]],['معصوب عادي عسل دخن',[14,17,22]],['معصوب قشطة دخن',[15,20,25]],['معصوب قشطة عسل دخن',[17,22,27]],
+    ['معصوب ملكي دخن',[19,25,29]],['معصوب كاجو دخن',[25,29,34]],['فتة تمر دخن',[12,15,20]],['فتة تمر عسل دخن',[14,17,22]],
+    ['عريكة قشطة دخن',[15,20,25]],['عريكة قشطة عسل دخن',[17,22,27]],['عريكة ملكي دخن',[19,25,29]],['عريكة كاجو دخن',[25,29,34]]]},
+  {g:'foul', id:'add', title:'إضافات العريكة والمعصوب', items:[
+    ['علبة قشطة',3],['جبن شيدر',3],['جبن سائل',3],['حليب',2],['تمر',2],['عسل',2],['حليب مكثف',2],['كورن فلكس',2]]},
+  {g:'foul', id:'sal', title:'السلطات والحلا', items:[
+    ['حلاوة طحينية',2],['جبنة بيضاء',2],['سلطة جبنة',5],['سلطة زبادي',5],['سلطة جبنة مع الزبادي',7],['كنافة',10],['كريم كراميل',10]]},
+  {g:'foul', id:'drk', title:'المشروبات', items:[
+    ['ماء كبير',1],['ماء صغير',0.5],['مشروبات غازية صغير',2],['مشروبات غازية',2.5],['شاهي سادة',1],['شاهي عدني',2],['شاهي حليب',2],
+    ['زنجبيل',1],['زنجبيل حليب',2],['لبن مراعي',2],['لبن مراعي وسط',3],['زبادي',2],['بي كولا',1.5]]},
+  {g:'juice', id:'juices', title:'قسم العصائر', pic:'mango', sizes:CUP.map((n,i)=>[n,[5,8,10,15,20][i]]), items:[
     ['أفوكادو مانجو',[175,220,265,615,950]],['أفوكادو جوافة',[145,180,215,500,800]],['أفوكادو موز',[115,145,175,410,1010]],
     ['المتزوجين',[170,210,255,590,1060]],['كيوي زنجبيل',[10,12,14,30,45]],['تفاح موز حليب',[115,145,175,410,1010]],
     ['ليمون فراولة',[110,130,150,400,900]],['توت جوافة',[170,210,255,590,1060]],['أنناس رمان',[90,115,140,320,880]],
@@ -150,7 +224,7 @@ const SECTIONS = [
     ['أنناس برتقال',[70,85,100,245,800]],['ليمون نعناع',[230,290,350,810,1160]],['أنناس كيوي',[70,85,100,245,600]],
     ['موز بالعسل',[90,110,130,280,900]],['شمام موز حليب',[145,180,215,500,800]],['موز فراولة',[70,85,100,245,800]],
     ['تفاح كيوي',[230,290,350,810,1160]],['تمر حليب',[90,110,130,280,900]]]},
-  {id:'mixes', title:'قسم الخلطات', pic:'cocktail', sizes:CUP.map((n,i)=>[n,[5,8,10,20,25][i]]), items:[
+  {g:'juice', id:'mixes', title:'قسم الخلطات', pic:'cocktail', sizes:CUP.map((n,i)=>[n,[5,8,10,20,25][i]]), items:[
     ['خلطة ليالي جدة',[155,195,230,545,1015]],['خلطة العمدة',[200,250,300,700,730]],['خلطة جي',[155,195,230,545,1015]],
     ['خلطة سوبر جي',[150,190,230,520,1020]],['خلطة كوكتيل',[125,155,185,435,780]],['خلطة أصفهاني',[145,180,220,510,1015]],
     ['خلطة عربي',[125,155,185,435,780]],['خلطة إنجليزي',[180,225,270,630,900]],['خلطة فرنسي',[190,240,300,750,950]],
@@ -158,20 +232,20 @@ const SECTIONS = [
     ['خلطة عوار قلب',[180,225,270,630,900]],['خلطة ركب',[125,155,185,435,780]],['خلطة تخسيس',[170,210,280,650,850]],
     ['خلطة 2030',[145,180,220,510,1015]],['خلطة قلب الأسد',[180,225,270,630,900]],['خلطة الرياضيين',[160,200,230,550,750]],
     ['خلطة ليالي عدن',[140,180,250,530,680]],['خلطة أفوكادو مغربي',[145,180,220,510,1015]],['خلطة فقر الدم',[180,225,270,630,900]]]},
-  {id:'fresh', title:'عصائر طازجة', pic:'mangojuice', sizes:CUP.map((n,i)=>[n,[5,8,10,15,20][i]]), items:[
+  {g:'juice', id:'fresh', title:'عصائر طازجة', pic:'mangojuice', sizes:CUP.map((n,i)=>[n,[5,8,10,15,20][i]]), items:[
     ['مانجو',[170,210,255,599,855]],['جوافة',[120,145,175,175,585]],['فراولة',[85,100,125,295,420]],['رمان',[80,100,128,300,440]],
     ['برتقال',[200,260,300,620,1030]],['ليمون',[15,18,20,50,70]],['كيوي',[65,80,100,230,330]],['جزر',[75,90,110,260,375]],
     ['شمام',[115,145,185,400,575]],['أناناس',[90,110,135,315,415]],['توت',[15,20,25,35,45]],['بابايا',[75,80,90,250,350]],
     ['حبحب',[65,85,100,235,340]],['أفوكادو',[185,230,275,645,920]],['زنجبيل',[20,25,35,80,120]],['تفاح',[95,114,153,375,485]],
     ['عنب',[10,13,15,35,50]]]},
-  {id:'shake', title:'ميلك شيك', pic:'shake', sizes:CUP.map((n,i)=>[n,[5,8,10,20,25][i]]), items:[
+  {g:'juice', id:'shake', title:'ميلك شيك', pic:'shake', sizes:CUP.map((n,i)=>[n,[5,8,10,20,25][i]]), items:[
     ['جالكسي',[544,680,814]],['سنكرس',[530,660,880]],['توكس',[544,680,814]],['أوريو',[360,430,750]],['باونتي',[570,680,860]],
     ['كيت كات',[550,690,750]],['مارس',[530,660,800]],['ديري ميلك',[544,680,810]],['فراولة',[570,690,880]],['مانجو',[560,670,860]]]},
   /* مشروبات الطاقة: السعر يختلف لكل صنف، فالأرقام هنا أسعار وليست سعرات */
-  {id:'energy', title:'مشروبات الطاقة', pic:'energy', priced:true, sizes:[['كاس وسط'],['كاس كبير'],['جالون صغير'],['جالون كبير']], items:[
+  {g:'juice', id:'energy', title:'مشروبات الطاقة', pic:'energy', priced:true, sizes:[['كاس وسط'],['كاس كبير'],['جالون صغير'],['جالون كبير']], items:[
     ['ماركوس',[10,12,20,25]],['بلاك',[10,12,20,25]],['مخلوط',[10,12,20,25]],['بلوبيري',[10,12,20,25]],
     ['موهيتو',[10,12,20,25]],['كود رد',[10,12,20,25]],['سفن أب',[8,10,20,25]],['ريد بول',[null,17,25,30]]]},
-  {id:'salad', title:'سلطة الفواكه', pic:'salad', sizes:[['كاس كبير',10],['صحن صغير',15],['صحن وسط',20],['صحن كبير',25]], items:[]}
+  {g:'juice', id:'salad', title:'سلطة الفواكه', pic:'salad', sizes:[['كاس كبير',10],['صحن صغير',15],['صحن وسط',20],['صحن كبير',25]], items:[]}
 ];
 const GLASSES=[['orange','برتقال'],['lemon','ليمون'],['banana','موز'],['pineapple','أناناس'],['strawberry','فراولة'],['kiwi','كيوي'],
   ['mango','مانجو'],['watermelon','حبحب'],['melon','شمام'],['berry','توت'],['cocktail','كوكتيل']];
@@ -183,41 +257,50 @@ const sel={};
 const list=SECTIONS.filter(s=>s.items.length||s.id==='salad');
 
 $('glasses').innerHTML=GLASSES.map(([f,n])=>`<div class="g"><img src="img/${f}.webp" alt="عصير ${esc(n)}" width="96" height="189" loading="lazy"><span class="pill">${esc(n)}</span></div>`).join('');
-$('tabs').innerHTML=list.map(s=>`<a href="#${s.id}">${esc(s.title)}</a>`).join('');
+const TAB={foul:'الفول',foulx:'إضافات الفول',local:'فول محلي',idam:'الإيدامات',taq:'التقاطيع',tam:'التميس',mat:'المطبق',ari:'العريكة',maa:'المعصوب',dokhn:'الدخن',add:'الإضافات',sal:'السلطات والحلا',drk:'المشروبات',juices:'العصائر',mixes:'الخلطات',fresh:'عصائر طازجة',shake:'ميلك شيك',energy:'مشروبات الطاقة',salad:'سلطة الفواكه'};
+$('tabs').innerHTML=list.map(s=>`<a href="#${s.id}">${esc(TAB[s.id]||s.title)}</a>`).join('');
 
 const sz=(s,i,tag='button')=>{const [n,p]=s.sizes[i];
   return `<${tag} class="sz"${tag==='button'?` type="button" data-s="${s.id}" data-i="${i}"`:''}><span>${esc(n)}</span>${p!=null?`<b>${p} <small>ريال</small></b>`:''}</${tag}>`};
 const cell=(s,v)=>v==null?'—':s.priced?`<span class="p">${v} ريال</span>`:`<span dir="ltr">${v} kcal</span>`;
 
+const flatHTML=its=>its.length?`<ul class="flat">${its.map(([name,p,sub])=>`<li data-n="${esc(name)}"><span>${esc(name)}${sub?`<small>${esc(sub)}</small>`:''}</span><i></i><b>${p} <small>ريال</small></b></li>`).join('')}</ul>`:'';
+function secHTML(s){
+  sel[s.id]??=0;
+  const pic=s.pic?`<img class="pic" src="img/${s.pic}.webp" alt="" loading="lazy">`:'';
+  const note=s.note?`<p class="note">${esc(s.note)}</p>`:'';
+  const head=`<section id="${s.id}"><div class="ribbon"><h2>${esc(s.title)}</h2></div><div class="box">`;
+  if(!s.items.length) return `${head}<div class="salad">${s.sizes.map((_,i)=>sz(s,i,'div')).join('')}</div>${pic}</div></section>`;
+  const rows=s.items.filter(it=>Array.isArray(it[1])), flat=s.items.filter(it=>!Array.isArray(it[1]));
+  if(!s.sizes||!rows.length) return `${head}<div>${note}${flatHTML(flat)}</div>${pic}</div></section>`;
+  const n=s.sizes.length, k=Math.min(sel[s.id],n-1);
+  return `${head}<div>${note}
+    <p class="hint">${s.priced?'اختر الحجم لعرض السعر':'اختر الحجم لعرض السعرات'}</p>
+    <div class="sizes" style="--n:${n}">${s.sizes.map((_,i)=>sz(s,i).replace('class="sz"',`class="sz${i===k?' on':''}" aria-pressed="${i===k}"`)).join('')}</div>
+    <table><thead><tr><th></th>${s.sizes.map((_,i)=>`<th class="${i===k?'on':''}">${sz(s,i)}</th>`).join('')}</tr></thead><tbody>
+    ${rows.map(([name,v])=>`<tr data-n="${esc(name)}"><td>${esc(name)}</td>${Array.from({length:n},(_,i)=>`<td class="${i===k?'on':'x'}">${cell(s,v[i])}</td>`).join('')}</tr>`).join('')}
+    </tbody></table>${flatHTML(flat)}</div>${pic}</div></section>`;
+}
 function render(){
-  $('menu').innerHTML=list.map(s=>{
-    sel[s.id]??=0;
-    const pic=s.pic?`<img class="pic" src="img/${s.pic}.webp" alt="" loading="lazy">`:'';
-    if(!s.items.length) return `<section id="${s.id}"><div class="ribbon"><h2>${esc(s.title)}</h2></div><div class="box"><div class="salad">${s.sizes.map((_,i)=>sz(s,i,'div')).join('')}</div>${pic}</div></section>`;
-    const n=s.sizes.length, k=sel[s.id];
-    return `<section id="${s.id}"><div class="ribbon"><h2>${esc(s.title)}</h2></div><div class="box"><div>
-      <p class="hint">${s.priced?'اختر الحجم لعرض السعر':'اختر الحجم لعرض السعرات'}</p>
-      <div class="sizes" style="--n:${n}">${s.sizes.map((_,i)=>sz(s,i).replace('class="sz"',`class="sz${i===k?' on':''}" aria-pressed="${i===k}"`)).join('')}</div>
-      <table><thead><tr><th></th>${s.sizes.map((_,i)=>`<th class="${i===k?'on':''}">${sz(s,i)}</th>`).join('')}</tr></thead><tbody>
-      ${s.items.map(([name,v])=>`<tr data-n="${esc(name)}"><td>${esc(name)}</td>${Array.from({length:n},(_,i)=>`<td class="${i===k?'on':'x'}">${cell(s,v[i])}</td>`).join('')}</tr>`).join('')}
-      </tbody></table></div>${pic}</div></section>`;
-  }).join('');
+  $('menu').innerHTML=list.filter(s=>s.g==='foul').map(secHTML).join('');
+  $('menu2').innerHTML=list.filter(s=>s.g==='juice').map(secHTML).join('');
   filter();
 }
 
 function filter(){
   const q=$('q').value.trim().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه');
   let any=false;
-  document.querySelectorAll('#menu section').forEach(sec=>{
-    const rows=sec.querySelectorAll('tbody tr');let vis=0;
+  document.querySelectorAll('.menu section').forEach(sec=>{
+    const rows=sec.querySelectorAll('tbody tr,.flat li');let vis=0;
     rows.forEach(r=>{const n=r.dataset.n.replace(/[أإآ]/g,'ا').replace(/ة/g,'ه');const ok=!q||n.includes(q);r.hidden=!ok;if(ok)vis++});
     const show=!q||vis>0||(!rows.length&&sec.querySelector('h2').textContent.includes(q));
     sec.hidden=!show; if(show) any=true;
   });
   $('empty').style.display=any?'none':'block';
+  $('juice-start').hidden=!!q;
 }
 
-$('menu').addEventListener('click',e=>{
+document.querySelector('main').addEventListener('click',e=>{
   const b=e.target.closest('.sz');if(!b||!b.dataset.s)return;
   const s=b.dataset.s;sel[s]=+b.dataset.i;
   try{localStorage.setItem('omda-sizes',JSON.stringify(sel))}catch(_){}
@@ -230,8 +313,8 @@ render();
 /* تمييز القسم الظاهر في شريط الأقسام */
 const tabs=[...document.querySelectorAll('#tabs a')];
 const io=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){tabs.forEach(a=>{const on=a.hash==='#'+en.target.id;a.classList.toggle('on',on);if(on){const t=$('tabs');t.scrollTo({left:a.offsetLeft-(t.clientWidth-a.offsetWidth)/2})}})}})},{rootMargin:'-80px 0px -70% 0px'});
-const watch=()=>document.querySelectorAll('#menu section').forEach(s=>io.observe(s));
-watch();new MutationObserver(watch).observe($('menu'),{childList:true});
+const watch=()=>document.querySelectorAll('.menu section').forEach(s=>io.observe(s));
+watch();const mo=new MutationObserver(watch);mo.observe($('menu'),{childList:true});mo.observe($('menu2'),{childList:true});
 }
 </script>
 </body>
