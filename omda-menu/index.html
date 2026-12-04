@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="only light">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>منيو عمدة الفول</title>
 <meta name="theme-color" content="#f7953a">
@@ -14,12 +15,13 @@
    PICTURE: ضربة فرشاة عنابية عليها الاسم، وصور كاسات العصير في قسم العصيرات.
    COLOUR and TYPE: خلفية برتقالية متدرجة، أشرطة حمراء بإطار ذهبي، بطاقات كريمية، الذهبي للمختار. خط Cairo.
    LAYOUT: رأس، شريط مجموعات (الفطور/العصيرات) وأقسامها ثابت، ثم القسم المختار فقط. */
-:root{color-scheme:light dark;
+:root{color-scheme:light;
 --bg:light-dark(#fde3b8,#2a0b07);--bg2:light-dark(#f7953a,#4a120a);--card:light-dark(#fff8ea,#3a130c);--soft:light-dark(#fdeccc,#4a1a0f);
 --line:light-dark(#f3d29a,#6a2a17);--ink:light-dark(#3b1a10,#fbe9d0);--muted:light-dark(#7a4a32,#d9b48f);
 --sec:light-dark(#9e0f18,#ffd88a);--secbg:#b3121b;--sec2:#7c0a10;
 --acc:#f4b43a;--acc2:#ffcf5c;--price:light-dark(#b3121b,#ffcf5c)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* ألوان البوستر ثابتة حتى لو الجوال على الوضع الليلي */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:linear-gradient(180deg,var(--bg2) 0,var(--bg) 560px) no-repeat,var(--bg);color:var(--ink);font:600 16px/1.55 Cairo,Tahoma,system-ui,sans-serif;overflow-x:clip}
 img{display:block;max-width:100%}
