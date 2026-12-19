@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.ibrahim.restaurantscreens.Updater
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -49,8 +50,60 @@ class ControllerViewModel(app: Application) : AndroidViewModel(app) {
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message
 
+    /** Newest version on GitHub, once checked. */
+    private val _latest = MutableStateFlow<Long?>(null)
+    val latest: StateFlow<Long?> = _latest
+
     init {
+        Updater.init(app)
         refresh(search = true)
+        viewModelScope.launch { _latest.value = withContext(Dispatchers.IO) { Updater.latestVersion() } }
+    }
+
+    /** Sends "update yourself" to every connected screen that is behind; each one then opens its installer. */
+    fun updateScreens() {
+        viewModelScope.launch {
+            _progress.value = Progress("البحث عن تحديث", "", 0f)
+            val latest = withContext(Dispatchers.IO) { Updater.latestVersion() }
+            _latest.value = latest ?: _latest.value
+            if (latest == null) {
+                _progress.value = null
+                _message.value = "ما قدرت أوصل لـ GitHub. تأكد أن فيه نت."
+                return@launch
+            }
+            val all = _screens.value.filter { it.info != null && it.info.version < latest }
+            // Screens still on the first version have no update button yet: they need the link once.
+            val manual = all.filter { it.info?.version == 0L }
+            val behind = all - manual.toSet()
+            val errors = withContext(Dispatchers.IO) {
+                behind.mapIndexedNotNull { i, s ->
+                    _progress.value = Progress("إرسال أمر التحديث", s.saved.name, i.toFloat() / behind.size.coerceAtLeast(1))
+                    runCatching { client(s.saved).update() }.exceptionOrNull()?.let { "${s.saved.name}: ${it.message}" }
+                }
+            }
+            _progress.value = null
+            val offline = _screens.value.count { it.info == null }
+            _message.value = buildString {
+                if (all.isEmpty()) append("كل الشاشات المتصلة عندها آخر نسخة.")
+                else if (behind.isNotEmpty()) {
+                    append("بدأ التحديث في ${behind.size - errors.size} شاشة. ")
+                    append("على كل شاشة بيطلع «تثبيت» أو «تحديث»: اضغطه بالريموت، وبعدها يرجع العرض لحاله.")
+                }
+                if (manual.isNotEmpty()) {
+                    if (isNotEmpty()) append("\n")
+                    append("هذي الشاشات عليها النسخة الأولى، حدّثها مرة وحدة بفتح is.gd/mattv عليها، وبعدها يصير التحديث من الجوال: ")
+                    append(manual.joinToString("، ") { it.saved.name })
+                }
+                if (errors.isNotEmpty()) append("\nما وصل الأمر: " + errors.joinToString("، "))
+                if (offline > 0) append("\n$offline شاشة غير متصلة، حدّثها لما تشتغل.")
+            }
+        }
+    }
+
+    /** Updates the app on this phone. */
+    fun updateSelf() {
+        val app = getApplication<Application>()
+        Updater.start(app)
     }
 
     fun client(s: SavedScreen) = ScreenClient(s.host, _key.value)

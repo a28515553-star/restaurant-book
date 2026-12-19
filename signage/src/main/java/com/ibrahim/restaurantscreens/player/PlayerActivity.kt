@@ -75,6 +75,8 @@ import com.ibrahim.restaurantscreens.ModeStore
 import com.ibrahim.restaurantscreens.Protocol
 import com.ibrahim.restaurantscreens.R
 import com.ibrahim.restaurantscreens.ScreensTheme
+import com.ibrahim.restaurantscreens.UpdateStatus
+import com.ibrahim.restaurantscreens.Updater
 import com.ibrahim.restaurantscreens.Saffron
 import com.ibrahim.restaurantscreens.Teal
 import com.ibrahim.restaurantscreens.localIpAddresses
@@ -152,10 +154,45 @@ private fun Show(exo: ExoPlayer) {
                     .padding(horizontal = 12.dp, vertical = 6.dp),
             )
         }
+        UpdateBanner(Modifier.align(Alignment.TopCenter))
         if (settingsOpen) {
             ScreenSettings(state, onClose = { settingsOpen = false })
         }
     }
+}
+
+/** Tells whoever walks by that the screen is updating and what to press. */
+@Composable
+private fun UpdateBanner(modifier: Modifier) {
+    val status by Updater.status.collectAsStateWithLifecycle()
+    LaunchedEffect(status) {
+        if (status is UpdateStatus.UpToDate || status is UpdateStatus.Failed) {
+            delay(8_000)
+            Updater.clearStatus()
+        }
+    }
+    val text = updateText(status) ?: return
+    Text(
+        text,
+        color = Color.White,
+        fontSize = 20.sp,
+        fontWeight = FontWeight.Bold,
+        textAlign = TextAlign.Center,
+        modifier = modifier
+            .padding(24.dp)
+            .background(Color(0xE60E6E62), RoundedCornerShape(12.dp))
+            .padding(horizontal = 24.dp, vertical = 12.dp),
+    )
+}
+
+fun updateText(status: UpdateStatus): String? = when (status) {
+    UpdateStatus.Idle -> null
+    UpdateStatus.Checking -> "جاري البحث عن تحديث…"
+    is UpdateStatus.UpToDate -> "عندك آخر نسخة"
+    is UpdateStatus.Downloading -> "جاري تنزيل التحديث ${(status.fraction * 100).toInt()}%"
+    UpdateStatus.Installing -> "اضغط «تثبيت» أو «تحديث» بالريموت"
+    UpdateStatus.NeedsPermission -> "فعّل «السماح من هذا المصدر» ثم اضغط «تحديث التطبيق» مرة ثانية"
+    is UpdateStatus.Failed -> "ما تم التحديث: ${status.message}"
 }
 
 /** Turns the whole show for a screen mounted on its side, swapping width and height. */
@@ -341,6 +378,11 @@ private fun ScreenSettings(state: ScreenState, onClose: () -> Unit) {
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("حفظ والرجوع للعرض") }
+                val update by Updater.status.collectAsStateWithLifecycle()
+                OutlinedButton(onClick = { Updater.start(context) }, modifier = Modifier.fillMaxWidth()) {
+                    Text("تحديث التطبيق (النسخة الحالية ${Updater.installedName})")
+                }
+                updateText(update)?.let { Text(it, fontSize = 13.sp, color = MaterialTheme.colorScheme.primary) }
                 OutlinedButton(onClick = { Kiosk.openDeviceSettings(context) }, modifier = Modifier.fillMaxWidth()) {
                     Text("إعدادات الجهاز (واي فاي…)")
                 }

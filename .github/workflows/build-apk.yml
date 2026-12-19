@@ -49,6 +49,9 @@ jobs:
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk restaurant-book.apk
           cp signage/build/outputs/apk/debug/signage-debug.apk restaurant-screens.apk
+          # The screens app reads this to know whether a newer version is out.
+          grep -o 'versionCode = [0-9]*' signage/build.gradle.kts | grep -o '[0-9]*' > restaurant-screens.version
+          test -s restaurant-screens.version
 
       - uses: actions/upload-artifact@v4
         with:
@@ -64,6 +67,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest restaurant-book.apk restaurant-screens.apk \
+          gh release create latest restaurant-book.apk restaurant-screens.apk restaurant-screens.version \
             --title "دفتر المطعم وشاشات المطعم - آخر نسخة" \
             --notes "restaurant-book.apk: دفتر المطعم للجوال. restaurant-screens.apk: شاشات المطعم، ثبّته على كل شاشة وعلى جوالك."

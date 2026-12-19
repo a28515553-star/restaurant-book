@@ -87,6 +87,8 @@ import com.ibrahim.restaurantscreens.Online
 import com.ibrahim.restaurantscreens.Saffron
 import com.ibrahim.restaurantscreens.Teal
 import com.ibrahim.restaurantscreens.TealSoft
+import com.ibrahim.restaurantscreens.Updater
+import com.ibrahim.restaurantscreens.player.updateText
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -269,7 +271,14 @@ private fun ScreenList(vm: ControllerViewModel, screens: List<ScreenUi>, onOpen:
         AddByAddressDialog(onAdd = { vm.addByAddress(it); addOpen = false }, onCancel = { addOpen = false })
     }
     if (settingsOpen) {
-        ControllerSettings(key, onSave = { vm.setKey(it); settingsOpen = false }, onCancel = { settingsOpen = false }, onSwitchMode = onSwitchMode)
+        ControllerSettings(
+            key,
+            onSave = { vm.setKey(it); settingsOpen = false },
+            onCancel = { settingsOpen = false },
+            onSwitchMode = onSwitchMode,
+            onUpdateScreens = { settingsOpen = false; vm.updateScreens() },
+            onUpdateSelf = vm::updateSelf,
+        )
     }
 }
 
@@ -292,6 +301,7 @@ private fun EmptyHelp(onAdd: () -> Unit, onSearch: () -> Unit) {
 @Composable
 private fun ScreenCard(vm: ControllerViewModel, s: ScreenUi, checked: Boolean, onCheck: (Boolean) -> Unit, onClick: () -> Unit) {
     val info = s.info
+    val latest = vm.latest.collectAsStateWithLifecycle().value
     Card(
         colors = CardDefaults.cardColors(containerColor = Color.White),
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
@@ -321,6 +331,8 @@ private fun ScreenCard(vm: ControllerViewModel, s: ScreenUi, checked: Boolean, o
                     val (color, label) = when {
                         s.online == null -> Color.Gray to "جاري الفحص…"
                         s.problem != null -> Saffron to s.problem
+                        s.online == true && latest != null && info != null && info.version < latest ->
+                            Saffron to "متصلة · ${info.items.size} ملف · تحتاج تحديث"
                         s.online == true -> Online to "متصلة · ${info?.items?.size ?: 0} ملف"
                         else -> Offline to "غير متصلة"
                     }
@@ -355,8 +367,16 @@ private fun AddByAddressDialog(onAdd: (String) -> Unit, onCancel: () -> Unit) {
 }
 
 @Composable
-private fun ControllerSettings(key: String, onSave: (String) -> Unit, onCancel: () -> Unit, onSwitchMode: () -> Unit) {
+private fun ControllerSettings(
+    key: String,
+    onSave: (String) -> Unit,
+    onCancel: () -> Unit,
+    onSwitchMode: () -> Unit,
+    onUpdateScreens: () -> Unit,
+    onUpdateSelf: () -> Unit,
+) {
     var value by remember { mutableStateOf(key) }
+    val update by Updater.status.collectAsStateWithLifecycle()
     AlertDialog(
         onDismissRequest = onCancel,
         title = { Text("الإعدادات") },
@@ -368,6 +388,12 @@ private fun ControllerSettings(key: String, onSave: (String) -> Unit, onCancel: 
                     label = { Text("رمز التحكم") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                 )
+                Text("التحديث", fontWeight = FontWeight.Bold)
+                Button(onClick = onUpdateScreens, modifier = Modifier.fillMaxWidth()) { Text("تحديث كل الشاشات") }
+                OutlinedButton(onClick = onUpdateSelf, modifier = Modifier.fillMaxWidth()) {
+                    Text("تحديث تطبيق الجوال (${Updater.installedName})")
+                }
+                updateText(update)?.let { Text(it.replace("بالريموت", ""), fontSize = 13.sp, color = Teal) }
                 TextButton(onClick = onSwitchMode) { Text("استخدام هذا الجهاز كشاشة عرض بدل التحكم") }
             }
         },

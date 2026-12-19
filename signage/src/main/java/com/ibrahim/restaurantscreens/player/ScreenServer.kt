@@ -5,6 +5,7 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import android.util.Log
 import com.ibrahim.restaurantscreens.Protocol
+import com.ibrahim.restaurantscreens.Updater
 import fi.iki.elonen.NanoHTTPD
 import org.json.JSONArray
 import org.json.JSONObject
@@ -17,7 +18,7 @@ import java.net.InetSocketAddress
  * The screen's side of the link: a small web server on the restaurant Wi-Fi that the
  * phone uses to send pictures and change settings, and an answer to the phone's "who is there?".
  */
-class ScreenServer : NanoHTTPD(Protocol.HTTP_PORT) {
+class ScreenServer(private val context: Context) : NanoHTTPD(Protocol.HTTP_PORT) {
 
     override fun serve(session: IHTTPSession): Response = try {
         route(session)
@@ -78,6 +79,11 @@ class ScreenServer : NanoHTTPD(Protocol.HTTP_PORT) {
                 json(info(ScreenStore.state.value))
             }
 
+            s.method == Method.POST && path == "/api/update" -> {
+                Updater.start(context)
+                json(JSONObject().put("ok", true).put("version", Updater.installedVersion))
+            }
+
             s.method == Method.POST && path == "/api/clear" -> {
                 ScreenStore.clear()
                 json(info(ScreenStore.state.value))
@@ -115,6 +121,8 @@ class ScreenServer : NanoHTTPD(Protocol.HTTP_PORT) {
             .put("count", s.items.size)
             .put("locked", s.key.isNotEmpty())
             .put("model", Build.MODEL ?: "")
+            .put("version", Updater.installedVersion)
+            .put("versionName", Updater.installedName)
 
         fun info(s: ScreenState): JSONObject = ping(s)
             .put("interval", s.interval)
@@ -136,8 +144,9 @@ object ScreenRuntime {
     fun start(context: Context) {
         val app = context.applicationContext
         ScreenStore.init(app)
+        Updater.init(app)
         if (server == null) {
-            server = runCatching { ScreenServer().apply { start(30_000, false) } }
+            server = runCatching { ScreenServer(app).apply { start(30_000, false) } }
                 .onFailure { Log.w("ScreenRuntime", "server did not start", it) }
                 .getOrNull()
         }

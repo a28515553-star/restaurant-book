@@ -28,6 +28,9 @@ data class ScreenInfo(
     val autoStart: Boolean,
     val freeMb: Long,
     val items: List<RemoteItem>,
+    /** The app version on the screen; 0 for screens from before updates existed. */
+    val version: Long = 0,
+    val versionName: String = "",
 ) {
     companion object {
         fun from(o: JSONObject) = ScreenInfo(
@@ -44,6 +47,8 @@ data class ScreenInfo(
                     RemoteItem(it.getString("id"), it.optString("type"), it.optString("name"), it.optLong("size"), it.optInt("seconds"))
                 }
             }.orEmpty(),
+            version = o.optLong("version", 0),
+            versionName = o.optString("versionName", ""),
         )
     }
 }
@@ -94,6 +99,11 @@ class ScreenClient(private val host: String, private val key: String) {
 
     fun clear() {
         request("POST", "/api/clear")
+    }
+
+    /** Asks the screen to download the new version and open the installer. */
+    fun update() {
+        request("POST", "/api/update")
     }
 
     fun settings(o: JSONObject): ScreenInfo = ScreenInfo.from(request("POST", "/api/settings", o.toString()))
