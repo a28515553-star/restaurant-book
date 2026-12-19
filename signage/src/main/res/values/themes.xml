@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.Screens" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#0E6E62</item>
+        <item name="android:windowBackground">#F5F7F4</item>
+    </style>
+    <style name="Theme.Screens.Fullscreen" parent="android:Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">#000000</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
+</resources>

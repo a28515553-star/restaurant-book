@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "RestaurantBook"
-include(":app")
+include(":app", ":signage")

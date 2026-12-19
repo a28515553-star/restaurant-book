@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "app/**"
+      - "signage/**"
       - "*.gradle.kts"
       - "gradle/**"
       - ".github/workflows/build-apk.yml"
@@ -45,12 +46,16 @@ jobs:
         run: grep -o 'CREATE [A-Z ]*`[a-z_]*`[^"]*' app/build/generated/ksp/debug/java/com/ibrahim/restaurantbook/data/AppDatabase_Impl.java || true
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk restaurant-book.apk
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk restaurant-book.apk
+          cp signage/build/outputs/apk/debug/signage-debug.apk restaurant-screens.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: restaurant-book-apk
-          path: restaurant-book.apk
+          name: restaurant-apks
+          path: |
+            restaurant-book.apk
+            restaurant-screens.apk
 
       # A fixed "latest" release gives a stable download link that opens straight on the phone.
       - name: Publish to latest release
@@ -59,6 +64,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest restaurant-book.apk \
-            --title "دفتر المطعم - آخر نسخة" \
-            --notes "نزّل ملف restaurant-book.apk على الجوال وثبّته."
+          gh release create latest restaurant-book.apk restaurant-screens.apk \
+            --title "دفتر المطعم وشاشات المطعم - آخر نسخة" \
+            --notes "restaurant-book.apk: دفتر المطعم للجوال. restaurant-screens.apk: شاشات المطعم، ثبّته على كل شاشة وعلى جوالك."
