@@ -15,7 +15,7 @@ import java.net.SocketTimeoutException
 import java.net.URL
 import java.net.URLEncoder
 
-data class RemoteItem(val id: String, val type: String, val name: String, val size: Long, val seconds: Int) {
+data class RemoteItem(val id: String, val type: String, val name: String, val size: Long, val seconds: Int, val zone: Int = 0) {
     val isVideo get() = type == "video"
 }
 
@@ -26,6 +26,8 @@ data class ScreenInfo(
     val rotation: Int,
     val fit: String,
     val autoStart: Boolean,
+    /** "full", "lr", "tb" or "big"; see the screen's ScreenState. */
+    val layout: String = "full",
     val freeMb: Long,
     val items: List<RemoteItem>,
     /** The app version on the screen; 0 for screens from before updates existed. */
@@ -40,11 +42,12 @@ data class ScreenInfo(
             rotation = o.optInt("rotation", 0),
             fit = o.optString("fit", "fill"),
             autoStart = o.optBoolean("autoStart", true),
+            layout = o.optString("layout", "full"),
             freeMb = o.optLong("freeMb", 0),
             items = o.optJSONArray("items")?.let { a ->
                 (0 until a.length()).map { i ->
                     val it = a.getJSONObject(i)
-                    RemoteItem(it.getString("id"), it.optString("type"), it.optString("name"), it.optLong("size"), it.optInt("seconds"))
+                    RemoteItem(it.getString("id"), it.optString("type"), it.optString("name"), it.optLong("size"), it.optInt("seconds"), it.optInt("zone"))
                 }
             }.orEmpty(),
             version = o.optLong("version", 0),
@@ -61,8 +64,8 @@ class ScreenClient(private val host: String, private val key: String) {
 
     fun info(): ScreenInfo = ScreenInfo.from(request("GET", "/api/info", timeout = 4000))
 
-    fun upload(file: File, type: String, name: String, onProgress: (Float) -> Unit = {}) {
-        val path = "/api/media?type=$type&name=${enc(name)}"
+    fun upload(file: File, type: String, name: String, zone: Int = 0, onProgress: (Float) -> Unit = {}) {
+        val path = "/api/media?type=$type&zone=$zone&name=${enc(name)}"
         val conn = open("POST", path, 15_000)
         conn.doOutput = true
         conn.setFixedLengthStreamingMode(file.length())
@@ -97,8 +100,9 @@ class ScreenClient(private val host: String, private val key: String) {
         request("DELETE", "/api/media/$id")
     }
 
-    fun clear() {
-        request("POST", "/api/clear")
+    /** Removes everything, or only one part of a split screen. */
+    fun clear(zone: Int? = null) {
+        request("POST", if (zone == null) "/api/clear" else "/api/clear?zone=$zone")
     }
 
     /** Asks the screen to download the new version and open the installer. */

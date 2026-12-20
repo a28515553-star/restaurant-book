@@ -12,7 +12,7 @@ import java.io.FileOutputStream
 import java.util.UUID
 
 /** A picked file, copied once to the phone's cache and ready to go to any number of screens. */
-data class Prepared(val file: File, val type: String, val name: String)
+data class Prepared(val file: File, val type: String, val name: String, val zone: Int = 0)
 
 object MediaPrep {
     /** Long side of pictures sent to screens: enough for a Full HD TV and much faster to send. */

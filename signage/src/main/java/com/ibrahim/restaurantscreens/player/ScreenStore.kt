@@ -23,11 +23,13 @@ data class MediaItem(
     val size: Long,
     /** Seconds this image stays up; 0 means the screen's default. Videos always play to the end. */
     val seconds: Int = 0,
+    /** Which part of a split screen shows it: 0 the first (right, top or big) part, 1 the second. */
+    val zone: Int = 0,
 ) {
     val isVideo get() = type == "video"
 
     fun toJson() = JSONObject()
-        .put("id", id).put("type", type).put("name", name).put("size", size).put("seconds", seconds)
+        .put("id", id).put("type", type).put("name", name).put("size", size).put("seconds", seconds).put("zone", zone)
 
     companion object {
         fun fromJson(o: JSONObject) = MediaItem(
@@ -36,6 +38,7 @@ data class MediaItem(
             name = o.optString("name", ""),
             size = o.optLong("size", 0),
             seconds = o.optInt("seconds", 0),
+            zone = o.optInt("zone", 0).coerceIn(0, 1),
         )
     }
 }
@@ -53,7 +56,16 @@ data class ScreenState(
     val fit: String,
     val autoStart: Boolean,
     val items: List<MediaItem>,
-)
+    /** "full", "lr" (right and left halves), "tb" (top and bottom halves) or "big" (two thirds and one third). */
+    val layout: String = "full",
+) {
+    val split get() = layout != "full"
+
+    /** What one part shows; on a full screen everything is in the first part. */
+    fun zoneItems(zone: Int) = if (!split) (if (zone == 0) items else emptyList()) else items.filter { it.zone == zone }
+}
+
+val LAYOUTS = listOf("full", "lr", "tb", "big")
 
 /** The screen's playlist and its media files, kept on the device so the show runs without the phone. */
 object ScreenStore {
@@ -94,6 +106,7 @@ object ScreenStore {
             fit = o?.optString("fit", "fill") ?: "fill",
             autoStart = o?.optBoolean("autoStart", true) ?: true,
             items = items,
+            layout = o?.optString("layout", "full")?.takeIf { it in LAYOUTS } ?: "full",
         )
         if (o == null) save(state)
         return state
@@ -106,6 +119,7 @@ object ScreenStore {
             .put("id", s.id).put("name", s.name).put("key", s.key)
             .put("interval", s.interval).put("rotation", s.rotation).put("fit", s.fit)
             .put("autoStart", s.autoStart)
+            .put("layout", s.layout)
             .put("items", JSONArray().apply { s.items.forEach { put(it.toJson()) } })
         // Write then rename, so a power cut never leaves a half-written playlist.
         val tmp = File(dir, "screen.json.tmp")
@@ -126,7 +140,7 @@ object ScreenStore {
     fun freeBytes(): Long = runCatching { StatFs(dir.path).availableBytes }.getOrDefault(Long.MAX_VALUE)
 
     /** Saves an upload, then adds it to the end of the playlist (or at [position]). */
-    fun add(type: String, name: String, input: InputStream, length: Long, position: Int? = null): MediaItem {
+    fun add(type: String, name: String, input: InputStream, length: Long, position: Int? = null, zone: Int = 0): MediaItem {
         val id = UUID.randomUUID().toString()
         val file = File(mediaDir, id)
         var written = 0L
@@ -143,7 +157,7 @@ object ScreenStore {
             file.delete()
             throw IllegalStateException("انقطع الإرسال قبل أن يكتمل")
         }
-        val item = MediaItem(id, if (type == "video") "video" else "image", name, written)
+        val item = MediaItem(id, if (type == "video") "video" else "image", name, written, zone = zone.coerceIn(0, 1))
         update { s ->
             val list = s.items.toMutableList()
             val at = position?.coerceIn(0, list.size) ?: list.size
@@ -162,9 +176,11 @@ object ScreenStore {
         return true
     }
 
-    fun clear() {
-        val old = _state.value.items
-        update { it.copy(items = emptyList()) }
+    /** Removes everything, or only what one part of a split screen shows. */
+    fun clear(zone: Int? = null) {
+        val old = _state.value.items.filter { zone == null || it.zone == zone }
+        val ids = old.map { it.id }.toSet()
+        update { s -> s.copy(items = s.items.filterNot { it.id in ids }) }
         old.forEach {
             File(mediaDir, it.id).delete()
             File(thumbDir, "${it.id}.jpg").delete()
@@ -181,6 +197,11 @@ object ScreenStore {
             if (o.has("rotation")) n = n.copy(rotation = ((o.getInt("rotation") % 360 + 360) % 360 / 90) * 90)
             if (o.has("fit")) n = n.copy(fit = if (o.getString("fit") == "fit") "fit" else "fill")
             if (o.has("autoStart")) n = n.copy(autoStart = o.getBoolean("autoStart"))
+            if (o.has("layout")) n = n.copy(layout = o.getString("layout").takeIf { it in LAYOUTS } ?: "full")
+            if (o.has("zones")) {
+                val z = o.getJSONObject("zones")
+                n = n.copy(items = n.items.map { if (z.has(it.id)) it.copy(zone = z.getInt(it.id).coerceIn(0, 1)) else it })
+            }
             if (o.has("order")) {
                 val order = o.getJSONArray("order").let { a -> (0 until a.length()).map { a.getString(it) } }
                 val byId = n.items.associateBy { it.id }

@@ -49,7 +49,8 @@ class ScreenServer(private val context: Context) : NanoHTTPD(Protocol.HTTP_PORT)
                 val type = s.parameters["type"]?.firstOrNull() ?: "image"
                 val name = s.parameters["name"]?.firstOrNull() ?: ""
                 val position = s.parameters["position"]?.firstOrNull()?.toIntOrNull()
-                val item = ScreenStore.add(type, name, s.inputStream, length, position)
+                val zone = s.parameters["zone"]?.firstOrNull()?.toIntOrNull() ?: 0
+                val item = ScreenStore.add(type, name, s.inputStream, length, position, zone)
                 json(item.toJson())
             }
 
@@ -85,7 +86,7 @@ class ScreenServer(private val context: Context) : NanoHTTPD(Protocol.HTTP_PORT)
             }
 
             s.method == Method.POST && path == "/api/clear" -> {
-                ScreenStore.clear()
+                ScreenStore.clear(s.parameters["zone"]?.firstOrNull()?.toIntOrNull())
                 json(info(ScreenStore.state.value))
             }
 
@@ -129,6 +130,7 @@ class ScreenServer(private val context: Context) : NanoHTTPD(Protocol.HTTP_PORT)
             .put("rotation", s.rotation)
             .put("fit", s.fit)
             .put("autoStart", s.autoStart)
+            .put("layout", s.layout)
             .put("freeMb", ScreenStore.freeBytes() / (1024 * 1024))
             .put("items", JSONArray().apply { s.items.forEach { put(it.toJson()) } })
     }
