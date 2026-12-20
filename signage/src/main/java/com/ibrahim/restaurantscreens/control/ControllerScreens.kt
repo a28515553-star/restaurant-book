@@ -161,15 +161,34 @@ private fun rememberSendPicker(onPicked: (List<Uri>) -> Unit) =
 private val pickAll = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)
 
 @Composable
-private fun AddOrReplaceDialog(count: Int, screens: Int, onChoose: (replace: Boolean) -> Unit, onCancel: () -> Unit) {
+private fun AddOrReplaceDialog(
+    count: Int,
+    screens: Int,
+    onChoose: (replace: Boolean, zone: Int) -> Unit,
+    onCancel: () -> Unit,
+    /** Shown when a chosen screen is split, so the files go to the right part. */
+    askZone: Boolean = false,
+    zone: Int = 0,
+    zoneLabel: String? = null,
+) {
+    var part by remember { mutableStateOf(zone) }
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text("إرسال $count ملف إلى $screens شاشة") },
-        text = { Text("تبي تضيفها بعد اللي يعرض الحين، أو تمسح القديم وتعرض الجديد بس؟") },
+        title = { Text("إرسال $count ملف إلى $screens شاشة" + (zoneLabel?.let { " · $it" } ?: "")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("تبي تضيفها بعد اللي يعرض الحين، أو تمسح القديم وتعرض الجديد بس؟")
+                if (askZone) {
+                    Text("في الشاشات المقسومة، تروح لأي قسم؟", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Chips(listOf(0, 1), part, { if (it == 0) "القسم الأول" else "القسم الثاني" }) { part = it }
+                    Text("الشاشات اللي مو مقسومة تعرضها بملء الشاشة.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        },
         confirmButton = {
             Column(horizontalAlignment = Alignment.End) {
-                Button(onClick = { onChoose(true) }) { Text("استبدال الكل بالجديد") }
-                TextButton(onClick = { onChoose(false) }) { Text("إضافة للموجود") }
+                Button(onClick = { onChoose(true, part) }) { Text(if (askZone || zoneLabel != null) "استبدال اللي في القسم" else "استبدال الكل بالجديد") }
+                TextButton(onClick = { onChoose(false, part) }) { Text("إضافة للموجود") }
                 TextButton(onClick = onCancel) { Text("إلغاء") }
             }
         },
@@ -260,11 +279,12 @@ private fun ScreenList(vm: ControllerViewModel, screens: List<ScreenUi>, onOpen:
     if (picked.isNotEmpty()) {
         AddOrReplaceDialog(
             picked.size, targets.size,
-            onChoose = { replace ->
-                vm.send(picked, targets, replace)
+            onChoose = { replace, zone ->
+                vm.send(picked, targets, replace, zone)
                 picked = emptyList()
             },
             onCancel = { picked = emptyList() },
+            askZone = screens.any { it.saved.id in selected && it.info?.layout.let { l -> l != null && l != "full" } },
         )
     }
     if (addOpen) {
@@ -407,6 +427,7 @@ private fun ScreenDetail(vm: ControllerViewModel, s: ScreenUi, all: List<ScreenU
     val info = s.info
     val me = listOf(s.saved)
     var picked by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var pickZone by remember { mutableStateOf(0) }
     var renaming by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     var copying by remember { mutableStateOf(false) }
@@ -449,36 +470,67 @@ private fun ScreenDetail(vm: ControllerViewModel, s: ScreenUi, all: List<ScreenU
                         onRename = { renaming = true },
                     )
                 }
+                val split = info.layout != "full"
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        Button(onClick = { picker.launch(pickAll) }, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Filled.Add, contentDescription = null)
-                            Spacer(Modifier.width(4.dp))
-                            Text("إضافة")
-                        }
-                        OutlinedButton(onClick = { copying = true }, enabled = info.items.isNotEmpty() && all.size > 1, modifier = Modifier.weight(1f)) {
-                            Text("نسخ لشاشات ثانية")
-                        }
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(
+                            onClick = { copying = true },
+                            enabled = info.items.isNotEmpty() && all.size > 1,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("نسخ نفس العرض لشاشات ثانية") }
+                        Text(
+                            "المساحة الفاضية في الشاشة ${info.freeMb} ميجا",
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
-                item(span = { GridItemSpan(maxLineSpan) }) {
-                    Text(
-                        if (info.items.isEmpty()) "ما فيه شي يعرض على هذي الشاشة. اضغط «إضافة»."
-                        else "يعرض ${info.items.size} ملف بالترتيب · المساحة الفاضية ${info.freeMb} ميجا",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                itemsIndexed(info.items, key = { _, it -> it.id }) { i, item ->
-                    ItemTile(
-                        vm, s.saved, item, i, info.items.size,
-                        onMove = { delta ->
-                            val ids = info.items.map { it.id }.toMutableList()
-                            val j = (i + delta).coerceIn(0, ids.lastIndex)
-                            ids.add(j, ids.removeAt(i))
-                            vm.act(me, "تغيير الترتيب") { it.order(ids) }
-                        },
-                        onDelete = { vm.act(me, "حذف") { it.delete(item.id) } },
-                    )
+                val zones = if (split) listOf(0, 1) else listOf(0)
+                for (zone in zones) {
+                    val list = if (split) info.items.filter { it.zone == zone } else info.items
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "zone-$zone") {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    if (split) zoneName(info.layout, zone) else "اللي يعرض",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 17.sp,
+                                )
+                                Text(
+                                    when {
+                                        list.isEmpty() -> "فاضي. اضغط «إضافة»."
+                                        list.size == 1 -> "ملف واحد: ثابت ما يتغير"
+                                        else -> "${list.size} ملف تتقلب بالترتيب"
+                                    },
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Button(onClick = { pickZone = zone; picker.launch(pickAll) }) {
+                                Icon(Icons.Filled.Add, contentDescription = null)
+                                Spacer(Modifier.width(4.dp))
+                                Text("إضافة")
+                            }
+                        }
+                    }
+                    itemsIndexed(list, key = { _, it -> it.id }) { i, item ->
+                        ItemTile(
+                            vm, s.saved, item, i, list.size,
+                            onMove = { delta ->
+                                val ids = list.map { it.id }.toMutableList()
+                                val j = (i + delta).coerceIn(0, ids.lastIndex)
+                                ids.add(j, ids.removeAt(i))
+                                // Order inside this part changes; the other part keeps its order.
+                                val others = info.items.filter { it.id !in ids }.map { it.id }
+                                vm.act(me, "تغيير الترتيب") { it.order(ids + others) }
+                            },
+                            onDelete = { vm.act(me, "حذف") { it.delete(item.id) } },
+                            otherZone = if (split) zoneName(info.layout, 1 - zone) else null,
+                            onOtherZone = {
+                                vm.act(me, "نقل") { it.settings(JSONObject().put("zones", JSONObject().put(item.id, 1 - zone))) }
+                            },
+                        )
+                    }
                 }
                 if (info.items.isNotEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
@@ -494,8 +546,10 @@ private fun ScreenDetail(vm: ControllerViewModel, s: ScreenUi, all: List<ScreenU
     if (picked.isNotEmpty()) {
         AddOrReplaceDialog(
             picked.size, 1,
-            onChoose = { replace -> vm.send(picked, me, replace); picked = emptyList() },
+            onChoose = { replace, _ -> vm.send(picked, me, replace, pickZone); picked = emptyList() },
             onCancel = { picked = emptyList() },
+            zone = pickZone,
+            zoneLabel = if (info?.layout.let { it != null && it != "full" }) zoneName(info!!.layout, pickZone) else null,
         )
     }
     if (renaming && info != null) {
@@ -534,7 +588,7 @@ private fun ScreenDetail(vm: ControllerViewModel, s: ScreenUi, all: List<ScreenU
     if (copying && info != null) {
         CopyDialog(
             others = all.filter { it.saved.id != s.saved.id && it.info != null },
-            onCopy = { to, replace -> vm.copy(s.saved, info.items, to, replace); copying = false },
+            onCopy = { to, replace -> vm.copy(s.saved, info.items, to, replace, info.layout); copying = false },
             onCancel = { copying = false },
         )
     }
@@ -554,6 +608,10 @@ private fun DisplaySettings(info: ScreenInfo, onChange: (JSONObject) -> Unit, on
             Chips(listOf(0, 90, 270, 180), info.rotation, {
                 when (it) { 0 -> "عادي"; 90 -> "طولي ↻"; 270 -> "طولي ↺"; else -> "مقلوب" }
             }) { onChange(JSONObject().put("rotation", it)) }
+            Text("تقسيم الشاشة", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Chips(listOf("full", "lr", "tb", "big"), info.layout, {
+                when (it) { "full" -> "ملء الشاشة"; "lr" -> "يمين ويسار"; "tb" -> "فوق وتحت"; else -> "كبير وصغير" }
+            }) { onChange(JSONObject().put("layout", it)) }
             Text("حجم الصورة", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Chips(listOf("fill", "fit"), info.fit, { if (it == "fill") "ملء الشاشة" else "الصورة كاملة" }) {
                 onChange(JSONObject().put("fit", it))
@@ -584,6 +642,8 @@ private fun ItemTile(
     count: Int,
     onMove: (Int) -> Unit,
     onDelete: () -> Unit,
+    otherZone: String? = null,
+    onOtherZone: () -> Unit = {},
 ) {
     Card(colors = CardDefaults.cardColors(containerColor = Color.White)) {
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 10f).background(Color(0xFF1C2B29))) {
@@ -611,6 +671,11 @@ private fun ItemTile(
             IconButton(onClick = { onMove(-1) }, enabled = index > 0) { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "قبل") }
             IconButton(onClick = { onMove(1) }, enabled = index < count - 1) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "بعد") }
             IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, contentDescription = "حذف", tint = MaterialTheme.colorScheme.error) }
+        }
+        if (otherZone != null) {
+            TextButton(onClick = onOtherZone, modifier = Modifier.fillMaxWidth()) {
+                Text("نقل إلى $otherZone", fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }
@@ -646,4 +711,12 @@ private fun CopyDialog(others: List<ScreenUi>, onCopy: (List<SavedScreen>, Boole
         },
         dismissButton = { TextButton(onClick = onCancel) { Text("إلغاء") } },
     )
+}
+
+/** The name of a part of a split screen, as the owner sees it (the first part is on the right in Arabic). */
+fun zoneName(layout: String, zone: Int): String = when (layout) {
+    "lr" -> if (zone == 0) "القسم اليمين" else "القسم اليسار"
+    "tb" -> if (zone == 0) "القسم اللي فوق" else "القسم اللي تحت"
+    "big" -> if (zone == 0) "القسم الكبير" else "القسم الصغير"
+    else -> if (zone == 0) "القسم الأول" else "القسم الثاني"
 }

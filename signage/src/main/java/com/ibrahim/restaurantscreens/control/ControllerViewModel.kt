@@ -192,7 +192,8 @@ class ControllerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Sends the picked files to every chosen screen, one screen after another. */
-    fun send(uris: List<Uri>, targets: List<SavedScreen>, replace: Boolean, onDone: (SendResult) -> Unit = {}) {
+    /** [zone] is the part of a split screen to fill; on a full screen it is ignored by the screen. */
+    fun send(uris: List<Uri>, targets: List<SavedScreen>, replace: Boolean, zone: Int = 0, onDone: (SendResult) -> Unit = {}) {
         if (uris.isEmpty() || targets.isEmpty()) return
         viewModelScope.launch {
             val ok = mutableListOf<String>()
@@ -208,9 +209,10 @@ class ControllerViewModel(app: Application) : AndroidViewModel(app) {
                 targets.forEachIndexed { t, screen ->
                     try {
                         val c = client(screen)
-                        if (replace) c.clear()
+                        // On a split screen "replace" only empties the part being filled.
+                        if (replace) c.clear(if (isSplit(screen)) zone else null)
                         prepared.forEachIndexed { i, p ->
-                            c.upload(p.file, p.type, p.name) { f ->
+                            c.upload(p.file, p.type, p.name, zone) { f ->
                                 val done = (t + (i + f) / prepared.size) / targets.size
                                 _progress.value = Progress(
                                     "الإرسال إلى ${screen.name}",
@@ -257,7 +259,7 @@ class ControllerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Copies what one screen shows to other screens (through the phone). */
-    fun copy(from: SavedScreen, items: List<RemoteItem>, to: List<SavedScreen>, replace: Boolean) {
+    fun copy(from: SavedScreen, items: List<RemoteItem>, to: List<SavedScreen>, replace: Boolean, layout: String = "full") {
         if (items.isEmpty() || to.isEmpty()) return
         viewModelScope.launch {
             val failed = mutableListOf<String>()
@@ -268,20 +270,22 @@ class ControllerViewModel(app: Application) : AndroidViewModel(app) {
                     runCatching {
                         val out = java.io.File(dir, item.id)
                         client(from).download(item.id, out)
-                        Prepared(out, item.type, item.name)
+                        Prepared(out, item.type, item.name, item.zone)
                     }.getOrNull()
                 }
                 to.forEachIndexed { t, screen ->
                     try {
                         val c = client(screen)
                         if (replace) c.clear()
+                        // The copies keep their part, so the other screens split the same way.
+                        if (replace || layout != "full") c.settings(JSONObject().put("layout", layout))
                         files.forEachIndexed { i, p ->
                             _progress.value = Progress(
                                 "الإرسال إلى ${screen.name}",
                                 "ملف ${i + 1} من ${files.size}",
                                 0.5f + (t + i.toFloat() / files.size) / to.size / 2,
                             )
-                            c.upload(p.file, p.type, p.name)
+                            c.upload(p.file, p.type, p.name, p.zone)
                         }
                     } catch (e: Exception) {
                         failed += "${screen.name} (${e.message})"
@@ -294,6 +298,8 @@ class ControllerViewModel(app: Application) : AndroidViewModel(app) {
             checkAll()
         }
     }
+
+    private fun isSplit(s: SavedScreen) = _screens.value.firstOrNull { it.saved.id == s.id }?.info?.layout.let { it != null && it != "full" }
 
     private fun loadSaved(): List<SavedScreen> = runCatching {
         val a = JSONArray(prefs.getString("screens", "[]"))

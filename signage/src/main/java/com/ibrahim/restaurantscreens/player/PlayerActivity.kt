@@ -12,6 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -84,7 +85,7 @@ import kotlinx.coroutines.delay
 
 /** The show itself: full screen, never sleeps, and plays whatever the phone last sent. */
 class PlayerActivity : ComponentActivity() {
-    private var player: ExoPlayer? = null
+    private var players: List<ExoPlayer> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -92,8 +93,9 @@ class PlayerActivity : ComponentActivity() {
         ScreenRuntime.start(this)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         hideSystemBars()
-        val exo = ExoPlayer.Builder(this).build().apply { volume = 0f }
-        player = exo
+        // One player for each part of a split screen.
+        val exo = List(2) { ExoPlayer.Builder(this).build().apply { volume = 0f } }
+        players = exo
         setContent {
             ScreensTheme {
                 Show(exo)
@@ -115,14 +117,14 @@ class PlayerActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        player?.release()
-        player = null
+        players.forEach { it.release() }
+        players = emptyList()
         super.onDestroy()
     }
 }
 
 @Composable
-private fun Show(exo: ExoPlayer) {
+private fun Show(exo: List<ExoPlayer>) {
     val state by ScreenStore.state.collectAsStateWithLifecycle()
     var settingsOpen by remember { mutableStateOf(false) }
     // The address shows for a while after start, so whoever installs the screen can read it.
@@ -136,10 +138,10 @@ private fun Show(exo: ExoPlayer) {
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         Box(Modifier.fillMaxSize().rotated(state.rotation)) {
-            if (state.items.isEmpty()) {
+            if (state.items.isEmpty() || (state.split && state.zoneItems(0).isEmpty() && state.zoneItems(1).isEmpty())) {
                 Waiting(state)
             } else {
-                Slides(state, exo)
+                Zones(state, exo)
             }
         }
         if (showAddress && state.items.isNotEmpty() && !settingsOpen) {
@@ -212,10 +214,49 @@ private fun Modifier.rotated(degrees: Int): Modifier =
         }
     }
 
+/** The whole screen, or its two parts side by side or one above the other. */
 @Composable
-private fun Slides(state: ScreenState, exo: ExoPlayer) {
+private fun Zones(state: ScreenState, exo: List<ExoPlayer>) {
+    if (!state.split) {
+        Slides(state.items, state, exo[0])
+        return
+    }
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val sideBySide = when (state.layout) {
+            "lr" -> true
+            "tb" -> false
+            else -> maxWidth >= maxHeight
+        }
+        val firstWeight = if (state.layout == "big") 2f else 1f
+        @Composable
+        fun Part(zone: Int, weight: Float, modifier: Modifier) {
+            Box(modifier.fillMaxSize()) {
+                val items = state.zoneItems(zone)
+                if (items.isEmpty()) {
+                    Box(Modifier.fillMaxSize().background(Color.Black))
+                } else {
+                    Slides(items, state, exo[zone])
+                }
+            }
+        }
+        // Right-to-left: the first part is on the right.
+        if (sideBySide) {
+            Row(Modifier.fillMaxSize()) {
+                Part(0, firstWeight, Modifier.weight(firstWeight))
+                Part(1, 1f, Modifier.weight(1f))
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                Part(0, firstWeight, Modifier.weight(firstWeight))
+                Part(1, 1f, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Slides(items: List<MediaItem>, state: ScreenState, exo: ExoPlayer) {
     val context = LocalContext.current
-    val items = state.items
     var position by remember { mutableIntStateOf(0) }
     val index = position % items.size
     val current = items[index]
