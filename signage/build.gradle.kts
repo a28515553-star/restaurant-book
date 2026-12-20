@@ -12,8 +12,8 @@ android {
         applicationId = "com.ibrahim.restaurantscreens"
         minSdk = 21
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
     }
 
     // Same fixed key as دفتر المطعم (from CI secrets), so updates install over the old copy.

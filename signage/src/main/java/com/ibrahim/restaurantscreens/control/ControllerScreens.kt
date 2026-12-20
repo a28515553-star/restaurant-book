@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -57,6 +59,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -90,6 +93,7 @@ import com.ibrahim.restaurantscreens.TealSoft
 import com.ibrahim.restaurantscreens.Updater
 import com.ibrahim.restaurantscreens.player.updateText
 import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import org.json.JSONObject
 
 @Composable
@@ -611,7 +615,8 @@ private fun DisplaySettings(info: ScreenInfo, onChange: (JSONObject) -> Unit, on
             Text("تقسيم الشاشة", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Chips(listOf("full", "lr", "tb", "big"), info.layout, {
                 when (it) { "full" -> "ملء الشاشة"; "lr" -> "يمين ويسار"; "tb" -> "فوق وتحت"; else -> "كبير وصغير" }
-            }) { onChange(JSONObject().put("layout", it)) }
+            }) { onChange(JSONObject().put("layout", it).put("ratio", if (it == "big") 67 else 50)) }
+            if (info.layout != "full") SplitControls(info, onChange)
             Text("حجم الصورة", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Chips(listOf("fill", "fit"), info.fit, { if (it == "fill") "ملء الشاشة" else "الصورة كاملة" }) {
                 onChange(JSONObject().put("fit", it))
@@ -719,4 +724,93 @@ fun zoneName(layout: String, zone: Int): String = when (layout) {
     "tb" -> if (zone == 0) "القسم اللي فوق" else "القسم اللي تحت"
     "big" -> if (zone == 0) "القسم الكبير" else "القسم الصغير"
     else -> if (zone == 0) "القسم الأول" else "القسم الثاني"
+}
+
+private val DIVIDER_COLORS = listOf(
+    "#000000" to "أسود",
+    "#FFFFFF" to "أبيض",
+    "#E39B2D" to "ذهبي",
+    "#0E6E62" to "أخضر",
+    "#C62828" to "أحمر",
+)
+
+/** Where the line between the two parts sits, and how thick and what colour it is. */
+@Composable
+private fun SplitControls(info: ScreenInfo, onChange: (JSONObject) -> Unit) {
+    // Local while dragging; sent to the screen when the finger lifts.
+    var ratio by remember(info.ratio) { mutableStateOf(info.ratio.toFloat()) }
+    var size by remember(info.dividerSize) { mutableStateOf(info.dividerSize.toFloat()) }
+    val sideBySide = info.layout != "tb" && !(info.layout == "big" && (info.rotation == 90 || info.rotation == 270))
+    val lineColor = runCatching { Color(android.graphics.Color.parseColor(info.dividerColor)) }.getOrDefault(Color.Black)
+
+    Column(
+        Modifier.fillMaxWidth().background(TealSoft, RoundedCornerShape(12.dp)).padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        // A small picture of the screen, so the owner sees the split before looking up at the TV.
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(if (sideBySide) 16f / 9f else 9f / 12f).clip(RoundedCornerShape(8.dp)),
+        ) {
+            @Composable
+            fun Part(label: String, color: Color, modifier: Modifier) {
+                Box(modifier.fillMaxSize().background(color), contentAlignment = Alignment.Center) {
+                    Text(label, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+            }
+            val first = ratio / 100f
+            val line = (size / 2f).dp
+            if (sideBySide) {
+                Row(Modifier.fillMaxSize()) {
+                    Part("${ratio.toInt()}%", Teal, Modifier.weight(first))
+                    if (size > 0) Box(Modifier.fillMaxHeight().width(line).background(lineColor))
+                    Part("${100 - ratio.toInt()}%", Saffron, Modifier.weight(1f - first))
+                }
+            } else {
+                Column(Modifier.fillMaxSize()) {
+                    Part("${ratio.toInt()}%", Teal, Modifier.weight(first))
+                    if (size > 0) Box(Modifier.fillMaxWidth().height(line).background(lineColor))
+                    Part("${100 - ratio.toInt()}%", Saffron, Modifier.weight(1f - first))
+                }
+            }
+        }
+        Text(
+            (if (sideBySide) "عرض " else "طول ") + zoneName(info.layout, 0) + ": ${ratio.toInt()}% · " +
+                zoneName(info.layout, 1) + ": ${100 - ratio.toInt()}%",
+            fontSize = 13.sp,
+        )
+        Slider(
+            value = ratio,
+            onValueChange = { ratio = (it / 5f).roundToInt() * 5f },
+            onValueChangeFinished = { onChange(JSONObject().put("ratio", ratio.toInt())) },
+            valueRange = 10f..90f,
+            steps = 15,
+        )
+        Text(if (size <= 0f) "خط الفاصل: بدون" else "سماكة خط الفاصل: ${size.toInt()}", fontSize = 13.sp)
+        Slider(
+            value = size,
+            onValueChange = { size = (it / 2f).roundToInt() * 2f },
+            onValueChangeFinished = { onChange(JSONObject().put("dividerSize", size.toInt())) },
+            valueRange = 0f..40f,
+            steps = 19,
+        )
+        if (size > 0f) {
+            Text("لون الخط", fontSize = 13.sp)
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                DIVIDER_COLORS.forEach { (hex, name) ->
+                    FilterChip(
+                        selected = info.dividerColor.equals(hex, ignoreCase = true),
+                        onClick = { onChange(JSONObject().put("dividerColor", hex)) },
+                        label = { Text(name) },
+                        leadingIcon = {
+                            Box(
+                                Modifier.size(14.dp).clip(CircleShape)
+                                    .background(Color(android.graphics.Color.parseColor(hex)))
+                                    .border(1.dp, Color.Gray, CircleShape),
+                            )
+                        },
+                    )
+                }
+            }
+        }
+    }
 }
