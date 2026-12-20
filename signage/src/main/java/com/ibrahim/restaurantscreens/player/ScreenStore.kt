@@ -58,6 +58,12 @@ data class ScreenState(
     val items: List<MediaItem>,
     /** "full", "lr" (right and left halves), "tb" (top and bottom halves) or "big" (two thirds and one third). */
     val layout: String = "full",
+    /** Share of the first part in percent (right or top part); the second gets the rest. */
+    val ratio: Int = 50,
+    /** Thickness of the line between the parts, in dp; 0 means no line. */
+    val dividerSize: Int = 0,
+    /** Colour of that line, as #RRGGBB. */
+    val dividerColor: String = "#000000",
 ) {
     val split get() = layout != "full"
 
@@ -66,6 +72,7 @@ data class ScreenState(
 }
 
 val LAYOUTS = listOf("full", "lr", "tb", "big")
+private val COLOR = Regex("#[0-9A-Fa-f]{6}")
 
 /** The screen's playlist and its media files, kept on the device so the show runs without the phone. */
 object ScreenStore {
@@ -107,6 +114,9 @@ object ScreenStore {
             autoStart = o?.optBoolean("autoStart", true) ?: true,
             items = items,
             layout = o?.optString("layout", "full")?.takeIf { it in LAYOUTS } ?: "full",
+            ratio = o?.optInt("ratio", if (o?.optString("layout") == "big") 67 else 50)?.coerceIn(10, 90) ?: 50,
+            dividerSize = o?.optInt("dividerSize", 0)?.coerceIn(0, 60) ?: 0,
+            dividerColor = o?.optString("dividerColor", "#000000")?.takeIf { it.matches(COLOR) } ?: "#000000",
         )
         if (o == null) save(state)
         return state
@@ -120,6 +130,9 @@ object ScreenStore {
             .put("interval", s.interval).put("rotation", s.rotation).put("fit", s.fit)
             .put("autoStart", s.autoStart)
             .put("layout", s.layout)
+            .put("ratio", s.ratio)
+            .put("dividerSize", s.dividerSize)
+            .put("dividerColor", s.dividerColor)
             .put("items", JSONArray().apply { s.items.forEach { put(it.toJson()) } })
         // Write then rename, so a power cut never leaves a half-written playlist.
         val tmp = File(dir, "screen.json.tmp")
@@ -198,6 +211,9 @@ object ScreenStore {
             if (o.has("fit")) n = n.copy(fit = if (o.getString("fit") == "fit") "fit" else "fill")
             if (o.has("autoStart")) n = n.copy(autoStart = o.getBoolean("autoStart"))
             if (o.has("layout")) n = n.copy(layout = o.getString("layout").takeIf { it in LAYOUTS } ?: "full")
+            if (o.has("ratio")) n = n.copy(ratio = o.getInt("ratio").coerceIn(10, 90))
+            if (o.has("dividerSize")) n = n.copy(dividerSize = o.getInt("dividerSize").coerceIn(0, 60))
+            if (o.has("dividerColor")) n = n.copy(dividerColor = o.getString("dividerColor").takeIf { it.matches(COLOR) } ?: n.dividerColor)
             if (o.has("zones")) {
                 val z = o.getJSONObject("zones")
                 n = n.copy(items = n.items.map { if (z.has(it.id)) it.copy(zone = z.getInt(it.id).coerceIn(0, 1)) else it })

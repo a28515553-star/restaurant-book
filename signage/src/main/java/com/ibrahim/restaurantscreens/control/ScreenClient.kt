@@ -28,6 +28,9 @@ data class ScreenInfo(
     val autoStart: Boolean,
     /** "full", "lr", "tb" or "big"; see the screen's ScreenState. */
     val layout: String = "full",
+    val ratio: Int = 50,
+    val dividerSize: Int = 0,
+    val dividerColor: String = "#000000",
     val freeMb: Long,
     val items: List<RemoteItem>,
     /** The app version on the screen; 0 for screens from before updates existed. */
@@ -43,6 +46,9 @@ data class ScreenInfo(
             fit = o.optString("fit", "fill"),
             autoStart = o.optBoolean("autoStart", true),
             layout = o.optString("layout", "full"),
+            ratio = o.optInt("ratio", if (o.optString("layout") == "big") 67 else 50),
+            dividerSize = o.optInt("dividerSize", 0),
+            dividerColor = o.optString("dividerColor", "#000000"),
             freeMb = o.optLong("freeMb", 0),
             items = o.optJSONArray("items")?.let { a ->
                 (0 until a.length()).map { i ->

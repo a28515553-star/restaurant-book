@@ -16,7 +16,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -227,9 +229,11 @@ private fun Zones(state: ScreenState, exo: List<ExoPlayer>) {
             "tb" -> false
             else -> maxWidth >= maxHeight
         }
-        val firstWeight = if (state.layout == "big") 2f else 1f
+        val firstWeight = state.ratio / 100f
+        val secondWeight = 1f - firstWeight
+        val lineColor = runCatching { Color(android.graphics.Color.parseColor(state.dividerColor)) }.getOrDefault(Color.Black)
         @Composable
-        fun Part(zone: Int, weight: Float, modifier: Modifier) {
+        fun Part(zone: Int, modifier: Modifier) {
             Box(modifier.fillMaxSize()) {
                 val items = state.zoneItems(zone)
                 if (items.isEmpty()) {
@@ -242,13 +246,15 @@ private fun Zones(state: ScreenState, exo: List<ExoPlayer>) {
         // Right-to-left: the first part is on the right.
         if (sideBySide) {
             Row(Modifier.fillMaxSize()) {
-                Part(0, firstWeight, Modifier.weight(firstWeight))
-                Part(1, 1f, Modifier.weight(1f))
+                Part(0, Modifier.weight(firstWeight))
+                if (state.dividerSize > 0) Box(Modifier.fillMaxHeight().width(state.dividerSize.dp).background(lineColor))
+                Part(1, Modifier.weight(secondWeight))
             }
         } else {
             Column(Modifier.fillMaxSize()) {
-                Part(0, firstWeight, Modifier.weight(firstWeight))
-                Part(1, 1f, Modifier.weight(1f))
+                Part(0, Modifier.weight(firstWeight))
+                if (state.dividerSize > 0) Box(Modifier.fillMaxWidth().height(state.dividerSize.dp).background(lineColor))
+                Part(1, Modifier.weight(secondWeight))
             }
         }
     }
