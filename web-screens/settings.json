@@ -1,6 +1,6 @@
 {
   "seconds": 8,
-  "fit": "contain",
+  "fit": "cover",
   "captions": {},
   "order": {
     "1": [
@@ -18,5 +18,5 @@
       "1798036650733-hj6g8.jpg"
     ]
   },
-  "published": 1798036688069
+  "published": 1798036918891
 }
