@@ -187,7 +187,7 @@
     clearInterval(countdown);
     $('pick').hidden = true; $('show').hidden = false; $('num').textContent = s;
     keepAwake(); awake(true); tick(); refresh();
-    setInterval(refresh, 60000); setInterval(tick, 10000); setInterval(checkAwake, 15000);
+    setInterval(refresh, 15000); setInterval(tick, 10000); setInterval(checkAwake, 15000);
   }
 
   var countdown = 0, buttons = document.querySelectorAll('#pick button');
