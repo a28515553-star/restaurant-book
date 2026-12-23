@@ -8,7 +8,7 @@ function build(src, out) {
   const settings = JSON.parse(fs.readFileSync(path.join(src, 'settings.json'), 'utf8'));
   const playlist = { seconds: settings.seconds || 8, fit: settings.fit === 'cover' ? 'cover' : 'contain', screens: {} };
   fs.mkdirSync(out, { recursive: true });
-  fs.copyFileSync(path.join(src, 'index.html'), path.join(out, 'index.html'));
+  for (const f of ['index.html', 'awake.mp4', 'awake.webm']) fs.copyFileSync(path.join(src, f), path.join(out, f));
   fs.cpSync(path.join(src, 'control'), path.join(out, 'control'), { recursive: true });
   // صفحة التحكم تعرف منه أن نشرتها وصلت
   fs.writeFileSync(path.join(out, 'version.json'), JSON.stringify({ published: settings.published || 0 }));
