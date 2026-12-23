@@ -1,5 +1,5 @@
 // يجهّز صفحة الشاشات: node build.js <مجلد الإخراج>
-// ينسخ صور وفيديوهات مجلدي 1 و 2 ويكتب playlist.json مرتبة حسب اسم الملف.
+// ينسخ صور وفيديوهات مجلدي 1 و 2 ويكتب playlist.json بترتيب settings.order، والباقي حسب اسم الملف.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 
 const IMAGE = /\.(jpe?g|png|webp|gif)$/i, VIDEO = /\.(mp4|webm)$/i;
@@ -9,10 +9,14 @@ function build(src, out) {
   const playlist = { seconds: settings.seconds || 8, fit: settings.fit === 'cover' ? 'cover' : 'contain', screens: {} };
   fs.mkdirSync(out, { recursive: true });
   fs.copyFileSync(path.join(src, 'index.html'), path.join(out, 'index.html'));
+  fs.cpSync(path.join(src, 'control'), path.join(out, 'control'), { recursive: true });
+  // صفحة التحكم تعرف منه أن نشرتها وصلت
+  fs.writeFileSync(path.join(out, 'version.json'), JSON.stringify({ published: settings.published || 0 }));
   for (const id of ['1', '2']) {
     const dir = path.join(src, id);
     const files = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => !f.startsWith('.')) : [];
-    files.sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+    const order = (settings.order || {})[id] || [], rank = f => order.includes(f) ? order.indexOf(f) : order.length;
+    files.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, 'en', { numeric: true }));
     fs.mkdirSync(path.join(out, id), { recursive: true });
     playlist.screens[id] = [];
     for (const f of files) {
