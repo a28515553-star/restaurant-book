@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0E6E62">
+<title>التحكم بالشاشات</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #F3F1EC; color: #0F2523; font: 17px/1.6 system-ui, "Noto Sans Arabic", sans-serif; padding-bottom: 130px; }
+  [hidden] { display: none !important; }
+  header { background: #0E6E62; color: #fff; padding: 16px; }
+  h1 { font-size: 22px; }
+  main { max-width: 640px; margin: 0 auto; padding: 16px; }
+  button, input, select { font: inherit; }
+  button, .btn { min-height: 46px; padding: 8px 16px; border: 0; border-radius: 12px; background: #DDE8E5; color: #0F2523; font-weight: 700; cursor: pointer; }
+  button:disabled { opacity: .4; }
+  .main { background: #0E6E62; color: #fff; width: 100%; min-height: 54px; }
+  .add { display: block; text-align: center; background: #E39B2D; padding: 13px; margin: 14px 0; }
+  input[type=text], input[type=password], input[type=number], select { width: 100%; min-height: 46px; padding: 8px 12px; border: 1px solid #B9C4C1; border-radius: 10px; background: #fff; color: inherit; }
+  :focus-visible { outline: 3px solid #E39B2D; outline-offset: 2px; }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tabs button[aria-selected=true] { background: #0E6E62; color: #fff; }
+  .card { background: #fff; border-radius: 16px; padding: 12px; margin-bottom: 12px; }
+  .card img, .card video { width: 100%; aspect-ratio: 16/9; object-fit: contain; background: #111; border-radius: 10px; display: block; }
+  .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .row > * { flex: 1; }
+  .del { background: #F6DAD5; color: #8B1E10; }
+  .fields { display: grid; gap: 8px; margin-top: 10px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  label { font-size: 15px; }
+  summary { cursor: pointer; padding: 10px 0; font-weight: 700; }
+  ol { padding-right: 22px; margin: 12px 0; } li { margin-bottom: 8px; }
+  .empty { text-align: center; padding: 34px 10px; color: #4B605C; }
+  footer { position: fixed; bottom: 0; right: 0; left: 0; background: #fff; border-top: 1px solid #DAD7CF; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); }
+  footer > div { max-width: 640px; margin: 0 auto; }
+  #msg { min-height: 27px; font-size: 15px; text-align: center; }
+  .bad { color: #A32614; }
+</style>
+</head>
+<body>
+<header><h1>التحكم بالشاشات</h1></header>
+
+<main id="login" hidden>
+  <div class="card">
+    <h2>ربط الجوال (مرة وحدة)</h2>
+    <p>عشان ما يقدر أحد غيرك يغيّر شاشاتك، تحتاج رمز من حسابك في GitHub.</p>
+    <ol>
+      <li><a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new?name=restaurant-screens&amp;description=Restaurant+screens&amp;expires_in=365&amp;contents=write">افتح صفحة إنشاء الرمز</a> وسجّل دخولك.</li>
+      <li>عند <b dir="ltr">Repository access</b> اختر <b dir="ltr">Only select repositories</b> ثم <b dir="ltr">restaurant-book</b>.</li>
+      <li>تأكد أن <b dir="ltr">Permissions</b> فيها <b dir="ltr">Contents: Read and write</b>.</li>
+      <li>اضغط <b dir="ltr">Generate token</b> وانسخ الرمز والصقه هنا.</li>
+    </ol>
+    <form id="loginForm">
+      <label>الرمز<input type="password" id="token" autocomplete="off" dir="ltr" required></label>
+      <div class="row"><button class="main">دخول</button></div>
+    </form>
+    <p id="loginMsg" class="bad" role="alert"></p>
+    <p style="font-size:14px">الرمز ينحفظ على هذا الجوال فقط وينرسل لـ GitHub وحده. لا ترسله لأحد.</p>
+  </div>
+</main>
+
+<main id="app" hidden>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-s="1">الشاشة 1</button><button role="tab" data-s="2">الشاشة 2</button>
+  </div>
+  <label class="btn add">+ إضافة صور أو فيديو<input type="file" id="files" accept="image/*,video/mp4,video/webm" multiple style="position:absolute;opacity:0;width:1px;height:1px"></label>
+  <div id="list"></div>
+  <details class="card">
+    <summary>إعدادات العرض</summary>
+    <div class="two">
+      <label>مدة كل صورة (ثانية)<input type="number" id="seconds" min="3" max="600" inputmode="numeric"></label>
+      <label>شكل الصورة<select id="fit"><option value="contain">كاملة بدون قص</option><option value="cover">ملء الشاشة</option></select></label>
+    </div>
+    <div class="row"><button id="logout" class="del">نسيان الرمز من هذا الجوال</button></div>
+  </details>
+</main>
+
+<footer id="bar" hidden><div><p id="msg" role="status"></p><button id="publish" class="main">انشر على الشاشات</button></div></footer>
+
+<script>
+(() => {
+  const API = 'https://api.github.com/repos/a28515553-star/restaurant-book/', RAW = 'https://raw.githubusercontent.com/a28515553-star/restaurant-book/';
+  const DIR = 'web-screens/', KEY = 'screens-token', MAX_VIDEO = 40 * 1024 * 1024;
+  const $ = id => document.getElementById(id);
+  let token = '', tab = '1', dirty = false, busy = false, settings = {}, screens = { 1: [], 2: [] };
+
+  const store = {
+    get() { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } },
+    set(v) { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch {} },
+  };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  function say(text, bad) { $('msg').textContent = text; $('msg').className = bad ? 'bad' : ''; }
+  function el(tag, props, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
+
+  async function api(path, body, method) {
+    let r;
+    try {
+      r = await fetch(API + path, { method: method || (body ? 'POST' : 'GET'), cache: 'no-store', body: body && JSON.stringify(body),
+        headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' } });
+    } catch { throw new Error('ما فيه اتصال بالإنترنت. جرّب مرة ثانية.'); }
+    if (r.ok) return r.json();
+    const e = new Error(r.status === 401 ? 'الرمز غلط أو منتهي. سوّ رمز جديد.'
+      : r.status === 403 || r.status === 404 ? 'الرمز ما عنده صلاحية. تأكد من اختيار restaurant-book و Contents: Read and write.'
+      : 'GitHub رد بخطأ ' + r.status + '. جرّب مرة ثانية.');
+    e.status = r.status; throw e;
+  }
+  async function head() {
+    const sha = (await api('git/ref/heads/main')).object.sha;
+    const tree = (await api('git/commits/' + sha)).tree.sha;
+    const files = new Map((await api('git/trees/' + tree + '?recursive=1')).tree.filter(f => f.type === 'blob' && f.path.startsWith(DIR)).map(f => [f.path, f.sha]));
+    return { sha, tree, files };
+  }
+  const isMedia = f => /\.(jpe?g|png|webp|gif|mp4|webm)$/i.test(f), isVideo = f => /\.(mp4|webm)$/i.test(f);
+
+  async function load() {
+    const h = await head();
+    const blob = await api('git/blobs/' + h.files.get(DIR + 'settings.json'));
+    settings = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(blob.content.replace(/\s/g, '')), c => c.charCodeAt(0))));
+    for (const s of ['1', '2']) {
+      const order = (settings.order || {})[s] || [], rank = f => { const i = order.indexOf(f); return i < 0 ? order.length : i; };
+      screens[s] = [...h.files].filter(([p]) => p.startsWith(DIR + s + '/')).map(([p, sha]) => ({ file: p.slice(DIR.length + 2), sha }))
+        .filter(i => isMedia(i.file) && !i.file.startsWith('.'))
+        .sort((a, b) => rank(a.file) - rank(b.file) || a.file.localeCompare(b.file, 'en', { numeric: true }));
+      for (const i of screens[s]) {
+        i.url = RAW + h.sha + '/' + DIR + s + '/' + encodeURIComponent(i.file);
+        i.caption = { ...(settings.captions || {})[s + '/' + i.file] };
+      }
+    }
+    $('seconds').value = settings.seconds || 8; $('fit').value = settings.fit === 'cover' ? 'cover' : 'contain';
+    dirty = false; draw();
+  }
+
+  function changed() { dirty = true; say('فيه تغييرات ما انتشرت للحين'); $('publish').disabled = busy; }
+
+  function draw() {
+    document.querySelectorAll('[role=tab]').forEach(b => {
+      b.setAttribute('aria-selected', b.dataset.s === tab);
+      b.textContent = `الشاشة ${b.dataset.s} (${screens[b.dataset.s].length})`;
+    });
+    const list = screens[tab], other = tab === '1' ? '2' : '1';
+    $('list').replaceChildren(...list.map((item, i) => {
+      const media = isVideo(item.file) ? el('video', { src: item.url, muted: true, controls: true, playsInline: true, preload: 'metadata' })
+        : el('img', { src: item.url, alt: item.caption.name || 'صورة ' + (i + 1), loading: 'lazy' });
+      const btn = (text, fn, off, cls) => el('button', { type: 'button', textContent: text, disabled: !!off, className: cls || '', onclick: () => { if (busy) return; fn(); changed(); draw(); } });
+      const swap = d => () => { [list[i], list[i + d]] = [list[i + d], list[i]]; };
+      const field = (k, label) => el('input', { type: 'text', value: item.caption[k] || '', placeholder: label, ariaLabel: label, maxLength: 80,
+        oninput: e => { item.caption[k] = e.target.value; changed(); } });
+      const words = el('details', { open: Object.values(item.caption).some(Boolean) }, el('summary', { textContent: 'الاسم والسعر على الصورة' }),
+        el('div', { className: 'fields' }, field('name', 'اسم الصنف'), field('desc', 'وصف قصير (اختياري)'), field('price', 'السعر، مثل: 8 ر.س')));
+      return el('div', { className: 'card' }, media,
+        el('div', { className: 'row' }, btn('▲ قدّم', swap(-1), i === 0), btn('▼ أخّر', swap(1), i === list.length - 1)),
+        el('div', { className: 'row' },
+          btn('انسخ للشاشة ' + other, () => screens[other].push({ ...item, caption: { ...item.caption }, file: name(item.file.split('.').pop()) })),
+          btn('حذف', () => list.splice(i, 1), false, 'del')),
+        words);
+    }));
+    if (!list.length) $('list').append(el('p', { className: 'card empty', textContent: 'ما فيه شي على هذي الشاشة. أضف صور من الزر فوق.' }));
+  }
+
+  const name = ext => Date.now() + '-' + Math.random().toString(36).slice(2, 7) + '.' + ext.toLowerCase();
+
+  // نصغّر الصورة إلى 1920 عشان تفتح بسرعة على الشاشة
+  async function shrink(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image(); img.src = url; await img.decode();
+      const k = Math.min(1, 1920 / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = el('canvas', { width: Math.round(img.naturalWidth * k), height: Math.round(img.naturalHeight * k) }), x = c.getContext('2d');
+      x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      const out = await new Promise(r => c.toBlob(r, 'image/jpeg', .88));
+      if (!out) throw new Error();
+      return out;
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  $('files').onchange = async e => {
+    const files = [...e.target.files], target = tab, problems = []; e.target.value = '';
+    if (busy || !files.length) return;
+    let added = 0;
+    for (const f of files) {
+      say(`نجهّز ${f.name}…`);
+      if (f.type.startsWith('video/')) {
+        if (!/^video\/(mp4|webm)$/.test(f.type)) { problems.push(`${f.name}: الفيديو لازم يكون MP4`); continue; }
+        if (f.size > MAX_VIDEO) { problems.push(`${f.name}: الفيديو أكبر من 40 ميجا`); continue; }
+        screens[target].push({ file: name(f.type.split('/')[1]), blob: f, url: URL.createObjectURL(f), caption: {} }); added++;
+      } else {
+        try { const b = await shrink(f); screens[target].push({ file: name('jpg'), blob: b, url: URL.createObjectURL(b), caption: {} }); added++; }
+        catch { problems.push(`${f.name}: ما قدرنا نفتح الصورة`); }
+      }
+    }
+    if (added) changed();
+    draw();
+    if (problems.length) say(problems.join('، '), true);
+  };
+
+  const base64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = no; r.readAsDataURL(blob); });
+
+  async function publish() {
+    const all = ['1', '2'].flatMap(s => screens[s]), fresh = all.filter(i => !i.sha);
+    for (const [n, item] of fresh.entries()) {
+      say(`نرفع ${n + 1} من ${fresh.length}…`);
+      item.sha = (await api('git/blobs', { content: await base64(item.blob), encoding: 'base64' })).sha;
+    }
+    say('ننشر…');
+    const next = { ...settings, seconds: Math.min(600, Math.max(3, +$('seconds').value || 8)), fit: $('fit').value, captions: {}, order: {}, published: Date.now() };
+    const wanted = new Map();
+    for (const s of ['1', '2']) {
+      next.order[s] = screens[s].map(i => i.file);
+      for (const i of screens[s]) {
+        wanted.set(DIR + s + '/' + i.file, i.sha);
+        const c = Object.fromEntries(Object.entries(i.caption).map(([k, v]) => [k, v.trim()]).filter(([, v]) => v));
+        if (Object.keys(c).length) next.captions[s + '/' + i.file] = c;
+      }
+    }
+    for (let attempt = 0; ; attempt++) {
+      const h = await head(), entry = { mode: '100644', type: 'blob' };
+      const tree = [{ ...entry, path: DIR + 'settings.json', content: JSON.stringify(next, null, 2) + '\n' }];
+      for (const [path, sha] of wanted) if (h.files.get(path) !== sha) tree.push({ ...entry, path, sha });
+      for (const path of h.files.keys()) if (/^web-screens\/[12]\//.test(path) && isMedia(path) && !wanted.has(path)) tree.push({ ...entry, path, sha: null });
+      const t = await api('git/trees', { base_tree: h.tree, tree });
+      const c = await api('git/commits', { message: 'تحديث عرض الشاشات من الجوال', tree: t.sha, parents: [h.sha] });
+      try { await api('git/refs/heads/main', { sha: c.sha }, 'PATCH'); break; }
+      catch (e) { if (attempt || ![409, 422].includes(e.status)) throw e; } // تغيّر المشروع في نفس اللحظة: نعيد مرة
+    }
+    settings = next; $('seconds').value = next.seconds; dirty = false;
+    await live(next.published);
+  }
+
+  async function live(stamp) {
+    const until = Date.now() + 5 * 60000;
+    say('انحفظ. ننتظر يوصل للشاشات، عادةً دقيقة أو دقيقتين…');
+    while (Date.now() < until) {
+      await sleep(5000);
+      try {
+        const v = await (await fetch('../version.json?t=' + Date.now(), { cache: 'no-store' })).json();
+        if (v.published >= stamp) return say('تم ✓ يظهر على الشاشات المفتوحة خلال دقيقة');
+      } catch {}
+    }
+    say('انحفظ لكن النشر تأخر. اضغط «انشر» مرة ثانية.', true);
+  }
+
+  $('publish').onclick = async () => {
+    if (busy) return;
+    if (!screens[1].length && !screens[2].length && !confirm('الشاشتين بتكون فاضية. متأكد؟')) return;
+    busy = true; $('publish').disabled = true; $('app').inert = true;
+    try { await publish(); } catch (e) { say(e.message, true); }
+    busy = false; $('publish').disabled = false; $('app').inert = false;
+  };
+  document.querySelectorAll('[role=tab]').forEach(b => b.onclick = () => { tab = b.dataset.s; draw(); });
+  $('seconds').oninput = $('fit').onchange = changed;
+  $('logout').onclick = () => { if (confirm('تنسى الرمز من هذا الجوال؟')) { store.set(''); dirty = false; location.reload(); } };
+  addEventListener('beforeunload', e => { if (dirty || busy) e.preventDefault(); });
+
+  async function enter() {
+    await load();
+    $('login').hidden = true; $('app').hidden = $('bar').hidden = false;
+  }
+  $('loginForm').onsubmit = async e => {
+    e.preventDefault(); token = $('token').value.trim(); $('loginMsg').textContent = 'نتأكد من الرمز…';
+    try {
+      await api('git/blobs', { content: 'ok', encoding: 'utf-8' }); // يتأكد من صلاحية الكتابة بدون ما يغيّر شي
+      await enter(); store.set(token); $('token').value = $('loginMsg').textContent = '';
+    } catch (err) { $('loginMsg').textContent = err.message; }
+  };
+  token = store.get();
+  if (!token) $('login').hidden = false;
+  else enter().catch(e => { $('login').hidden = false; $('loginMsg').textContent = e.message; if (e.status === 401) store.set(''); });
+})();
+</script>
+</body>
+</html>
