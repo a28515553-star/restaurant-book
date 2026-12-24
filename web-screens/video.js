@@ -39,7 +39,7 @@ async function makeVideo(all, dir, out, seconds, fit) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'screen-')), at = (n, i) => path.join(tmp, `${n}${i}`);
   // الجوانب الفاضية تتعبى بلون الصورة نفسها مموّه، بدل الأسود
   const place = fit === 'cover' ? 'scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080'
-    : 'split[x][y];[x]scale=64:36,boxblur=6:3,scale=1920:1080[bg];[y]scale=1920:1080:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2';
+    : 'format=gbrp,split[x][y];[x]scale=64:36,boxblur=6:3,scale=1920:1080[bg];[y]scale=1920:1080:force_original_aspect_ratio=decrease[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2:format=gbrp';
   let items = all;
   const source = i => path.join(dir, decodeURIComponent(items[i].src.split('?')[0]));
   const isVideo = i => items[i].type === 'video';
@@ -53,7 +53,7 @@ async function makeVideo(all, dir, out, seconds, fit) {
     for (let i = 0; i < items.length; i++) if (items[i].caption) await captionImage(items[i].caption, at('cap', i) + '.png');
     const looks = i => {
       const cap = items[i].caption;
-      return { inputs: cap ? ['-i', at('cap', i) + '.png'] : [], chain: `[0:v]${isVideo(i) ? `fps=${FPS},` : ''}${place},setsar=1[a];` + (cap ? '[1:v]crop=1920:1080:0:0[c];[a][c]overlay=0:0' : '[a]null') };
+      return { inputs: cap ? ['-i', at('cap', i) + '.png'] : [], chain: `[0:v]${isVideo(i) ? `fps=${FPS},` : ''}${place},setsar=1[a];` + (cap ? '[1:v]crop=1920:1080:0:0[c];[a][c]overlay=0:0:format=gbrp' : '[a]null') };
     };
     // آخر لقطة من كل ملف، عشان يذوب في اللي بعده
     for (let i = 0; i < items.length; i++) {
@@ -66,8 +66,8 @@ async function makeVideo(all, dir, out, seconds, fit) {
       const { inputs, chain } = isVideo(i) ? looks(i) : { inputs: [], chain: '[0:v]null' }, prev = (i + items.length - 1) % items.length, n = inputs.length ? 2 : 1, fade = items.length > 1;
       await run(FFMPEG, ['-v', 'error', '-y', ...(isVideo(i) ? [] : ['-loop', '1', '-framerate', String(FPS), '-t', String(seconds)]), '-i', isVideo(i) ? source(i) : at('last', i) + '.png', ...inputs,
         ...(fade ? ['-loop', '1', '-framerate', String(FPS), '-t', String(FADE), '-i', at('last', prev) + '.png'] : []),
-        '-filter_complex', chain + (fade ? `[b];[${n}:v]format=rgba,fade=t=out:st=0:d=${FADE}:alpha=1[p];[b][p]overlay=0:0:eof_action=pass` : '') + ',format=yuv420p[v]',
-        '-map', '[v]', '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', '-maxrate', '8M', '-bufsize', '16M', '-profile:v', 'high', '-level', '4.0',
+        '-filter_complex', chain + (fade ? `[b];[${n}:v]format=rgba,fade=t=out:st=0:d=${FADE}:alpha=1[p];[b][p]overlay=0:0:eof_action=pass:format=gbrp` : '') + ',scale=out_color_matrix=bt709:out_range=tv,format=yuv420p[v]',
+        '-map', '[v]', '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '22', '-maxrate', '8M', '-bufsize', '16M', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv', '-profile:v', 'high', '-level', '4.0',
         '-g', String(FPS * 10), '-video_track_timescale', '12800', at('part', i) + '.mp4']);
     }
     const list = names => { const f = at('list', '.txt'); fs.writeFileSync(f, names.map(p => `file '${p}'\n`).join('')); return f; };
