@@ -2,7 +2,7 @@ const assert = require('assert'), fs = require('fs'), os = require('os'), path =
 const { build } = require('./build.js');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'screens-')), src = path.join(tmp, 'src'), out = path.join(tmp, 'out');
 fs.mkdirSync(path.join(src, '1'), { recursive: true });
-for (const f of ['index.html', 'awake.mp4', 'awake.webm']) fs.copyFileSync(path.join(__dirname, f), path.join(src, f));
+fs.copyFileSync(path.join(__dirname, 'index.html'), path.join(src, 'index.html'));
 fs.cpSync(path.join(__dirname, 'control'), path.join(src, 'control'), { recursive: true });
 fs.writeFileSync(path.join(src, 'settings.json'), JSON.stringify({ captions: { '1/2.jpg': { name: 'فول', price: '5' } } }));
 for (const f of ['10.jpg', '2.jpg', 'عرض 1.mp4', 'x.heic', '.gitkeep']) fs.writeFileSync(path.join(src, '1', f), f);

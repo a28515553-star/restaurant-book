@@ -30,6 +30,11 @@ jobs:
         run: node flight-search/test.js
       - name: Test image reviewers
         run: node image-reviewers/test.js
+      # نسخة ffmpeg جاهزة من npm: أسرع من تثبيتها بـ apt في كل نشرة
+      - name: Install ffmpeg
+        run: |
+          npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/ff" @ffmpeg-installer/linux-x64@4.1.0
+          echo "FFMPEG=$RUNNER_TEMP/ff/node_modules/@ffmpeg-installer/linux-x64/ffmpeg" >> "$GITHUB_ENV"
       - name: Test web screens
         run: node web-screens/test.js
       # ماسح بينانس على الجذر (نفس الرابط القديم)، ومقارن الطيران على /flights/، ولجنة تدقيق الصور على /reviewers/، ورابط تنزيل شاشات المطعم على /tv/، وصفحة عرض الشاشات على /screens/
@@ -40,7 +45,7 @@ jobs:
           cp -r flight-search/. _site/flights/
           cp -r image-reviewers/. _site/reviewers/
           cp -r tv-install/. _site/tv/
-          node web-screens/build.js _site/screens
+          node web-screens/build.js _site/screens https://a28515553-star.github.io/restaurant-book/screens/
           rm -f _site/test.js _site/flights/test.js _site/reviewers/test.js
       - uses: actions/upload-pages-artifact@v3
         with:

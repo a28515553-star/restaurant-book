@@ -85,7 +85,7 @@
   const API = 'https://api.github.com/repos/a28515553-star/restaurant-book/', RAW = 'https://raw.githubusercontent.com/a28515553-star/restaurant-book/';
   const DIR = 'web-screens/', KEY = 'screens-token', MAX_VIDEO = 40 * 1024 * 1024;
   const $ = id => document.getElementById(id);
-  let token = '', tab = '1', dirty = false, busy = false, settings = {}, screens = { 1: [], 2: [] };
+  let token = '', tab = '1', dirty = false, busy = false, wasEmpty = true, settings = {}, screens = { 1: [], 2: [] };
 
   const store = {
     get() { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } },
@@ -130,10 +130,14 @@
       }
     }
     $('seconds').value = settings.seconds || 8; $('fit').value = settings.fit === 'cover' ? 'cover' : 'contain';
-    dirty = false; draw();
+    dirty = false; wasEmpty = nothing(); draw();
   }
 
-  function changed() { dirty = true; say('فيه تغييرات ما انتشرت للحين'); $('publish').disabled = busy; }
+  // يقفل الصفحة وقت التجهيز والنشر، عشان ما تنتشر القائمة قبل ما تجهز الصور
+  function lock(on) { busy = on; $('publish').disabled = $('files').disabled = on; $('app').inert = on; }
+  const nothing = () => !screens[1].length && !screens[2].length;
+
+  function changed() { dirty = true; say('فيه تغييرات ما انتشرت للحين'); }
 
   function draw() {
     document.querySelectorAll('[role=tab]').forEach(b => {
@@ -180,6 +184,7 @@
     const files = [...e.target.files], target = tab, problems = []; e.target.value = '';
     if (busy || !files.length) return;
     let added = 0;
+    lock(true);
     for (const f of files) {
       say(`نجهّز ${f.name}…`);
       if (f.type.startsWith('video/')) {
@@ -191,6 +196,7 @@
         catch { problems.push(`${f.name}: ما قدرنا نفتح الصورة`); }
       }
     }
+    lock(false);
     if (added) changed();
     draw();
     if (problems.length) say(problems.join('، '), true);
@@ -225,7 +231,7 @@
       try { await api('git/refs/heads/main', { sha: c.sha }, 'PATCH'); break; }
       catch (e) { if (attempt || ![409, 422].includes(e.status)) throw e; } // تغيّر المشروع في نفس اللحظة: نعيد مرة
     }
-    settings = next; $('seconds').value = next.seconds; dirty = false;
+    settings = next; $('seconds').value = next.seconds; dirty = false; wasEmpty = nothing();
     await live(next.published);
   }
 
@@ -236,7 +242,7 @@
       await sleep(5000);
       try {
         const v = await (await fetch('../version.json?t=' + Date.now(), { cache: 'no-store' })).json();
-        if (v.published >= stamp) return say('تم ✓ يظهر على الشاشات المفتوحة خلال دقيقة');
+        if (v.published >= stamp) return say('تم ✓ يظهر على الشاشات المفتوحة خلال لحظات');
       } catch {}
     }
     say('انحفظ لكن النشر تأخر. اضغط «انشر» مرة ثانية.', true);
@@ -244,10 +250,11 @@
 
   $('publish').onclick = async () => {
     if (busy) return;
-    if (!screens[1].length && !screens[2].length && !confirm('الشاشتين بتكون فاضية. متأكد؟')) return;
-    busy = true; $('publish').disabled = true; $('app').inert = true;
+    if (nothing() && wasEmpty) return say('ما فيه صور للنشر. أضف صورة أول.', true);
+    if (nothing() && !confirm('الشاشتين بتكون فاضية. متأكد؟')) return;
+    lock(true);
     try { await publish(); } catch (e) { say(e.message, true); }
-    busy = false; $('publish').disabled = false; $('app').inert = false;
+    lock(false);
   };
   document.querySelectorAll('[role=tab]').forEach(b => b.onclick = () => { tab = b.dataset.s; draw(); });
   $('seconds').oninput = $('fit').onchange = changed;
