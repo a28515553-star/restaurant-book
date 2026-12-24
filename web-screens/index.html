@@ -14,8 +14,10 @@
   .center { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
   [hidden] { display: none !important; }
   #show { background: #000; }
-  #awake video { width: 100%; height: 100%; }
-  #slides { background: #000; }
+  #show { cursor: none; }
+  #film { width: 100%; height: 100%; background: #000; }
+  #hint { position: absolute; bottom: 4vh; left: 50%; transform: translateX(-50%); padding: 1vmin 4vmin; border-radius: 6vmin;
+    background: #E39B2D; color: #0F2523; font-weight: bold; opacity: 1; white-space: nowrap; }
   .slide { opacity: 0; transition: opacity .8s linear; }
   .slide.on { opacity: 1; }
   .slide img, .slide video { width: 100%; height: 100%; display: block; }
@@ -43,14 +45,14 @@
   <p id="auto"></p>
 </div>
 <div id="show" class="full" hidden>
-  <!-- فيديو مغطّى يشتغل دايم: بدونه تطلع شاشة توقف webOS بعد دقيقتين على الصور الثابتة -->
-  <div id="awake" class="full"></div>
   <div id="slides" class="full"></div>
   <div id="empty" class="full center" hidden>
     <p>الشاشة</p><b id="num"></b>
     <p>الصفحة شغالة. الصور بتظهر هنا لحالها أول ما تنضاف.</p>
     <p id="uptime" style="margin-top:3vmin"></p>
   </div>
+  <video id="film" class="full" loop playsinline preload="auto" hidden></video>
+  <p id="hint" hidden>اضغط OK لملء الشاشة</p>
 </div>
 <script>
 (function () {
@@ -69,26 +71,30 @@
     if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(function () {});
   }
 
-  // نوقفه وقت عرض فيديو حقيقي، لأن بعض الشاشات ما تشغّل فيديوين مع بعض
-  var awakeAt = -1;
-  function awake(on) {
-    var v = $('awake').firstChild;
-    if (!on) {
-      if (v) { v.pause(); v.innerHTML = ''; v.removeAttribute('src'); v.load(); $('awake').removeChild(v); }
-      return;
-    }
-    if (!v) {
-      v = document.createElement('video');
-      v.muted = true; v.loop = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
-      v.innerHTML = '<source src="awake.mp4" type="video/mp4"><source src="awake.webm" type="video/webm">';
-      $('awake').appendChild(v); awakeAt = -1;
-    }
-    var p = v.play(); if (p && p.catch) p.catch(function () {});
+  // الوضع الأساسي: فيديو واحد متكرر ملء الشاشة، لأن شاشة توقف webOS ما تطلع إلا بدونه. الصور تحته احتياط.
+  var film = '', filmAt = -1, pressed = false;
+  function playFilm() {
+    var v = $('film');
+    v.muted = !pressed; // الصوت صامت أصلاً، لكن الشاشة تعتبره فيديو عادي بعد ضغطة الريموت
+    var p = v.play();
+    if (p && p.catch) p.catch(function () { if (!v.muted) { v.muted = true; var q = v.play(); if (q && q.catch) q.catch(function () {}); } });
   }
-  function checkAwake() {
-    var v = $('awake').firstChild;
-    if (!v) return;
-    if (v.currentTime === awakeAt) { awake(false); awake(true); } else awakeAt = v.currentTime;
+  function setFilm(src) {
+    if (src === film) return;
+    film = src; filmAt = -1;
+    var v = $('film');
+    v.hidden = !src;
+    if (src) { v.src = src; playFilm(); } else { v.pause(); v.removeAttribute('src'); v.load(); }
+  }
+  function checkFilm() { // علّق أو انقطع التحميل: نعيد تشغيله
+    var v = $('film');
+    if (!film) return;
+    if (v.error || v.currentTime === filmAt) { v.src = film; filmAt = -1; playFilm(); } else filmAt = v.currentTime;
+  }
+  function press() { pressed = true; fullscreen(); if (film) playFilm(); }
+  function hint() {
+    var el = document.documentElement;
+    $('hint').hidden = !(el.requestFullscreen || el.webkitRequestFullscreen) || !!(document.fullscreenElement || document.webkitFullscreenElement);
   }
 
   function text(cls, value) {
@@ -99,10 +105,9 @@
     clearTimeout(timer);
     var list = data.screens[screen] || [];
     $('empty').hidden = list.length > 0;
-    if (!list.length) { if (current) drop(current); current = null; awake(true); return; }
+    if (!list.length) { if (current) drop(current); current = null; return; }
     index = (index + 1) % list.length;
     var item = list[index], mine = ++turn, only = list.length === 1;
-    if (item.type === 'video') awake(false);
     var box = document.createElement('div'), media = document.createElement(item.type === 'video' ? 'video' : 'img');
     box.className = 'slide full';
     media.style.objectFit = data.fit;
@@ -123,7 +128,6 @@
       clearTimeout(timer);
       if (item.type === 'image' && !only) timer = setTimeout(next, data.seconds * 1000);
       if (item.type === 'video') watch(media, mine);
-      else setTimeout(function () { if (mine === turn) awake(true); }, 1500); // بعد ما ينشال الفيديو السابق
     }
     function failed() {
       if (mine !== turn) return;
@@ -171,6 +175,9 @@
     }).then(function (body) {
       if (body === raw) return;
       data = JSON.parse(body); raw = body; index = -1; failures = 0;
+      var ready = (data.videos || {})[screen] || '';
+      if (ready) { clearTimeout(timer); turn++; $('slides').innerHTML = ''; current = null; $('empty').hidden = true; setFilm(ready); return; }
+      setFilm('');
       // ننظف أي ملف كان يتحمّل، ونترك المعروض لين يجهز الجديد
       [].slice.call($('slides').children).forEach(function (b) { if (b !== current) drop(b); });
       next();
@@ -186,19 +193,20 @@
     screen = s; remember(s); started = Date.now();
     clearInterval(countdown);
     $('pick').hidden = true; $('show').hidden = false; $('num').textContent = s;
-    keepAwake(); awake(true); tick(); refresh();
-    setInterval(refresh, 15000); setInterval(tick, 10000); setInterval(checkAwake, 15000);
+    keepAwake(); hint(); tick(); refresh();
+    setInterval(refresh, 15000); setInterval(tick, 10000); setInterval(checkFilm, 15000);
   }
 
   var countdown = 0, buttons = document.querySelectorAll('#pick button');
   [].forEach.call(buttons, function (b) {
-    b.onclick = function () { fullscreen(); start(b.getAttribute('data-s')); };
+    b.onclick = function () { press(); start(b.getAttribute('data-s')); };
   });
   document.addEventListener('keydown', function (e) {
-    if (screen) { if (e.keyCode === 13) fullscreen(); return; }
+    if (screen) { if (e.keyCode === 13) press(); return; }
     if (e.keyCode === 37 || e.keyCode === 39) buttons[document.activeElement === buttons[0] ? 1 : 0].focus();
   });
-  $('show').onclick = fullscreen;
+  $('show').onclick = press;
+  document.addEventListener('fullscreenchange', hint); document.addEventListener('webkitfullscreenchange', hint);
   document.addEventListener('visibilitychange', function () { if (screen && !document.hidden) keepAwake(); });
 
   var asked = (/[?&]s=([12])\b/.exec(location.search) || [])[1], saved = remembered();

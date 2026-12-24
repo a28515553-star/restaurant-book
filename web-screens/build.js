@@ -1,4 +1,4 @@
-// يجهّز صفحة الشاشات: node build.js <مجلد الإخراج>
+// يجهّز صفحة الشاشات: node build.js <مجلد الإخراج> [رابط الموقع المنشور]
 // ينسخ صور وفيديوهات مجلدي 1 و 2 ويكتب playlist.json بترتيب settings.order، والباقي حسب اسم الملف.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 
@@ -8,7 +8,7 @@ function build(src, out) {
   const settings = JSON.parse(fs.readFileSync(path.join(src, 'settings.json'), 'utf8'));
   const playlist = { seconds: settings.seconds || 8, fit: settings.fit === 'cover' ? 'cover' : 'contain', screens: {} };
   fs.mkdirSync(out, { recursive: true });
-  for (const f of ['index.html', 'awake.mp4', 'awake.webm']) fs.copyFileSync(path.join(src, f), path.join(out, f));
+  fs.copyFileSync(path.join(src, 'index.html'), path.join(out, 'index.html'));
   fs.cpSync(path.join(src, 'control'), path.join(out, 'control'), { recursive: true });
   // صفحة التحكم تعرف منه أن نشرتها وصلت
   fs.writeFileSync(path.join(out, 'version.json'), JSON.stringify({ published: settings.published || 0 }));
@@ -31,12 +31,16 @@ function build(src, out) {
       playlist.screens[id].push(item);
     }
   }
-  fs.writeFileSync(path.join(out, 'playlist.json'), JSON.stringify(playlist));
+  save(playlist, out);
   return playlist;
 }
 
-module.exports = { build };
-if (require.main === module) {
-  const p = build(__dirname, process.argv[2] || path.join(__dirname, '_out'));
+function save(playlist, out) { fs.writeFileSync(path.join(out, 'playlist.json'), JSON.stringify(playlist)); }
+
+module.exports = { build, save };
+if (require.main === module) (async () => {
+  const out = process.argv[2] || path.join(__dirname, '_out'), p = build(__dirname, out);
+  await require('./video.js').addVideos(p, out, process.argv[3]);
+  save(p, out);
   console.log(`الشاشة 1: ${p.screens['1'].length} ملف، الشاشة 2: ${p.screens['2'].length} ملف`);
-}
+})();
