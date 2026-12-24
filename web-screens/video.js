@@ -53,7 +53,7 @@ async function makeVideo(all, dir, out, seconds, fit) {
     for (let i = 0; i < items.length; i++) if (items[i].caption) await captionImage(items[i].caption, at('cap', i) + '.png');
     const looks = i => {
       const cap = items[i].caption;
-      return { inputs: cap ? ['-i', at('cap', i) + '.png'] : [], chain: `[0:v]${place},setsar=1,fps=${FPS}[a];` + (cap ? '[1:v]crop=1920:1080:0:0[c];[a][c]overlay=0:0' : '[a]null') };
+      return { inputs: cap ? ['-i', at('cap', i) + '.png'] : [], chain: `[0:v]${isVideo(i) ? `fps=${FPS},` : ''}${place},setsar=1[a];` + (cap ? '[1:v]crop=1920:1080:0:0[c];[a][c]overlay=0:0' : '[a]null') };
     };
     // آخر لقطة من كل ملف، عشان يذوب في اللي بعده
     for (let i = 0; i < items.length; i++) {
