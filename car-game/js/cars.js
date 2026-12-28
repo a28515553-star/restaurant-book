@@ -1,0 +1,60 @@
+import * as T from '../vendor/three.bundle.js';
+import A, { loadHi } from './assets.js';
+
+export const lightGain = { uHead: { value: 1 } };
+const paint = () => new T.MeshPhysicalMaterial({ vertexColors: true, metalness: .35, roughness: .38, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.15 });
+const trim = () => new T.MeshStandardMaterial({ vertexColors: true, metalness: .1, roughness: .72 });
+const metal = () => new T.MeshStandardMaterial({ vertexColors: true, metalness: .9, roughness: .28 });
+const glass = () => new T.MeshPhysicalMaterial({ color: '#0b1012', metalness: .1, roughness: .03, transparent: true, opacity: .66, side: T.DoubleSide, forceSinglePass: true, depthWrite: false, envMapIntensity: 1.6, clearcoat: 1 });
+/** lamps: red vertices glow with the brake, the others with the headlights. colour attribute r = brake, g = head */
+function lamp(inst) {
+  const m = new T.MeshBasicMaterial({ vertexColors: true });
+  m.userData.brake = { value: 0 };
+  m.onBeforeCompile = s => {
+    s.uniforms.uHead = lightGain.uHead; s.uniforms.uBrake = m.userData.brake;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aBrake; uniform float uHead,uBrake;').replace('#include <color_vertex>', `vColor=vec4(color,1.0); { float red=step(color.g*2.2,color.r)*step(color.b*2.2,color.r); float br=${inst ? 'aBrake' : 'uBrake'}; vColor.rgb*=mix(.75+uHead*2.6,.45+uHead*.9+br*5.0,red); }`);
+  };
+  m.customProgramCacheKey = () => 'lamp' + inst; return m;
+}
+const M = { paint: paint(), trim: trim(), metal: metal(), glass: glass(), light: lamp(true) };
+const PARTS = ['paint', 'trim', 'metal', 'light', 'plate', 'glass'];
+const MAT = p => M[p === 'plate' ? 'trim' : p];
+/** soft contact shadow: the sun's shadow map alone leaves cars floating */
+const blob = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d'); g.filter = 'blur(9px)'; g.fillStyle = '#000'; g.fillRect(13, 14, 38, 100); const m = new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, opacity: .8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); return { g: new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m }; })();
+const BLOB = [1.5, 1.22];
+
+/** every traffic / parked car of one model, drawn with one instanced mesh per material */
+class Model {
+  constructor(id, max, scene) {
+    const g = A.cars[id].lo; this.meta = A.meta[id]; this.n = 0; this.max = max; this.meshes = []; this.wheels = [];
+    const mk = (geo, mat, count, color) => { const m = new T.InstancedMesh(geo, mat, count); m.frustumCulled = false; m.castShadow = mat !== M.glass; m.receiveShadow = true; if (color) m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(count * 3), 3); scene.add(m); return m; };
+    for (const p of PARTS) if (g[p]) { const m = mk(g[p], MAT(p), max, p === 'paint'); m.userData.part = p; if (p === 'light') { this.brake = new T.InstancedBufferAttribute(new Float32Array(max), 1); g[p].setAttribute('aBrake', this.brake); m.castShadow = false; } this.meshes.push(m); }
+    for (const p of ['trim', 'metal']) if (g['wheel_' + p]) this.wheels.push(mk(g['wheel_' + p], M[p], max * this.meta.wheels.length));
+  }
+}
+const q = new T.Quaternion(), e = new T.Euler(0, 0, 0, 'YXZ'), v = new T.Vector3(), one = new T.Vector3(1, 1, 1), m0 = new T.Matrix4(), m1 = new T.Matrix4(), flip = new T.Vector3(-1, 1, 1), col = new T.Color(), bs = new T.Vector3();
+export class Fleet {
+  constructor(scene, max = 34) { this.models = {}; for (const id in A.cars) this.models[id] = new Model(id, max, scene); this.sphere = new T.Sphere(new T.Vector3(), 4.5); this.blobs = new T.InstancedMesh(blob.g, blob.m, 260); this.blobs.frustumCulled = false; this.blobs.renderOrder = 2; scene.add(this.blobs); }
+  begin(cam, frustum, far) { this.cam = cam; this.fr = frustum; this.far = far; this.b = 0; for (const k in this.models) this.models[k].n = 0; }
+  /** car: {id,x,z,y,h,pitch,roll,color,brake,steer,spin} */
+  draw(c) {
+    const d = Math.hypot(c.x - this.cam.x, c.z - this.cam.z); if (d > this.far) return; this.sphere.center.set(c.x, 1, c.z); this.sphere.radius = c.id === 'city_bus' ? 9 : 4.5; if (d > 28 && !this.fr.intersectsSphere(this.sphere)) return;
+    const M0 = this.models[c.id]; if (M0.n >= M0.max) return; const i = M0.n++;
+    q.setFromEuler(e.set(c.pitch || 0, c.h, c.roll || 0)); m0.compose(v.set(c.x, c.y || 0, c.z), q, one);
+    if (this.b < 260 && d < 120) { m1.compose(v.set(c.x, (c.y || 0) + .03, c.z), q, bs.set(M0.meta.size[0] * BLOB[0], 1, M0.meta.size[2] * BLOB[1])); this.blobs.setMatrixAt(this.b++, m1); }
+    for (const m of M0.meshes) { m.setMatrixAt(i, m0); if (m.userData.part === 'paint') { col.set(c.color); m.instanceColor.setXYZ(i, col.r, col.g, col.b); } }
+    if (M0.brake) M0.brake.setX(i, c.brake ? 1 : 0);
+    const W = M0.meta.wheels, n = W.length;
+    for (let k = 0; k < n; k++) { const [x, z, r] = W[k]; q.setFromEuler(e.set((c.spin || 0) / r * (x > 0 ? 1 : 1), z > 0 && k < 2 ? c.steer || 0 : 0, 0)); m1.compose(v.set(x, r, z), q, x > 0 ? one : flip).premultiply(m0); for (const w of M0.wheels) w.setMatrixAt(i * n + k, m1); }
+  }
+  end() { this.blobs.count = this.b; this.blobs.instanceMatrix.needsUpdate = true; for (const k in this.models) { const m = this.models[k], n = m.n, w = m.meta.wheels.length; for (const x of m.meshes) { x.count = n; x.visible = n > 0; if (n) { x.instanceMatrix.needsUpdate = true; if (x.instanceColor) x.instanceColor.needsUpdate = true; } } if (n && m.brake) m.brake.needsUpdate = true; for (const x of m.wheels) { x.count = n * w; x.visible = n > 0; if (n) x.instanceMatrix.needsUpdate = true; } } }
+}
+
+/** the player's car: full detail, turning wheels, headlight beams */
+export async function heroCar(id, color) {
+  const g = await loadHi(id), meta = A.meta[id], root = new T.Group(), body = new T.Group(), mats = { paint: paint(), trim: M.trim, metal: M.metal, glass: M.glass, light: lamp(false), plate: M.trim }; root.add(body); const sh = new T.Mesh(blob.g, blob.m); sh.scale.set(meta.size[0] * BLOB[0], 1, meta.size[2] * BLOB[1]); sh.position.y = .03; sh.renderOrder = 2; root.add(sh); mats.paint.color.set(color); mats.paint.name = 'hero';
+  for (const p of PARTS) if (g[p]) { const m = new T.Mesh(g[p], mats[p]); m.castShadow = p !== 'glass' && p !== 'light'; m.receiveShadow = p !== 'glass'; body.add(m); }
+  const wheels = meta.wheels.map(([x, z, r]) => { const steer = new T.Group(), spin = new T.Group(); steer.position.set(x, r, z); if (x < 0) spin.scale.x = -1; const s = new T.Group(); s.add(spin); steer.add(s); for (const p of ['trim', 'metal']) if (g['wheel_' + p]) { const m = new T.Mesh(g['wheel_' + p], mats[p]); m.castShadow = m.receiveShadow = true; spin.add(m); } root.add(steer); return { steer, spin: s, r, x, z }; });
+  const beams = [-1, 1].map(s => { const l = new T.SpotLight('#fff1d6', 0, 70, .5, .65, 1.1), hz = meta.size[2] / 2; l.position.set(s * .6, .7, hz - .15); l.target.position.set(s * 1.1, -.1, hz + 16); root.add(l, l.target); return l; });
+  return { id, root, body, wheels, meta, mats, beams, setLights(on) { for (const b of beams) b.intensity = on ? 190 : 0; }, brake(k) { mats.light.userData.brake.value = k; }, dispose() { mats.paint.dispose(); mats.light.dispose(); } };
+}

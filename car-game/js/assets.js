@@ -1,0 +1,45 @@
+import * as T from '../vendor/three.bundle.js';
+export const CAR_IDS = ['compact_hatch', 'taxi', 'midsize_sedan', 'police_sedan', 'family_hatch', 'fastback_sedan', 'turbo_hatch', 'v8_coupe', 'compact_suv', 'large_suv', 'midsize_pickup', 'cargo_van', 'city_bus'];
+export const FACADES = ['plaster', 'brick', 'stone', 'glass', 'office', 'modern'];
+const A = { tex: {}, cars: {}, people: {}, trees: {}, env: {} };
+export default A;
+
+export async function load(renderer, onProgress) {
+  const gltf = new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder), tl = new T.TextureLoader(), exr = new T.EXRLoader();
+  const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const jobs = [], add = (u, f) => jobs.push([u, f]);
+  const tex = (key, url, srgb, wrap = true) => add(url, async () => {
+    const t = await tl.loadAsync('assets/tex/' + url); if (srgb) t.colorSpace = T.SRGBColorSpace;
+    if (wrap) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = aniso; A.tex[key] = t;
+  });
+  for (const n of [...FACADES, 'shops', 'asphalt', 'paver']) { tex(n + '_c', n + '_c.webp', true); tex(n + '_n', n + '_n.webp'); tex(n + '_o', n + '_o.webp'); }
+  tex('roof_c', 'roof_c.webp', true); tex('grass', 'grass.webp', true); tex('bark', 'bark.webp', true); tex('water_n', 'water_n.webp'); tex('worn', 'worn.webp', true);
+  for (const n of ['palm', 'leaf_ash', 'leaf_oak']) tex(n, n + '.webp', true, false);
+  for (const id of CAR_IDS) add(id, async () => { A.cars[id] = { lo: parts(await gltf.loadAsync(`assets/cars/${id}_lo.glb`)) }; });
+  for (const n of ['male', 'female']) add(n, async () => { A.people[n] = await gltf.loadAsync(`assets/people/${n}.glb`); });
+  for (const n of ['ash', 'oak']) add(n, async () => { A.trees[n] = parts(await gltf.loadAsync(`assets/trees/${n}.glb`)); });
+  for (const n of ['city', 'sunset', 'night']) add(n, async () => { const t = await exr.loadAsync(`assets/tex/env_${n}.exr`); t.mapping = T.EquirectangularReflectionMapping; A.env[n] = t; });
+  add('meta', async () => { A.meta = await (await fetch('assets/cars/cars.json')).json(); });
+  let done = 0;
+  await Promise.all(jobs.map(async ([u, f]) => { try { await f(); } catch (e) { throw new Error('تعذر تحميل ' + u + ': ' + e.message); } onProgress(++done / jobs.length); }));
+  const pm = new T.PMREMGenerator(renderer); for (const n in A.env) { const t = pm.fromEquirectangular(A.env[n]).texture; A.env[n].dispose(); A.env[n] = t; } pm.dispose();
+  A.gltf = gltf; return A;
+}
+/** full-detail body of the player's car, loaded when it is first picked */
+export async function loadHi(id) { const c = A.cars[id]; return c.hi ??= parts(await A.gltf.loadAsync(`assets/cars/${id}_hi.glb`)); }
+
+/** name -> geometry in plain float attributes, node transforms applied */
+function parts(g) {
+  const out = {}; g.scene.updateMatrixWorld(true);
+  g.scene.traverse(o => {
+    if (!o.isMesh) return; const s = o.geometry, d = new T.BufferGeometry();
+    for (const n of ['position', 'normal', 'color', 'uv']) {
+      const a = s.attributes[n]; if (!a) continue; const k = n === 'uv' ? 2 : 3, f = new Float32Array(a.count * k);
+      for (let i = 0; i < a.count; i++) for (let c = 0; c < k; c++) f[i * k + c] = a.getComponent(i, c);
+      d.setAttribute(n, new T.BufferAttribute(f, k));
+    }
+    if (s.index) d.setIndex(s.index); d.applyMatrix4(o.matrixWorld);
+    let key = o.name && !/^mesh/i.test(o.name) ? o.name : o.material.name; if (out[key]) key = o.parent.name || key + '_2'; out[key] = d;
+  });
+  return out;
+}
