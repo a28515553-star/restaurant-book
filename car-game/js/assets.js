@@ -20,8 +20,11 @@ export async function load(renderer, onProgress) {
   for (const n of ['ash', 'oak']) add(n, async () => { A.trees[n] = parts(await gltf.loadAsync(`assets/trees/${n}.glb`)); });
   for (const n of ['city', 'sunset', 'night']) add(n, async () => { const t = await exr.loadAsync(`assets/tex/env_${n}.exr`); t.mapping = T.EquirectangularReflectionMapping; A.env[n] = t; });
   add('meta', async () => { A.meta = await (await fetch('assets/cars/cars.json')).json(); });
+  // strict hosts block fetch() of blob: URLs, which the ImageBitmap path needs; plain <img> decoding is always allowed
+  const bitmap = self.createImageBitmap; self.createImageBitmap = undefined;
   let done = 0;
   await Promise.all(jobs.map(async ([u, f]) => { try { await f(); } catch (e) { throw new Error('تعذر تحميل ' + u + ': ' + e.message); } onProgress(++done / jobs.length); }));
+  self.createImageBitmap = bitmap;
   const pm = new T.PMREMGenerator(renderer); for (const n in A.env) { const t = pm.fromEquirectangular(A.env[n]).texture; A.env[n].dispose(); A.env[n] = t; } pm.dispose();
   A.gltf = gltf; return A;
 }
