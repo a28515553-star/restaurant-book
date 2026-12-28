@@ -16,6 +16,7 @@ export class Player {
   setCar(spec, hero) { this.spec = spec; this.hero = hero; this.size = hero.meta.size; const z = hero.meta.wheels.map(w => w[1]); this.a = Math.max(...z); this.b = -Math.min(...z); }
   put(x, z, h) { Object.assign(this, { x, z, h, vx: 0, vz: 0, w: 0, steer: 0 }); }
   update(dt, inp, traffic, crowd) {
+    if (!(dt > 0)) return; // a zero-length frame would divide by zero in step()
     const n = Math.max(1, Math.ceil(dt / .009)), h = dt / n; for (let i = 0; i < n; i++) this.step(h, inp); this.collide(traffic, crowd);
     this.speed = Math.hypot(this.vx, this.vz); const f = this.fwd; this.spin += f * dt; const v = Math.abs(f); let g = 1; while (g < 6 && v > GEARS[g] * this.spec.top / 62) g++; if (g !== this.gear) { this.gear = g; this.shift = .16; } this.shift = Math.max(0, (this.shift || 0) - dt);
     const lo = g > 1 ? GEARS[g - 1] * this.spec.top / 62 * .55 : 0, hi = GEARS[g] * this.spec.top / 62, want = clamp((v - lo) / (hi - lo), 0, 1) * .8 + .15 + (v < 3 ? inp.gas * .22 : 0); this.rpm = lerp(this.rpm, this.shift ? want * .75 : want, 1 - Math.exp(-dt * 9));

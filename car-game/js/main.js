@@ -90,7 +90,7 @@ function rules(dt) { // red lights
 function fine(n, t) { save.money = Math.max(0, save.money - n); ui.money(); ui.toast(`${t}: −${n.toLocaleString('ar-EG')} ريال`, 'bad'); save.store(); }
 
 let last = performance.now(), hud = 0;
-function frame(now) { requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000); fps = lerp(fps, 1000 / Math.max(1, now - last), .04); last = now; tick(dt); }
+function frame(now) { requestAnimationFrame(frame); if (!(now > last)) return; const dt = Math.min(.05, (now - last) / 1000); fps = lerp(fps, 1000 / Math.max(1, now - last), .04); last = now; tick(dt); }
 function tick(dt) {
   if (state === 'load') return; const live = state !== 'pause'; const inp = state === 'play' ? input() : { steer: state === 'menu' ? .25 : 0, gas: 0, brake: 0, hand: 1 };
   if (live) {
