@@ -140,6 +140,6 @@ export class Crowd {
       const [n, r] = CLIPS[p.clip]; if (p.clip === 'fall') { const f = p.f * (n - 1), a = Math.floor(f); S.at.aAnim.setXYZ(i, r + a, r + Math.min(n - 1, a + 1), f - a); } else { const f = (((p.ph % 1) + 1) % 1) * n, a = Math.floor(f) % n; S.at.aAnim.setXYZ(i, r + a, r + (a + 1) % n, f - Math.floor(f)); }
       S.at.aTop.setXYZ(i, p.top.r, p.top.g, p.top.b); S.at.aBot.setXYZ(i, p.bot.r, p.bot.g, p.bot.b); S.at.aSkinHair.setXY(i, p.skin, p.hair); };
     for (const p of this.people) if (!p.hidden) put(p); for (const p of extra) put(p);
-    for (const k in this.sets) { const S = this.sets[k]; S.shared.needsUpdate = true; for (const a in S.at) S.at[a].needsUpdate = true; for (const x of S.meshes) { x.count = S.n; x.visible = S.n > 0 && !x.userData.skip; } }
+    for (const k in this.sets) { const S = this.sets[k]; if (S.n) for (const a of [S.shared, ...Object.values(S.at)]) { a.clearUpdateRanges(); a.addUpdateRange(0, S.n * a.itemSize); a.needsUpdate = true; } for (const x of S.meshes) { x.count = S.n; x.visible = S.n > 0 && !x.userData.skip; } }
   }
 }

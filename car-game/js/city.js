@@ -57,13 +57,25 @@ class Props {
     const c = Math.floor((x + EDGE + P) / P) * 100 + Math.floor((z + EDGE + P) / P), k = name + '|' + c; let l = this.cells.get(k); if (!l) this.cells.set(k, l = []);
     const sc = Array.isArray(s) ? new V3(...s) : new V3(s, s, s); l.push([new M4().compose(new V3(x, y, z), new T.Quaternion().setFromAxisAngle(new V3(0, 1, 0), ry), sc), col]);
   }
-  build() {
+  /** flat: weld the small opaque things of a block into two meshes (seen near, seen far) instead of one per kind */
+  build(flat = []) {
+    const weld = new Map();
     for (const [k, l] of this.cells) {
-      const kind = this.kinds[k.split('|')[0]];
+      const [name, cell] = k.split('|'), kind = this.kinds[name];
       for (const [g, m, sh] of kind.parts) {
+        if (flat.includes(m) && g.attributes.color) { const w = cell + (kind.far > 180 ? 'f' : 'n'); (weld.get(w) || weld.set(w, []).get(w)).push([g, l]); continue; }
         const im = new T.InstancedMesh(g, m, l.length); l.forEach(([mat, col], i) => { im.setMatrixAt(i, mat); if (col) im.setColorAt(i, new T.Color(col)); });
         im.castShadow = kind.shadow && sh !== false; im.receiveShadow = sh !== false; im.computeBoundingSphere(); im.userData.far = kind.far; im.userData.sh = im.castShadow; this.scene.add(im); this.meshes.push(im);
       }
+    }
+    if (weld.size) { const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: .8 }); mat.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\n vColor.rgb*=vColor.rgb;'); }; mat.customProgramCacheKey = () => 'weld'; this.weld(weld, mat); }
+  }
+  weld(weld, mat) {
+    const v = new V3(), nm = new T.Matrix3(), c = new T.Color();
+    for (const [key, list] of weld) {
+      let n = 0, ni = 0; for (const [g, l] of list) { n += g.attributes.position.count * l.length; ni += (g.index ? g.index.count : g.attributes.position.count) * l.length; } const P = new Float32Array(n * 3), Nn = new Int8Array(n * 4), C = new Uint8Array(n * 4), I = n > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let o = 0, q = 0;
+      for (const [g, l] of list) { const a = g.attributes, k = a.position.count; for (const [M, col] of l) { nm.getNormalMatrix(M); c.set(col || '#ffffff'); if (g.index) for (let i = 0; i < g.index.count; i++) I[q++] = o + g.index.getX(i); else for (let i = 0; i < k; i++) I[q++] = o + i; for (let i = 0; i < k; i++, o++) { v.fromBufferAttribute(a.position, i).applyMatrix4(M); P[o * 3] = v.x; P[o * 3 + 1] = v.y; P[o * 3 + 2] = v.z; v.fromBufferAttribute(a.normal, i).applyMatrix3(nm).normalize(); Nn[o * 4] = v.x * 127; Nn[o * 4 + 1] = v.y * 127; Nn[o * 4 + 2] = v.z * 127; C[o * 4] = Math.min(255, Math.sqrt(a.color.getX(i) * c.r) * 255); C[o * 4 + 1] = Math.min(255, Math.sqrt(a.color.getY(i) * c.g) * 255); C[o * 4 + 2] = Math.min(255, Math.sqrt(a.color.getZ(i) * c.b) * 255); } } }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(Nn, 4, true)); g.setAttribute('color', new T.BufferAttribute(C, 4, true)); g.setIndex(new T.BufferAttribute(I, 1)); g.computeBoundingSphere(); const m = new T.Mesh(g, mat), far = key.endsWith('f'); m.boundingSphere = g.boundingSphere; m.receiveShadow = true; m.castShadow = far; m.userData.far = far ? 330 : 150; m.userData.sh = far; this.scene.add(m); this.meshes.push(m);
     }
   }
   cull(p, scale) { for (const m of this.meshes) { const s = m.boundingSphere; const d = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius; m.visible = d < m.userData.far * scale; m.castShadow = m.userData.sh && d < 70 * scale; } }
@@ -284,7 +296,8 @@ export function buildCity(scene, quality) {
   // light pools under the lamps at night
   const pc = document.createElement('canvas'); pc.width = pc.height = 128; const pg = pc.getContext('2d'), gr = pg.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,205,140,.75)'); gr.addColorStop(.35, 'rgba(255,190,120,.32)'); gr.addColorStop(1, 'rgba(255,180,100,0)'); pg.fillStyle = gr; pg.fillRect(0, 0, 128, 128);
   const poolMat = new T.MeshBasicMaterial({ map: new T.CanvasTexture(pc), transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: .5, fog: false }), pools = new T.InstancedMesh(new T.PlaneGeometry(19, 19).rotateX(-Math.PI / 2), poolMat, lamps.length); lamps.forEach(([x, z], i) => pools.setMatrixAt(i, new M4().makeTranslation(x, CURB + .06, z))); pools.renderOrder = 2; pools.visible = false; pools.frustumCulled = false; scene.add(pools);
-  props.build();
+  props.build(quality.cheap ? [matte, metal] : []);
+  scene.traverse(o => { if (o !== scene) { o.updateMatrix(); o.matrixAutoUpdate = false; } }); // nothing here moves
 
   return {
     solids, props, lamps, parked, benches, ped, road, asphalt,

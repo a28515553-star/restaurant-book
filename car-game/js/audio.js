@@ -18,12 +18,14 @@ const ENGINES = {
 export class Sound {
   constructor() { this.on = true; this.buf = {}; this.voices = []; this.kind = 'car'; this.stepT = 0; this.steps = new Map(); }
   gain(v, to) { const g = this.ctx.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }
+  /** decode everything while the menu is up, so the first metres are not spent on it */
+  preload() { return this.pre ??= (async () => { const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!O) return; const x = new O(1, 1, 44100); for (const n of [...Object.keys(LOOPS), ...SHOTS]) try { this.buf[n] = await x.decodeAudioData(await (await fetch(`assets/sound/${n}.mp3`)).arrayBuffer()); } catch { /* a missing sound is not worth stopping for */ } })(); }
   async start() {
     if (this.ctx) { this.ctx.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const x = this.ctx = new C({ latencyHint: 'interactive' });
     const cmp = x.createDynamicsCompressor(); cmp.threshold.value = -14; cmp.ratio.value = 5; cmp.connect(x.destination); this.out = this.gain(this.on ? .9 : 0, cmp);
     const nb = x.createBuffer(1, x.sampleRate * 2, x.sampleRate), d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.noise = nb;
     const ns = x.createBufferSource(); ns.buffer = nb; ns.loop = true; this.wf = x.createBiquadFilter(); this.wf.type = 'bandpass'; this.wf.frequency.value = 500; this.wf.Q.value = .5; this.wind = this.gain(0, this.out); ns.connect(this.wf).connect(this.wind); ns.start();
-    await Promise.all([...Object.keys(LOOPS), ...SHOTS].map(async n => { try { this.buf[n] = await x.decodeAudioData(await (await fetch(`assets/sound/${n}.mp3`)).arrayBuffer()); } catch { /* a missing sound is not worth stopping for */ } }));
+    await this.preload();
     this.shape = x.createWaveShaper(); this.lp = x.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.Q.value = .7; this.eng = this.gain(0, this.out); this.mix = this.gain(1); this.mix.connect(this.shape).connect(this.lp).connect(this.eng); this.ready = true; this.engine(this.kind);
     const quiet = n => { const l = this.loop(n, this.out); return l; }; this.skid = quiet('skid'); this.squeal = quiet('skid2'); this.roll = quiet('roll'); this.city = quiet('city'); this.nite = quiet('night'); this.horns = { car: quiet('hornl_a'), bike: quiet('hornl_b') };
     this.voices = Array.from({ length: 4 }, () => this.voice()); this.sirens = [0, 1].map(() => this.siren()); this.play('car_start-1', .7);

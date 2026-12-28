@@ -1,6 +1,7 @@
 import { N, P, HALF, SPECIAL, EDGE, nodeX } from './config.js';
 import { GARAGE } from './player.js';
 const $ = i => document.getElementById(i), ar = n => Math.round(n).toLocaleString('ar-EG');
+const seen = {}, put = (id, t) => { if (seen[id] !== t) { seen[id] = t; $(id).textContent = t; } };
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2l3 6.6 7.2.8-5.3 4.9 1.4 7.1L12 17.8 5.7 21.4l1.4-7.1L1.8 9.4 9 8.6z"/></svg>';
 
 export class UI {
@@ -13,8 +14,8 @@ export class UI {
     if (way) { g.beginPath(); way.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x - pl.x, y - pl.z)); g.lineWidth = 5.5; g.lineJoin = g.lineCap = 'round'; g.strokeStyle = '#ffc52e'; g.stroke(); }
     const dot = (x, y, c, r) => { let dx = x - pl.x, dz = y - pl.z; const d = Math.hypot(dx, dz), m = 84; if (d > m) { dx *= m / d; dz *= m / d; } g.beginPath(); g.arc(dx, dz, r, 0, 7); g.fillStyle = c; g.fill(); g.lineWidth = 1.6; g.strokeStyle = '#14181b'; g.stroke(); }; if (ride) dot(ride.to.x, ride.to.z, '#ff5a36', 5.5); else for (const w of wait) dot(w.s.x, w.s.z, '#39d08c', 5); for (const d of dots) dot(d[0], d[1], d[2], 4.6); g.restore();
     g.save(); g.translate(W / 2, W * .62); g.beginPath(); g.moveTo(0, -11 * W / 190); g.lineTo(7 * W / 190, 8 * W / 190); g.lineTo(0, 4 * W / 190); g.lineTo(-7 * W / 190, 8 * W / 190); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#14181b'; g.stroke(); g.restore(); }
-  speed(v, gear, rev, rpm) { const k = Math.min(240, v * 3.6); $('kmh').textContent = ar(k); $('needle').style.transform = `rotate(${-120 + k}deg)`; $('gear').textContent = rev ? 'R' : ar(gear); $('rpm').style.strokeDashoffset = 100 - rpm * 100; }
-  guide(ang, dist, name, ride) { $('nav').hidden = !name; if (!name) return; $('arrow').style.transform = `rotate(${ang}rad)`; $('dist').textContent = dist > 950 ? (dist / 1000).toLocaleString('ar-EG', { maximumFractionDigits: 1 }) + ' كم' : ar(Math.round(dist / 10) * 10) + ' م'; $('dest').textContent = ride ? name : 'راكب عند ' + name; }
+  speed(v, gear, rev, rpm) { const k = Math.min(240, v * 3.6); put('kmh', ar(k)); $('needle').style.transform = `rotate(${-120 + k}deg)`; put('gear', rev ? 'R' : ar(gear)); $('rpm').style.strokeDashoffset = 100 - rpm * 100; }
+  guide(ang, dist, name, ride) { $('nav').hidden = !name; if (!name) return; $('arrow').style.transform = `rotate(${ang}rad)`; put('dist', dist > 950 ? (dist / 1000).toLocaleString('ar-EG', { maximumFractionDigits: 1 }) + ' كم' : ar(Math.round(dist / 10) * 10) + ' م'); put('dest', ride ? name : 'راكب عند ' + name); }
   timer(r) { const e = $('clock'); e.hidden = !r; if (!r) return; const t = Math.max(0, r.t), m = Math.floor(t / 60), s = Math.floor(t % 60); e.textContent = r.t < 0 ? 'متأخر' : ar(m) + ':' + String(s).padStart(2, '0').replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]); e.classList.toggle('low', r.t < 12); }
   money() { for (const e of document.querySelectorAll('.cash')) e.textContent = ar(this.save.money) + ' ريال'; }
   show(id, ms) { const e = $(id); e.classList.add('on'); clearTimeout(this.timers[id]); this.timers[id] = setTimeout(() => e.classList.remove('on'), ms); }
