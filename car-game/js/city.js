@@ -259,9 +259,9 @@ export function buildCity(scene, quality) {
     const ni = i + dx, nj = j + dz, out0 = ni < 0 || nj < 0 || ni > N || nj > N ? 10.9 : 15.8; // far side of the junction
     const rx = -dz, rz = dx, x = nodeX(i) + dx * out0 + rx * (HALF + .6), z = nodeX(j) + dz * out0 + rz * (HALF + .6), ry = Math.atan2(-rx, -rz); // arm reaches over the lanes
     props.put('signal', x, CURB, z, ry); solids.post(x, z, .18);
-    for (const [out, y] of [[4.6, 5.2], [0, 2.9]]) for (let c = 0; c < 3; c++) heads.push({ i, j, ax: dx ? 1 : 0, c, m: new M4().makeTranslation(x - rx * out - dx * .17, CURB + y + .37 - c * .37, z - rz * out - dz * .17) });
+    for (const [out, y] of [[4.6, 5.2], [0, 2.9]]) for (let c = 0; c < 3; c++) heads.push({ i, j, ax: dx ? 1 : 0, c, m: new M4().makeRotationY(Math.atan2(-dx, -dz)).setPosition(x - rx * out - dx * .17, CURB + y + .37 - c * .37, z - rz * out - dz * .17) });
   }
-  const bulbs = new T.InstancedMesh(new T.SphereGeometry(.14, 10, 8), new T.MeshBasicMaterial({ toneMapped: true }), heads.length); bulbs.frustumCulled = false; heads.forEach((h, k) => bulbs.setMatrixAt(k, h.m)); scene.add(bulbs);
+  const bulbs = new T.InstancedMesh(new T.SphereGeometry(.14, 7, 3, 0, 6.3, 0, 1.6).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ toneMapped: true }), heads.length); bulbs.frustumCulled = false; heads.forEach((h, k) => bulbs.setMatrixAt(k, h.m)); scene.add(bulbs);
   const ON = [new T.Color(6, .25, .12), new T.Color(5, 2.6, .2), new T.Color(.25, 4.5, 1.2)], OFF = [new T.Color('#3a0c0a'), new T.Color('#3a2a08'), new T.Color('#08301a')]; let sigKey = '';
   function updateSignals(t) { const k = [0, 1].flatMap(o => [0, 1].map(a => signal(o, 0, a, t).s)).join(''); if (k === sigKey) return; sigKey = k; heads.forEach((h, q) => bulbs.setColorAt(q, signal(h.i, h.j, h.ax, t).s === h.c ? ON[h.c] : OFF[h.c])); bulbs.instanceColor.needsUpdate = true; }
 

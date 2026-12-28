@@ -128,3 +128,43 @@ THE SOFTWARE.
 
 ```
 
+## تسجيلات المحركات والكفرات والتصادم والخطوات
+
+من الحزمة `@adatechnology/game-audio` 0.16.13. قُصّت وعُدّل مستواها وحُوّلت إلى mp3، وحلقات التكرار دُمج طرفاها. تراخيص CC-BY هي CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+
+| التسجيل | المؤلف | الرخصة | المصدر |
+|---|---|---|---|
+| ambience_city_day_01 | Oculus VR, LLC ("Oculus Audio Pack 01", via github.com/facebookincubator/Meta-open-sound) | CC-BY | https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/ |
+| ambience_night_01 | Oculus VR, LLC ("Oculus Audio Pack 01", via github.com/facebookincubator/Meta-open-sound) | CC-BY | https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/ |
+| body_fall_01 | Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds |
+| footstep_concrete_walk_01 | Oculus VR, LLC ("Oculus Audio Pack 01", via github.com/facebookincubator/Meta-open-sound) | CC-BY | https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/ |
+| footstep_concrete_walk_02 | Oculus VR, LLC ("Oculus Audio Pack 01", via github.com/facebookincubator/Meta-open-sound) | CC-BY | https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/ |
+| footstep_concrete_walk_03 | Oculus VR, LLC ("Oculus Audio Pack 01", via github.com/facebookincubator/Meta-open-sound) | CC-BY | https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/ |
+| footstep_concrete_walk_04 | Oculus VR, LLC ("Oculus Audio Pack 01", via github.com/facebookincubator/Meta-open-sound) | CC-BY | https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/ |
+| player_hurt_female_02 | Oculus VR, LLC ("Oculus Audio Pack 01", via github.com/facebookincubator/Meta-open-sound) | CC-BY | https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/ |
+| player_hurt_male_01 | Oculus VR, LLC ("Oculus Audio Pack 01", via github.com/facebookincubator/Meta-open-sound) | CC-BY | https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/ |
+| scream_02 | Oculus VR, LLC ("Oculus Audio Pack 01", via github.com/facebookincubator/Meta-open-sound) | CC-BY | https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/ |
+| air_brake_02 | Filmscore (hydraulic truck brakes, tail cut) | CC0 | https://freesound.org/people/Filmscore/sounds/823069/ |
+| car_door_open_01 | Oculus VR, LLC ("Oculus Audio Pack 01", via github.com/facebookincubator/Meta-open-sound) | CC-BY | https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/ |
+| car_door_shut_01 | Oculus VR, LLC ("Oculus Audio Pack 01", via github.com/facebookincubator/Meta-open-sound) | CC-BY | https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/ |
+| car_gear_shift_01 | Oculus VR, LLC ("Oculus Audio Pack 01", via github.com/facebookincubator/Meta-open-sound) | CC-BY | https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/ |
+| crash_dent_03 | Feed_ | CC0 | https://freesound.org/people/Feed_/sounds/545692/ |
+| crash_dent_05 | dslrguide (metal hit, cut) | CC0 | https://freesound.org/people/dslrguide/sounds/321482/ |
+| crash_dent_06 | craigsmith (two cars crash foley, cut) | CC0 | https://freesound.org/people/craigsmith/sounds/675466/ |
+| crash_fold_01 | CogFireStudios (crash, tail cut) | CC0 | https://freesound.org/people/CogFireStudios/sounds/420356/ |
+| crash_fold_04 | craigsmith (car hits two phone booths, metal and glass, cut) | CC0 | https://freesound.org/people/craigsmith/sounds/675911/ |
+| crash_wreck_01 | magnuswaker (car crash with glass, tail cut) | CC0 | https://freesound.org/people/magnuswaker/sounds/592388/ |
+| crash_wreck_03 | CAT-FOX_ALEX (car crash impact, cut) | CC0 | https://freesound.org/people/CAT-FOX_ALEX/sounds/862565/ |
+| engine_loop_bike_idle_02 | golovlev.sound (BMW motorcycle idling, steady part cut) | CC0 | https://freesound.org/people/golovlev.sound/sounds/632219/ |
+| engine_loop_car_high_01 | Oculus VR, LLC ("Oculus Audio Pack 01", via github.com/facebookincubator/Meta-open-sound) | CC-BY | https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/ |
+| engine_loop_car_idle_01 | Oculus VR, LLC ("Oculus Audio Pack 01", via github.com/facebookincubator/Meta-open-sound) | CC-BY | https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/ |
+| engine_loop_truck_idle_01 | chungus43A (diesel engine idling, steady part cut) | CC0 | https://freesound.org/people/chungus43A/sounds/705386/ |
+| horn_bike_03 | 13FPanska_Mikova_Adela (Simson moped horn, cut) | CC0 | https://freesound.org/people/13FPanska_Mikova_Adela/sounds/378351/ |
+| horn_bike_05 | loganzsound (motorbike horn, cut) | CC0 | https://freesound.org/people/loganzsound/sounds/774253/ |
+| horn_car_01 | Iamgiorgio (cut) | CC0 | https://freesound.org/people/Iamgiorgio/sounds/371833/ |
+| horn_car_02 | danlucaz (cut) | CC0 | https://freesound.org/people/danlucaz/sounds/517673/ |
+| horn_car_03 | DuranBurrus (cut) | CC0 | https://freesound.org/people/DuranBurrus/sounds/547667/ |
+| horn_truck_02 | kyles (school bus horn, cut) | CC0 | https://freesound.org/people/kyles/sounds/451697/ |
+| tire_roll_gravel_loop_02 | BenDrain (car driving on gravel, cut) | CC0 | https://freesound.org/people/BenDrain/sounds/487828/ |
+| tire_skid_asphalt_loop_03 | audible-edge (tyre squeal, cut) | CC0 | https://freesound.org/people/audible-edge/sounds/71738/ |
+| tire_skid_asphalt_loop_04 | martian (car skidding in a car park, cut) | CC0 | https://freesound.org/people/martian/sounds/178889/ |

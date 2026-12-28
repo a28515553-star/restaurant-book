@@ -23,13 +23,16 @@ function pose(clip, p) {
   if (clip === 'wave') { o.R_UpperArm = rot(Z, -78 + 5 * s); o.R_Forearm = rot(Z, -38 + 26 * s); o.Head = rot(X, -4); }
   if (clip === 'sit') { leg('L', 84, 80, 0, 7); leg('R', 82, 76, 0, 8); arm('L', 26, 46, 2, 18); arm('R', 26, 46, 2, 18); o.Head = rot(Y, 12 * s); o.y = -.44; }
   if (clip === 'drive') { leg('L', 72, 62, 0, 6); leg('R', 70, 55, 0, 6); arm('L', 58, 38, 6, 12); arm('R', 56, 40, 6, 12); o.Spine = rot(X, -12); o.Head = rot(X, 8); o.y = -.44; }
+  if (clip === 'ride') { leg('L', 66, 88, 12, 17); leg('R', 66, 88, 12, 17); arm('L', 62, 26, 9, 16); arm('R', 62, 26, 9, 16); o.Spine = rot(X, 14); o.Spine1 = rot(X, 10); o.Head = rot(X, -20); o.y = -.2; }
   if (clip === 'fall') { const k = p * p * (3 - 2 * p); leg('L', 26 * k, 40 * k, 0, 14 * k); leg('R', -8 * k, 22 * k, 0, 16 * k); arm('L', 20 * k, 20 + 20 * k, 62 * k); arm('R', -10 * k, 20 + 50 * k, 48 * k); o.root = rot(X, -86 * k); o.Head = rot(Y, 24 * k); }
   return o;
 }
-export const CLIPS = { walk: [32], idle: [24], run: [20], phone: [12], wave: [16], sit: [8], drive: [1], fall: [14] };
+export const CLIPS = { walk: [32], idle: [24], run: [20], phone: [12], wave: [16], sit: [8], drive: [1], ride: [1], fall: [14] };
 { let r = 0; for (const k in CLIPS) { CLIPS[k].push(r); r += CLIPS[k][0]; } }
 const ROWS = Object.values(CLIPS).reduce((a, c) => a + c[0], 0), STRIDE = { walk: 1.42, run: 2.5 };
 
+/** where the head sits in the riding pose, for the helmet */
+export const RIDER = { y: 1.4, z: .2 };
 function bake(gltf) {
   const root = gltf.scene; root.updateMatrixWorld(true); const skins = []; root.traverse(o => o.isSkinnedMesh && skins.push(o)); const bones = skins[0].skeleton.bones, bi = new Map(bones.map((b, i) => [b, i]));
   const all = []; root.traverse(o => { if (!o.isSkinnedMesh && o !== root) all.push(o); }); const rest = new Map(); for (const b of [root, ...all]) { const q = new Q(), p = new V3(), s = new V3(); b.matrixWorld.decompose(p, q, s); rest.set(b, { q, p, local: b.position.clone(), world: b.matrixWorld.clone() }); }
@@ -39,13 +42,13 @@ function bake(gltf) {
     const pass = dy => { for (const b of all) { const par = acc.get(b.parent) || new Q(); let a = par.clone(); const nm = short(b.name); if (b === hips && ps.root) a.multiply(ps.root); if (ps[nm]) a.multiply(ps[nm]); acc.set(b, a); const wq = a.clone().multiply(rest.get(b).q), pr = rest.get(b.parent), pq = (acc.get(b.parent) || new Q()).clone().multiply(pr ? pr.q : new Q()); b.quaternion.copy(pq.invert().multiply(wq)); } hips.position.copy(rest.get(hips).local); root.updateMatrixWorld(true); if (dy) { const p = hips.getWorldPosition(new V3()); p.y += dy; hips.parent.worldToLocal(p); hips.position.copy(p); root.updateMatrixWorld(true); } };
     pass(0); let dy = 0; const low = b => b.getWorldPosition(new V3()).y - rest.get(b).p.y;
     if (clip === 'fall') { const t = f / (n - 1); dy = -(rest.get(hips).p.y - .13) * t * t * (3 - 2 * t); } else if (ps.y) dy = ps.y; else { dy = -Math.min(...feet.map(low)); if (clip === 'run') dy += .035; }
-    pass(dy); for (let i = 0; i < bones.length; i++) { m.multiplyMatrices(bones[i].matrixWorld, skins[0].skeleton.boneInverses[i]); const e = m.elements, o = ((r0 + f) * w + i * 3) * 4; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) data[o + r * 4 + c] = e[c * 4 + r]; }
+    pass(dy); if (clip === 'ride') { const hb = all.find(b => short(b.name) === 'Head'); if (hb) Object.assign(RIDER, { y: hb.getWorldPosition(new V3()).y, z: hb.getWorldPosition(new V3()).z }); } for (let i = 0; i < bones.length; i++) { m.multiplyMatrices(bones[i].matrixWorld, skins[0].skeleton.boneInverses[i]); const e = m.elements, o = ((r0 + f) * w + i * 3) * 4; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) data[o + r * 4 + c] = e[c * 4 + r]; }
   } }
   for (const b of all) { b.position.copy(rest.get(b).local); } // back to rest for the height attribute
   const tex = new T.DataTexture(data, w, ROWS, T.RGBAFormat, T.FloatType); tex.needsUpdate = true;
   const restMats = bones.map((b, i) => rest.get(b).world.clone().multiply(skins[0].skeleton.boneInverses[i])), t1 = new V3(), t2 = new V3();
   const parts = skins.map(s => { const g = new T.BufferGeometry(), src = s.geometry, n = src.attributes.position.count, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), si = new Float32Array(n * 4), sw = new Float32Array(n * 4), hy = new Float32Array(n), nm = new T.Matrix3().getNormalMatrix(s.bindMatrix), at = (a, i, k, d) => a ? a.getComponent(i, k) : d;
-    for (let i = 0; i < n; i++) { t1.fromBufferAttribute(src.attributes.position, i).applyMatrix4(s.bindMatrix); pos.set([t1.x, t1.y, t1.z], i * 3); let sum = 0; for (let k = 0; k < 4; k++) { si[i * 4 + k] = at(src.attributes.skinIndex, i, k, 0); sum += sw[i * 4 + k] = at(src.attributes.skinWeight, i, k, 0); } let y = 0; for (let k = 0; k < 4; k++) { sw[i * 4 + k] /= sum || 1; if (sw[i * 4 + k]) y += t2.copy(t1).applyMatrix4(restMats[si[i * 4 + k]]).y * sw[i * 4 + k]; } hy[i] = y; t2.fromBufferAttribute(src.attributes.normal, i).applyMatrix3(nm).normalize(); nor.set([t2.x, t2.y, t2.z], i * 3); uv[i * 2] = at(src.attributes.uv, i, 0, 0); uv[i * 2 + 1] = at(src.attributes.uv, i, 1, 0); }
+    for (let i = 0; i < n; i++) { t1.fromBufferAttribute(src.attributes.position, i).applyMatrix4(s.bindMatrix); pos.set([t1.x, t1.y, t1.z], i * 3); let sum = 0; for (let k = 0; k < 4; k++) { si[i * 4 + k] = at(src.attributes.skinIndex, i, k, 0); sum += sw[i * 4 + k] = at(src.attributes.skinWeight, i, k, 0); } let y = 0; for (let k = 0; k < 4; k++) { sw[i * 4 + k] /= sum || 1; if (sw[i * 4 + k]) y += t2.copy(t1).applyMatrix4(restMats[si[i * 4 + k]]).y * sw[i * 4 + k]; } hy[i] = y; for (const [u, w] of [[0, 1], [2, 3], [0, 2], [1, 3], [1, 2]]) if (sw[i * 4 + w] > sw[i * 4 + u]) { const o1 = i * 4 + u, o2 = i * 4 + w; [sw[o1], sw[o2]] = [sw[o2], sw[o1]]; [si[o1], si[o2]] = [si[o2], si[o1]]; } t2.fromBufferAttribute(src.attributes.normal, i).applyMatrix3(nm).normalize(); nor.set([t2.x, t2.y, t2.z], i * 3); uv[i * 2] = at(src.attributes.uv, i, 0, 0); uv[i * 2 + 1] = at(src.attributes.uv, i, 1, 0); }
     // quantised uvs carry their scale in the texture transform
     const mp = s.material.map; if (mp && (mp.repeat.x !== 1 || mp.offset.x || mp.offset.y)) { mp.updateMatrix(); const v2 = new T.Vector2(); for (let i = 0; i < n; i++) { v2.set(uv[i * 2], uv[i * 2 + 1]).applyMatrix3(mp.matrix); uv[i * 2] = v2.x; uv[i * 2 + 1] = v2.y; } }
     for (const [k, a, c] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['aSkinI', si, 4], ['aSkinW', sw, 4], ['aRestY', hy, 1]]) g.setAttribute(k, new T.BufferAttribute(a, c)); g.setIndex(src.index); return { g, mat: s.material }; });
@@ -55,7 +58,14 @@ function bake(gltf) {
 const VERT = `attribute vec4 aSkinI,aSkinW; attribute float aRestY; attribute vec3 aAnim; attribute vec3 aTop,aBot; attribute vec2 aSkinHair; uniform highp sampler2D uBones; varying vec3 vTop,vBot; varying vec2 vSH; varying float vRY;
 mat4 bAt(float row,float i){ int x=int(i+.5)*3,y=int(row+.5); vec4 a=texelFetch(uBones,ivec2(x,y),0),b=texelFetch(uBones,ivec2(x+1,y),0),c=texelFetch(uBones,ivec2(x+2,y),0); return transpose(mat4(a,b,c,vec4(0.,0.,0.,1.))); }
 mat4 skinAt(float r){ return aSkinW.x*bAt(r,aSkinI.x)+aSkinW.y*bAt(r,aSkinI.y)+aSkinW.z*bAt(r,aSkinI.z)+aSkinW.w*bAt(r,aSkinI.w); }`;
-const HOOK = 'mat4 bm=skinAt(aAnim.x)*(1.-aAnim.z)+skinAt(aAnim.y)*aAnim.z;';
+// LOWSKIN: nearest key pose, two strongest bones. Eight fetches a vertex instead of twenty-four each way
+const HOOK = `
+#ifdef LOWSKIN
+ float wk=aSkinW.x+aSkinW.y; mat4 bm=(aSkinW.x*bAt(aAnim.x,aSkinI.x)+aSkinW.y*bAt(aAnim.x,aSkinI.y))/max(wk,.001);
+#else
+ mat4 bm=skinAt(aAnim.x)*(1.-aAnim.z)+skinAt(aAnim.y)*aAnim.z;
+#endif
+`;
 function patch(m, tex, kind, hem) {
   m.onBeforeCompile = s => {
     s.uniforms.uBones = { value: tex }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT);
@@ -82,10 +92,11 @@ export class Crowd {
     this.city = city; this.max = max; this.people = []; this.sets = {}; this.sphere = new T.Sphere(new V3(), 1.2);
     for (const n of ['male', 'female']) {
       const { tex, parts } = bake(A.people[n]), attr = (k) => new T.InstancedBufferAttribute(new Float32Array(max * k), k).setUsage(T.DynamicDrawUsage), at = { aAnim: attr(3), aTop: attr(3), aBot: attr(3), aSkinHair: attr(2) }; let shared = null;
-      const meshes = parts.map(({ g, mat }) => { for (const k in at) g.setAttribute(k, at[k]); const kind = /body/.test(mat.name) ? 'body' : 'head', op = /opacity/.test(mat.name), m = new T.MeshStandardMaterial({ map: mat.map, normalMap: mat.normalMap, roughness: kind === 'body' ? .85 : .6, metalness: 0, envMapIntensity: .8 }); if (m.map) { m.map.repeat.set(1, 1); m.map.offset.set(0, 0); } if (m.normalMap) { m.normalMap.repeat.set(1, 1); m.normalMap.offset.set(0, 0); } if (op) { m.alphaTest = .35; m.side = T.DoubleSide; } patch(m, tex, kind, n === 'male' ? .765 : .925); const im = new T.InstancedMesh(g, m, max); if (shared) im.instanceMatrix = shared; else shared = im.instanceMatrix; im.frustumCulled = false; im.castShadow = !op; im.receiveShadow = true; const d = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }); patch(d, tex, 'depth'); im.customDepthMaterial = d; scene.add(im); return im; });
+      const meshes = parts.map(({ g, mat }) => { for (const k in at) g.setAttribute(k, at[k]); const kind = /body/.test(mat.name) ? 'body' : 'head', op = /opacity/.test(mat.name), m = new T.MeshStandardMaterial({ map: mat.map, normalMap: mat.normalMap, roughness: kind === 'body' ? .85 : .6, metalness: 0, envMapIntensity: .8 }); if (m.map) { m.map.repeat.set(1, 1); m.map.offset.set(0, 0); } if (m.normalMap) { m.normalMap.repeat.set(1, 1); m.normalMap.offset.set(0, 0); } if (op) { m.alphaTest = .35; m.side = T.DoubleSide; } patch(m, tex, kind, n === 'male' ? .765 : .925); const im = new T.InstancedMesh(g, m, max); if (shared) im.instanceMatrix = shared; else shared = im.instanceMatrix; im.frustumCulled = false; im.castShadow = !op; im.userData.op = op; im.receiveShadow = true; const d = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }); patch(d, tex, 'depth'); im.customDepthMaterial = d; scene.add(im); return im; });
       this.sets[n] = { meshes, at, n: 0, shared };
     }
   }
+  cheap(on) { for (const k in this.sets) for (const x of this.sets[k].meshes) { x.castShadow = !on && !x.userData.op; x.userData.skip = on && x.userData.op; const d = x.material.defines ??= {}; if (on) d.LOWSKIN = 1; else delete d.LOWSKIN; x.material.needsUpdate = true; } }
   make(o = {}) { const t = new T.Color(pick(TOPS)), b = new T.Color(Math.random() < .35 ? '#' + t.getHexString() : pick(BOTS)); return { sex: Math.random() < .62 ? 'male' : 'female', top: t, bot: b, skin: Math.random() ** 1.8, hair: Math.random() < .3 ? Math.random() : 0, s: .97 + Math.random() * .11, clip: 'walk', ph: Math.random(), x: 0, y: CURB, z: 0, h: 0, speed: 1.15 + Math.random() * .45, ...o }; }
   spawn(n) { for (let i = 0; i < n; i++) { const p = this.make(); this.place(p); this.people.push(p); } for (const [x, z, r] of this.city.benches) if (Math.random() < .5) this.people.push(this.make({ mode: 'sit', clip: 'sit', x: x + (Math.random() - .5) * .9, z, h: r, y: CURB })); }
   place(p, near) { // drop onto a pavement, near the player but not in plain sight
@@ -101,7 +112,7 @@ export class Crowd {
     if (Math.random() < .2) p.dir = 4 - p.dir; p.c = (p.c + p.dir) % 4; p.target = this.corner(p, p.c);
   }
   knock(p, vx, vz, player) { if (p.mode === 'down' || p.mode === 'sit') return false; const v = Math.hypot(vx, vz); p.back = p.mode === 'cross' || p.mode === 'walk' ? p.mode : 'walk'; p.mode = 'down'; p.clip = 'fall'; p.t = 0; p.vx = vx * .75; p.vz = vz * .75; p.vy = Math.min(3.5, v * .22); p.h = Math.atan2(-vx, -vz); return true; }
-  update(dt, t, pl, traffic) {
+  update(dt, t, pl, traffic, agents = []) {
     for (const p of this.people) {
       const dx = p.x - pl.x, dz = p.z - pl.z, d = Math.hypot(dx, dz); p.d = d;
       if (p.mode === 'down') { p.t += dt; const k = Math.exp(-dt * 2.2); p.x += p.vx * dt; p.z += p.vz * dt; p.vx *= k; p.vz *= k; p.vy -= 9.8 * dt; p.y = Math.max(this.ground(p.x, p.z), p.y + p.vy * dt); p.f = p.t < 5 ? Math.min(1, p.t * 2.6) : Math.max(0, 1 - (p.t - 5) / 1.6); if (p.t > 6.7) { p.mode = 'recover'; p.clip = 'run'; p.target = this.nearestWalk(p); } continue; }
@@ -110,6 +121,7 @@ export class Crowd {
       if (d > 190) { this.place(p, pl); continue; }
       // jump clear of the player's car
       if (d < 16 && pl.speed > 4 && p.mode !== 'dodge') { const along = (dx * pl.vx + dz * pl.vz) / pl.speed, lat = (dx * -pl.vz + dz * pl.vx) / pl.speed; if (along > -1 && along < pl.speed * 1.15 + 2 && Math.abs(lat) < 2.1) { const s = lat < 0 ? -1 : 1; p.old = [p.mode, p.clip]; p.mode = 'dodge'; p.clip = 'run'; p.t = 0; p.h = Math.atan2(-pl.vz * s, pl.vx * s); this.onDodge?.(p); } }
+      if (p.mode !== 'dodge') for (const a of agents) { const ax = p.x - a.x, az = p.z - a.z, v = Math.hypot(a.vx, a.vz); if (v < 4 || Math.abs(ax) > 14 || Math.abs(az) > 14) continue; const al = (ax * a.vx + az * a.vz) / v, la = (ax * -a.vz + az * a.vx) / v; if (al > -1 && al < v + 2 && Math.abs(la) < 2.2) { const s = la < 0 ? -1 : 1; p.mode = 'dodge'; p.clip = 'run'; p.t = 0; p.h = Math.atan2(-a.vz * s, a.vx * s); break; } }
       if (p.mode === 'dodge') { p.t += dt; const sp = 4.6; const nx = p.x + Math.sin(p.h) * sp * dt, nz = p.z + Math.cos(p.h) * sp * dt; if (!this.city.solids.near(nx, nz).some(b => nx > b.x0 - .3 && nx < b.x1 + .3 && nz > b.z0 - .3 && nz < b.z1 + .3)) { p.x = nx; p.z = nz; } p.ph += sp * dt / STRIDE.run; p.y = this.ground(p.x, p.z); if (p.t > .75) { p.mode = 'recover'; p.target = this.nearestWalk(p); } continue; }
       if (p.mode === 'recover') { if (this.go(p, p.target, 2.6, dt)) { p.mode = 'walk'; p.clip = 'walk'; p.c = this.closestCorner(p); p.target = this.corner(p, p.c); } p.y = this.ground(p.x, p.z); continue; }
       if (p.mode === 'stand') { p.ph += dt * .25; if ((p.wait -= dt) < 0) { p.mode = 'walk'; p.clip = 'walk'; } continue; }
@@ -128,6 +140,6 @@ export class Crowd {
       const [n, r] = CLIPS[p.clip]; if (p.clip === 'fall') { const f = p.f * (n - 1), a = Math.floor(f); S.at.aAnim.setXYZ(i, r + a, r + Math.min(n - 1, a + 1), f - a); } else { const f = (((p.ph % 1) + 1) % 1) * n, a = Math.floor(f) % n; S.at.aAnim.setXYZ(i, r + a, r + (a + 1) % n, f - Math.floor(f)); }
       S.at.aTop.setXYZ(i, p.top.r, p.top.g, p.top.b); S.at.aBot.setXYZ(i, p.bot.r, p.bot.g, p.bot.b); S.at.aSkinHair.setXY(i, p.skin, p.hair); };
     for (const p of this.people) if (!p.hidden) put(p); for (const p of extra) put(p);
-    for (const k in this.sets) { const S = this.sets[k]; S.shared.needsUpdate = true; for (const a in S.at) S.at[a].needsUpdate = true; for (const x of S.meshes) { x.count = S.n; x.visible = S.n > 0; } }
+    for (const k in this.sets) { const S = this.sets[k]; S.shared.needsUpdate = true; for (const a in S.at) S.at[a].needsUpdate = true; for (const x of S.meshes) { x.count = S.n; x.visible = S.n > 0 && !x.userData.skip; } }
   }
 }

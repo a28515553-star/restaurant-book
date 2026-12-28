@@ -1,15 +1,15 @@
 import * as T from '../vendor/three.bundle.js';
-export const CAR_IDS = ['compact_hatch', 'taxi', 'midsize_sedan', 'police_sedan', 'family_hatch', 'fastback_sedan', 'turbo_hatch', 'v8_coupe', 'compact_suv', 'large_suv', 'midsize_pickup', 'cargo_van', 'city_bus'];
+export const CAR_IDS = ['compact_hatch', 'taxi', 'midsize_sedan', 'police_sedan', 'family_hatch', 'fastback_sedan', 'turbo_hatch', 'v8_coupe', 'compact_suv', 'large_suv', 'midsize_pickup', 'cargo_van', 'city_bus', 'classic_six_sedan', 'sport_bike', 'cruiser', 'delivery_bike'];
 export const FACADES = ['plaster', 'brick', 'stone', 'glass', 'office', 'modern'];
 const A = { tex: {}, cars: {}, people: {}, trees: {}, env: {} };
 export default A;
 
-export async function load(renderer, onProgress) {
+export async function load(renderer, onProgress, half = false) {
   const gltf = new T.GLTFLoader().setMeshoptDecoder(T.MeshoptDecoder), tl = new T.TextureLoader(), exr = new T.EXRLoader();
-  const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const aniso = Math.min(half ? 2 : 8, renderer.capabilities.getMaxAnisotropy());
   const jobs = [], add = (u, f) => jobs.push([u, f]);
   const tex = (key, url, srgb, wrap = true) => add(url, async () => {
-    const t = await tl.loadAsync('assets/tex/' + url); if (srgb) t.colorSpace = T.SRGBColorSpace;
+    const t = await tl.loadAsync('assets/tex/' + url); if (half && t.image.width > 512) { const c = document.createElement('canvas'), k = 512 / t.image.width; c.width = 512; c.height = Math.round(t.image.height * k); c.getContext('2d').drawImage(t.image, 0, 0, 512, c.height); t.image = c; } if (srgb) t.colorSpace = T.SRGBColorSpace;
     if (wrap) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = aniso; A.tex[key] = t;
   });
   for (const n of [...FACADES, 'shops', 'asphalt', 'paver']) { tex(n + '_c', n + '_c.webp', true); tex(n + '_n', n + '_n.webp'); tex(n + '_o', n + '_o.webp'); }

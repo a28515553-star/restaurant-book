@@ -1,20 +1,22 @@
 import A from './assets.js';
 import { N, P, LANES, STOP, DIRS, nodeX, signal, clamp, lerp, wrapAngle } from './config.js';
 
-const MODELS = [['compact_hatch', 3], ['taxi', 4], ['midsize_sedan', 4], ['family_hatch', 2], ['fastback_sedan', 3], ['turbo_hatch', 2], ['compact_suv', 3], ['large_suv', 4], ['midsize_pickup', 3], ['cargo_van', 2], ['city_bus', 1], ['v8_coupe', 1], ['police_sedan', .6]];
+const MODELS = [['compact_hatch', 3], ['taxi', 4], ['midsize_sedan', 4], ['family_hatch', 2], ['fastback_sedan', 3], ['turbo_hatch', 2], ['compact_suv', 3], ['large_suv', 4], ['midsize_pickup', 3], ['cargo_van', 2], ['city_bus', 1], ['v8_coupe', 1], ['police_sedan', .9], ['classic_six_sedan', 1.4], ['delivery_bike', 2.6], ['sport_bike', .9], ['cruiser', .8]];
+export const isBike = id => id.endsWith('_bike') || id === 'cruiser';
+const LIGHT = new Set(['taxi', 'midsize_sedan', 'compact_hatch', 'large_suv', 'midsize_pickup', 'city_bus', 'police_sedan', 'delivery_bike', 'sport_bike']); let few = false; // fewer models, fewer draw calls
 const COLORS = ['#f4f4f1', '#f4f4f1', '#e9eaea', '#b9bdc0', '#8d9296', '#54595d', '#17181a', '#17181a', '#7d1414', '#1c3458', '#c9b48c', '#31473a', '#5e2f22', '#2f6a8c'];
 const FIX = { taxi: '#f2f2ee', police_sedan: '#f5f7f8', city_bus: '#2f7d8c' };
 const START = 15, LEN = P - START - STOP, TOTAL = MODELS.reduce((a, m) => a + m[1], 0);
-export function randomCar(bus = true) { let id; do { let r = Math.random() * TOTAL; for (const [m, w] of MODELS) if ((r -= w) <= 0) { id = m; break; } } while (!id || (!bus && id === 'city_bus')); return { id, color: FIX[id] || COLORS[Math.floor(Math.random() * COLORS.length)], size: A.meta[id].size }; }
+export function randomCar(bus = true) { const parked = !bus; let id; do { let r = Math.random() * TOTAL; for (const [m, w] of MODELS) if ((r -= w) <= 0) { id = m; break; } } while (!id || (parked && (id === 'city_bus' || id === 'police_sedan')) || (few && !LIGHT.has(id))); return { id, color: FIX[id] || COLORS[Math.floor(Math.random() * COLORS.length)], size: A.meta[id].size }; }
 const ok = (i, j) => i >= 0 && j >= 0 && i <= N && j <= N;
 
 /** circles that stand in for a car body */
 export function circles(c) { const [w, , l] = c.size, r = w / 2 - .04, n = Math.max(3, Math.ceil(l / (r * 1.5))), out = [], s = Math.sin(c.h), k = Math.cos(c.h); for (let i = 0; i < n; i++) { const o = lerp(-(l / 2 - r), l / 2 - r, i / (n - 1)); out.push([c.x + s * o, c.z + k * o, r]); } return out; }
 
 export class Traffic {
-  constructor(city, count) {
-    this.city = city; this.cars = []; this.parked = city.parked.map(([x, z, h]) => ({ ...randomCar(false), x, z, h, vx: 0, vz: 0, w: 0, parked: true, mass: 1300 }));
-    for (let i = 0; i < count; i++) { const c = { ...randomCar(), v: 0, spin: 0, steer: 0 }; c.mass = c.id === 'city_bus' ? 9000 : 1350; this.cars.push(c); }
+  constructor(city, count, light) { few = light;
+    this.city = city; this.cars = []; this.parked = city.parked.map(([x, z, h]) => ({ ...randomCar(false), x, z, h, vx: 0, vz: 0, w: 0, parked: true, mass: 1300 })); for (const c of this.parked) if (isBike(c.id)) { c.mass = 220; c.roll = .16; }
+    for (let i = 0; i < count; i++) { const c = { ...randomCar(), v: 0, spin: 0, steer: 0 }; c.mass = c.id === 'city_bus' ? 9000 : isBike(c.id) ? 260 : 1350; c.bike = isBike(c.id); this.cars.push(c); }
   }
   reset(pl) { for (const c of this.cars) this.place(c, pl, 28); }
   place(c, pl, min = 100) {
@@ -33,7 +35,7 @@ export class Traffic {
       else { const cx = nx + rx * o + qx * o, cz = nz + rz * o + qz * o, u = 1 - t; x = u * u * x0 + 2 * u * t * cx + t * t * x2; z = u * u * z0 + 2 * u * t * cz + t * t * z2; h = Math.atan2(2 * u * (cx - x0) + 2 * t * (x2 - cx), 2 * u * (cz - z0) + 2 * t * (z2 - cz)); c.steer = (c.next === 1 ? -1 : 1) * .35 * Math.sin(Math.PI * t); } }
     c.tx = x; c.tz = z; c.th = h; if (c.off > 0) { const k = c.off; c.x = lerp(x, c.fx, k); c.z = lerp(z, c.fz, k); c.h = h + wrapAngle(c.fh - h) * k; } else { c.x = x; c.z = z; c.h = h; }
   }
-  update(dt, t, pl, crowd) {
+  update(dt, t, pl, crowd, agents = []) {
     const cars = this.cars, walkers = crowd.people.filter(p => p.d < 130 && (p.mode === 'cross' || p.mode === 'down' || p.mode === 'dodge' || p.mode === 'recover' || (p.job && p.go)));
     for (const c of cars) {
       const far = Math.hypot(c.x - pl.x, c.z - pl.z); if (far > 235 || (c.stuck > 25 && far > 70)) { this.place(c, pl); continue; }
@@ -42,7 +44,7 @@ export class Traffic {
       if (c.turn === null) { const s = signal(c.i + DIRS[c.d][0], c.j + DIRS[c.d][1], DIRS[c.d][0] ? 1 : 0, t); const d = L - half + 1.6; if (s.s === 0 || (s.s === 1 && d > c.v * c.v / 9)) { gap = Math.min(gap, Math.max(0, d)); red = gap; } if (turning) want = Math.min(want, 5.5 + Math.max(0, L) * .28); } else if (turning) want = 5.5;
       const sx = Math.sin(c.h), cz = Math.cos(c.h); let blocker = null;
       const see = (x, z, r, w) => { const dx = x - c.x, dz = z - c.z, a = dx * sx + dz * cz; if (a < 0 || a > 34) return false; const lat = Math.abs(dx * cz - dz * sx); if (lat > c.size[0] / 2 + w) return false; const g = a - half - r - 1.8; if (g < gap) { gap = Math.max(0, g); return true; } return false; };
-      for (const o of cars) if (o !== c && Math.abs(o.x - c.x) < 34 && Math.abs(o.z - c.z) < 34) { const same = Math.cos(o.h - c.h); if (same > .35 || o.loose) see(o.x, o.z, o.size[2] / 2 * Math.max(.45, Math.abs(same)), .55); }
+      for (const o of agents.length ? cars.concat(agents) : cars) if (o !== c && Math.abs(o.x - c.x) < 34 && Math.abs(o.z - c.z) < 34) { const same = Math.cos(o.h - c.h); if (same > .35 || o.loose || o.agent) see(o.x, o.z, o.size[2] / 2 * Math.max(.45, Math.abs(same)), .55); }
       if (far < 40) { const f = Math.abs(Math.cos(pl.h - c.h)); if (see(pl.x, pl.z, 1 + 1.3 * f, .75 + (1 - f) * 1.4)) blocker = pl; }
       for (const p of walkers) if (Math.abs(p.x - c.x) < 24 && Math.abs(p.z - c.z) < 24) see(p.x, p.z, .4, .8);
       want = Math.min(want, Math.sqrt(2 * 3.2 * gap)); const acc = clamp((want - c.v) * 2.2, -8.5, 2.6); c.v = Math.max(0, c.v + acc * dt); c.brake = acc < -.8 || c.v < .4; if (gap < .05) c.v = 0;
@@ -51,7 +53,7 @@ export class Traffic {
       if (c.v < .3 && gap < 3 && blocker) { c.stuck += dt; if (c.stuck > 3.5 && far < 30) { this.onHorn?.(c, far); c.stuck = -4 - Math.random() * 5; } } else if (c.v < .2) c.stuck += dt; else c.stuck = 0;
       const ds = c.v * dt; c.spin += ds; if (c.off > 0) c.off = Math.max(0, c.off - ds / 9 - dt * .06);
       if (c.turn === null) { c.s += ds; if (c.s >= LEN) { c.turn = 0; } } else { c.turn += ds / (c.next === 0 ? 31.5 : c.next === 1 ? 17 + (1 - c.l) * 5 : 34); if (c.turn >= 1) { const [dx, dz] = DIRS[c.d]; c.i += dx; c.j += dz; c.d = (c.d + c.next) & 3; c.s = 0; c.turn = null; this.choose(c); } }
-      this.pose(c); c.vx = Math.sin(c.h) * c.v; c.vz = Math.cos(c.h) * c.v; c.w = 0;
+      const h0 = c.h; this.pose(c); if (c.bike) c.roll = lerp(c.roll || 0, -clamp(wrapAngle(c.h - h0) / Math.max(dt, .001) * c.v / 9.8, -.6, .6), Math.min(1, dt * 6)); c.vx = Math.sin(c.h) * c.v; c.vz = Math.cos(c.h) * c.v; c.w = 0;
     }
     for (const c of this.parked) if (c.loose) { this.slide(c, dt); if (Math.hypot(c.vx, c.vz) < .1 && Math.abs(c.w) < .05) c.loose = false; }
   }

@@ -17,24 +17,30 @@ function lamp(inst) {
   m.customProgramCacheKey = () => 'lamp' + inst; return m;
 }
 const M = { paint: paint(), trim: trim(), metal: metal(), glass: glass(), light: lamp(true) };
+/** cheap: no clear coat, no normal detail; phones spend most of their time on these */
+let cheap = false;
+export function carQuality(low) { cheap = low; for (const m of [M.paint, M.glass]) { m.clearcoat = low ? 0 : 1; m.needsUpdate = true; } }
 const PARTS = ['paint', 'trim', 'metal', 'light', 'plate', 'glass'];
 const MAT = p => M[p === 'plate' ? 'trim' : p];
 /** soft contact shadow: the sun's shadow map alone leaves cars floating */
 const blob = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d'); g.filter = 'blur(9px)'; g.fillStyle = '#000'; g.fillRect(13, 14, 38, 100); const m = new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), transparent: true, opacity: .8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }); return { g: new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m }; })();
 const BLOB = [1.5, 1.22];
 
+/** one mesh out of several: the chrome of distant cars does not need a material of its own */
+function join(...a) { a = a.filter(Boolean); if (!a.length) return null; return a.length === 1 ? a[0] : T.mergeGeometries(a.map(g => { const q = g.clone(); q.deleteAttribute('uv'); return q; })); }
+
 /** every traffic / parked car of one model, drawn with one instanced mesh per material */
 class Model {
   constructor(id, max, scene) {
-    const g = A.cars[id].lo; this.meta = A.meta[id]; this.n = 0; this.max = max; this.meshes = []; this.wheels = [];
+    const g0 = A.cars[id].lo, g = { paint: g0.paint, light: g0.light, glass: g0.glass, trim: join(g0.trim, g0.metal, g0.plate), wheel: join(g0.wheel_trim, g0.wheel_metal), rear: join(g0.rear_trim, g0.rear_metal) }; this.meta = A.meta[id]; this.n = 0; this.max = max; this.meshes = []; this.wheels = [];
     const mk = (geo, mat, count, color) => { const m = new T.InstancedMesh(geo, mat, count); m.frustumCulled = false; m.castShadow = mat !== M.glass; m.receiveShadow = true; if (color) m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(count * 3), 3); scene.add(m); return m; };
     for (const p of PARTS) if (g[p]) { const m = mk(g[p], MAT(p), max, p === 'paint'); m.userData.part = p; if (p === 'light') { this.brake = new T.InstancedBufferAttribute(new Float32Array(max), 1); g[p].setAttribute('aBrake', this.brake); m.castShadow = false; } this.meshes.push(m); }
-    for (const p of ['trim', 'metal']) if (g['wheel_' + p]) this.wheels.push(mk(g['wheel_' + p], M[p], max * this.meta.wheels.length));
+    this.per = g.rear ? 1 : this.meta.wheels.length; this.wheels.push(mk(g.wheel, M.trim, max * this.per)); if (g.rear) this.wheels.push(mk(g.rear, M.trim, max));
   }
 }
 const q = new T.Quaternion(), e = new T.Euler(0, 0, 0, 'YXZ'), v = new T.Vector3(), one = new T.Vector3(1, 1, 1), m0 = new T.Matrix4(), m1 = new T.Matrix4(), flip = new T.Vector3(-1, 1, 1), col = new T.Color(), bs = new T.Vector3();
 export class Fleet {
-  constructor(scene, max = 34) { this.models = {}; for (const id in A.cars) this.models[id] = new Model(id, max, scene); this.sphere = new T.Sphere(new T.Vector3(), 4.5); this.blobs = new T.InstancedMesh(blob.g, blob.m, 260); this.blobs.frustumCulled = false; this.blobs.renderOrder = 2; scene.add(this.blobs); }
+  constructor(scene, max = 34) { this.shadows = true; this.models = {}; for (const id in A.cars) this.models[id] = new Model(id, max, scene); this.sphere = new T.Sphere(new T.Vector3(), 4.5); this.blobs = new T.InstancedMesh(blob.g, blob.m, 260); this.blobs.frustumCulled = false; this.blobs.renderOrder = 2; scene.add(this.blobs); }
   begin(cam, frustum, far) { this.cam = cam; this.fr = frustum; this.far = far; this.b = 0; for (const k in this.models) this.models[k].n = 0; }
   /** car: {id,x,z,y,h,pitch,roll,color,brake,steer,spin} */
   draw(c) {
@@ -45,16 +51,28 @@ export class Fleet {
     for (const m of M0.meshes) { m.setMatrixAt(i, m0); if (m.userData.part === 'paint') { col.set(c.color); m.instanceColor.setXYZ(i, col.r, col.g, col.b); } }
     if (M0.brake) M0.brake.setX(i, c.brake ? 1 : 0);
     const W = M0.meta.wheels, n = W.length;
-    for (let k = 0; k < n; k++) { const [x, z, r] = W[k]; q.setFromEuler(e.set((c.spin || 0) / r * (x > 0 ? 1 : 1), z > 0 && k < 2 ? c.steer || 0 : 0, 0)); m1.compose(v.set(x, r, z), q, x > 0 ? one : flip).premultiply(m0); for (const w of M0.wheels) w.setMatrixAt(i * n + k, m1); }
+    for (let k = 0; k < n; k++) { const [x, z, r] = W[k]; q.setFromEuler(e.set((c.spin || 0) / r * 1, z > 0 && k < 2 ? c.steer || 0 : 0, 0)); m1.compose(v.set(x, r, z), q, x < 0 ? flip : one).premultiply(m0); if (M0.per === 1) M0.wheels[k].setMatrixAt(i, m1); else M0.wheels[0].setMatrixAt(i * n + k, m1); }
   }
-  end() { this.blobs.count = this.b; this.blobs.instanceMatrix.needsUpdate = true; for (const k in this.models) { const m = this.models[k], n = m.n, w = m.meta.wheels.length; for (const x of m.meshes) { x.count = n; x.visible = n > 0; if (n) { x.instanceMatrix.needsUpdate = true; if (x.instanceColor) x.instanceColor.needsUpdate = true; } } if (n && m.brake) m.brake.needsUpdate = true; for (const x of m.wheels) { x.count = n * w; x.visible = n > 0; if (n) x.instanceMatrix.needsUpdate = true; } } }
+  /** dynamic shadows on or off for everything that moves */
+  cast(on) { for (const k in this.models) { const m = this.models[k]; for (const x of [...m.meshes, ...m.wheels]) x.castShadow = on && x.material !== M.glass && x.userData.part !== 'light'; } }
+  end() { this.blobs.count = this.b; this.blobs.instanceMatrix.needsUpdate = true; for (const k in this.models) { const m = this.models[k], n = m.n, w = m.per; for (const x of m.meshes) { x.count = n; x.visible = n > 0; if (n) { x.instanceMatrix.needsUpdate = true; if (x.instanceColor) x.instanceColor.needsUpdate = true; } } if (n && m.brake) m.brake.needsUpdate = true; for (const x of m.wheels) { x.count = n * w; x.visible = n > 0; if (n) x.instanceMatrix.needsUpdate = true; } } }
 }
 
 /** the player's car: full detail, turning wheels, headlight beams */
-export async function heroCar(id, color) {
-  const g = await loadHi(id), meta = A.meta[id], root = new T.Group(), body = new T.Group(), mats = { paint: paint(), trim: M.trim, metal: M.metal, glass: M.glass, light: lamp(false), plate: M.trim }; root.add(body); const sh = new T.Mesh(blob.g, blob.m); sh.scale.set(meta.size[0] * BLOB[0], 1, meta.size[2] * BLOB[1]); sh.position.y = .03; sh.renderOrder = 2; root.add(sh); mats.paint.color.set(color); mats.paint.name = 'hero';
+export async function heroCar(id, color, o = {}) {
+  const g = await loadHi(id), meta = A.meta[id], root = new T.Group(), body = new T.Group(), mats = { paint: paint(), trim: M.trim, metal: M.metal, glass: M.glass, light: lamp(false), plate: M.trim }; root.add(body); const sh = new T.Mesh(blob.g, blob.m); sh.scale.set(meta.size[0] * BLOB[0], 1, meta.size[2] * BLOB[1]); sh.position.y = .03; sh.renderOrder = 2; root.add(sh); mats.paint.color.set(color); mats.paint.name = 'hero'; if (cheap) mats.paint.clearcoat = 0; const bike = meta.wheels.length === 2;
   for (const p of PARTS) if (g[p]) { const m = new T.Mesh(g[p], mats[p]); m.castShadow = p !== 'glass' && p !== 'light'; m.receiveShadow = p !== 'glass'; body.add(m); }
-  const wheels = meta.wheels.map(([x, z, r]) => { const steer = new T.Group(), spin = new T.Group(); steer.position.set(x, r, z); if (x < 0) spin.scale.x = -1; const s = new T.Group(); s.add(spin); steer.add(s); for (const p of ['trim', 'metal']) if (g['wheel_' + p]) { const m = new T.Mesh(g['wheel_' + p], mats[p]); m.castShadow = m.receiveShadow = true; spin.add(m); } root.add(steer); return { steer, spin: s, r, x, z }; });
-  const beams = [-1, 1].map(s => { const l = new T.SpotLight('#fff1d6', 0, 70, .5, .65, 1.1), hz = meta.size[2] / 2; l.position.set(s * .6, .7, hz - .15); l.target.position.set(s * 1.1, -.1, hz + 16); root.add(l, l.target); return l; });
-  return { id, root, body, wheels, meta, mats, beams, setLights(on) { for (const b of beams) b.intensity = on ? 190 : 0; }, brake(k) { mats.light.userData.brake.value = k; }, dispose() { mats.paint.dispose(); mats.light.dispose(); } };
+  if (o.wing) body.add(...wing(meta, mats.paint));
+  const wheels = meta.wheels.map(([x, z, r]) => { const pre = z < 0 && g.rear_trim ? 'rear_' : 'wheel_'; const steer = new T.Group(), spin = new T.Group(); steer.position.set(x, r, z); if (x < 0) spin.scale.x = -1; const s = new T.Group(); s.add(spin); steer.add(s); for (const p of ['trim', 'metal']) if (g[pre + p]) { const m = new T.Mesh(g[pre + p], mats[p]); m.castShadow = m.receiveShadow = true; spin.add(m); } root.add(steer); return { steer, spin: s, r, x, z }; });
+  const beams = (cheap || bike ? [0] : [-1, 1]).map(s => { const l = new T.SpotLight('#fff1d6', 0, 70, .5, .65, 1.1), hz = meta.size[2] / 2; l.position.set(s * .6, .7, hz - .15); l.target.position.set(s * 1.1, -.1, hz + 16); l.visible = false; root.add(l, l.target); return l; }); const helmet = bike ? helm() : null; if (helmet) root.add(helmet);
+  return { id, bike, helmet, cast(on) { root.traverse(m => { if (m.isMesh && m !== sh && m.material !== M.glass && m.material !== mats.light) m.castShadow = on; }); }, root, body, wheels, meta, mats, beams, setLights(on) { for (const b of beams) { b.visible = on; b.intensity = on ? (beams.length > 1 ? 190 : 300) : 0; } }, brake(k) { mats.light.userData.brake.value = k; }, dispose() { mats.paint.dispose(); mats.light.dispose(); } };
+}
+
+/** boot spoiler and side skirts for the drift cars */
+function wing(meta, paint) {
+  const [w, , l] = meta.size, z = -l / 2 + .3, B = meta.boot || 1, black = new T.MeshStandardMaterial({ color: '#0c0d0e', roughness: .45 }), out = [], add = (g, m, x, y, zz, rx = 0) => { const q = new T.Mesh(g, m); q.position.set(x, y, zz); q.rotation.x = rx; q.castShadow = true; out.push(q); };
+  add(new T.BoxGeometry(w * .78, .03, .24), black, 0, B + .17, z, -.12); for (const s of [-1, 1]) { add(new T.BoxGeometry(.03, .2, .13), black, s * w * .27, B + .07, z + .02); add(new T.BoxGeometry(.02, .11, .25), paint, s * w * .39, B + .17, z); add(new T.BoxGeometry(.05, .09, l * .42), black, s * (w / 2 - .17), .2, .1); } add(new T.BoxGeometry(w * .82, .03, .22), black, 0, .19, l / 2 - .2); return out;
+}
+function helm() {
+  const g = new T.Group(), shell = new T.Mesh(new T.SphereGeometry(.152, 24, 18), new T.MeshPhysicalMaterial({ color: '#17191c', roughness: .25, clearcoat: 1, metalness: .1 })), visor = new T.Mesh(new T.SphereGeometry(.156, 20, 8, -Math.PI / 2 + -1.1 + Math.PI, 2.2, 1.25, .55), new T.MeshStandardMaterial({ color: '#0a1420', roughness: .06, metalness: .8 })); shell.scale.set(.93, 1.08, 1.08); visor.scale.copy(shell.scale); shell.castShadow = true; g.add(shell, visor); return g;
 }
