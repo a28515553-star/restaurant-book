@@ -1,58 +1,69 @@
-import { PLACES, nodeX, EDGE, P, N, LANES, clamp } from './config.js';
-import { spot } from './jobs.js';
-import { Agent, streetSpot } from './agents.js';
+import { clamp } from './config.js';
+import { Agent } from './agents.js';
+import { pathLen } from './world.js';
 
-const S = n => spot(PLACES.findIndex(p => p[0] === n));
-/** kinds: race (checkpoints), drift (points), deliver (stops), escape, survive, chase */
+/** kinds: race (checkpoints), drift (points), deliver (stops), escape, survive, chase, rings (in the air), hunt (armed cars). pace: m/s the clock allows */
 export const MISSIONS = [
-  { id: 'm1', kind: 'race', name: 'لفة الكورنيش', text: 'مر على كل النقاط قبل انتهاء الوقت', car: null, time: 100, at: ['محطة القطار', 'سوق الذهب', 'حديقة الياسمين', 'جامعة المدينة', 'فندق المرسى', 'الكورنيش'], pay: 250 },
-  { id: 'm2', kind: 'deliver', name: 'طلبية سريعة', text: 'وصّل ٤ طلبات بالدراجة وهي ساخنة', car: 'delivery_bike', time: 125, at: ['شارع المطاعم', 'المركز التجاري', 'المكتبة العامة', 'حي النخيل', 'برج المدينة'], pay: 300 },
+  { id: 'm1', kind: 'race', name: 'لفة الكورنيش', text: 'مر على كل النقاط قبل انتهاء الوقت', car: null, pace: 15, at: ['هوليداي إن الكورنيش', 'بارك حياة', 'نافورة الملك فهد', 'كورنيش الحمراء'], pay: 250 },
+  { id: 'm2', kind: 'deliver', name: 'طلبية سريعة', text: 'وصّل ٤ طلبات بالدراجة وهي ساخنة', car: 'delivery_bike', pace: 12.5, at: ['باب مكة', 'سوق البلد', 'باب جديد', 'بيت الشربتلي', 'مسجد الجفالي'], pay: 300 },
+  { id: 'm11', kind: 'rings', name: 'جولة فوق جدة', text: 'طِر بالهليكوبتر داخل كل الحلقات', car: 'heli', pace: 22, at: ['ميدان الملك عبدالله', ['ميدان الملك عبدالله', 90, 160, 60], ['هوليداي إن الكورنيش', 70], ['بارك حياة', 60], ['نافورة الملك فهد', 120, 130, 0], ['كورنيش الحمراء', 50]], pay: 400 },
   { id: 'm3', kind: 'drift', name: 'أول درفت', text: 'اجمع ٢٠٠٠ نقطة درفت', car: 'classic_drift', time: 90, goal: 2000, pay: 350 },
   { id: 'm4', kind: 'escape', name: 'اهرب من الشرطة', text: 'دوريتان خلفك. ابتعد حتى يفقدوا أثرك', car: null, stars: 2, time: 180, pay: 500 },
-  { id: 'm5', kind: 'race', name: 'سباق الشوارع', text: 'اسبق ٣ متسابقين إلى خط النهاية', car: 'turbo_hatch', rivals: 3, at: ['ميدان الساعة', 'المكتبة العامة', 'حديقة الياسمين', 'برج المدينة', 'مسجد النور', 'الكورنيش'], pay: 700 },
-  { id: 'm6', kind: 'chase', name: 'اقبض على الحرامي', text: 'أنت الشرطي: اصدم سيارته حتى تتوقف', car: 'police', time: 150, pay: 800 },
+  { id: 'm13', kind: 'hunt', name: 'سيارات العصابة', text: 'فجّر ٣ سيارات مسلحة قبل أن تهرب', car: 'turbo_hatch', time: 200, foes: 3, pay: 700 },
+  { id: 'm5', kind: 'race', name: 'سباق الشوارع', text: 'اسبق ٣ متسابقين إلى خط النهاية', car: 'turbo_hatch', rivals: 3, at: ['برج حائل', 'المركز الطبي الدولي', 'مسجد الملك سعود', 'هيفاء مول'], pay: 700 },
+  { id: 'm6', kind: 'chase', name: 'اقبض على الحرامي', text: 'أنت الشرطي: اصدم سيارته حتى تتوقف', car: 'police', time: 170, pay: 800 },
+  { id: 'm12', kind: 'rings', name: 'طيران منخفض', text: 'اعبر الحلقات بالطائرة من الكورنيش إلى البلد', car: 'plane', pace: 45, at: ['كورنيش الحمراء', ['نافورة الملك فهد', 90, 170, 0], ['بارك حياة', 70], ['ميدان الملك عبدالله', 110, 180, 0], ['أمانة جدة', 80], ['بحيرة الأربعين', 70], ['سوق البلد', 60]], pay: 900 },
   { id: 'm7', kind: 'drift', name: 'ملك التفحيط', text: 'اجمع ٦٠٠٠ نقطة درفت', car: 'drift_sedan', time: 120, goal: 6000, pay: 900 },
-  { id: 'm8', kind: 'race', name: 'سباق الدراجات', text: 'اسبق ٣ دراجات سريعة', car: 'sport_bike', rivals: 3, bikes: true, at: ['حي الورود', 'ميدان الساعة', 'سوق الذهب', 'حي النخيل', 'جامعة المدينة', 'برج المدينة', 'مسجد النور'], pay: 1100 },
-  { id: 'm9', kind: 'deliver', name: 'نقل الذهب', text: 'وصّل الذهب والشرطة تطاردك', car: null, stars: 3, time: 150, at: ['سوق الذهب', 'المركز التجاري', 'المستشفى العام', 'فندق المرسى'], pay: 1300 },
-  { id: 'm10', kind: 'survive', name: 'المطلوب الأول', text: 'اصمد دقيقتين و٥ نجوم فوق رأسك', car: 'v8_drift', stars: 5, time: 120, pay: 2000 }
+  { id: 'm8', kind: 'race', name: 'سباق الدراجات', text: 'اسبق ٣ دراجات سريعة', car: 'sport_bike', rivals: 3, bikes: true, at: ['كورنيش الحمراء', 'نافورة الملك فهد', 'هوليداي إن الكورنيش', 'ميدان الملك عبدالله', 'أمانة جدة', 'بحيرة الأربعين'], pay: 1100 },
+  { id: 'm9', kind: 'deliver', name: 'نقل الذهب', text: 'وصّل الذهب والشرطة تطاردك', car: null, stars: 2, pace: 13, at: ['سوق البلد', 'باب جديد', 'مسجد الجفالي', 'قشلة جدة'], pay: 1300 },
+  { id: 'm14', kind: 'hunt', name: 'صيد من السماء', text: 'دمّر ٥ سيارات مسلحة بصواريخ الهليكوبتر', car: 'attack_heli', time: 240, foes: 5, pay: 1600 },
+  { id: 'm10', kind: 'survive', name: 'المطلوب الأول', text: 'اصمد دقيقة و٥ نجوم فوق رأسك', car: 'v8_drift', stars: 5, time: 60, pay: 2000 }
 ];
 
 export class Missions {
-  constructor(o) { Object.assign(this, o); this.m = null; this.agents = []; } // player, police, ui, city, save, traffic, sizes, end
+  constructor(o) { Object.assign(this, o); this.m = null; this.agents = []; } // player, police, ui, world, save, traffic, sizes, end
+  place(n) { const W = this.world; if (typeof n === 'string') return W.places.find(p => p.name === n); const [name, y, dx = 0, dz = 0] = n, p = W.places.find(q => q.name === name), k = name === 'نافورة الملك فهد' && dx ? { x: W.marks.fountain[0], z: W.marks.fountain[1] } : name === 'ميدان الملك عبدالله' && dx ? { x: W.marks.flag[0], z: W.marks.flag[1] } : p; return { name, x: k.x + dx, z: k.z + dz, y }; }
   start(m) {
-    this.m = m; this.t = m.time || 0; this.clock = 0; this.k = 0; this.agents = []; this.score = 0; this.hp = 100; this.held = 0; this.go = 3; this.police.reset(); this.police.quiet = m.kind === 'chase'; this.stops = (m.at || []).map(S);
-    const pl = this.player; let first = this.stops[0]; if (m.kind === 'race' || m.kind === 'deliver') { this.k = 1; const x = first.out[0], z = first.out[1], h = this.face(first, this.stops[1]), r = 3.6; pl.put(x ? nodeX(first.i + (x > 0 ? 1 : 0)) - Math.cos(h) * r : first.x, z ? nodeX(first.j + (z > 0 ? 1 : 0)) + Math.sin(h) * r : first.z, h); } else pl.put(...streetSpot({ x: 0, z: 0 }, 110));
+    const W = this.world, pl = this.player; this.m = m; this.clock = 0; this.k = 0; this.agents = []; this.score = 0; this.hp = 100; this.held = 0; this.go = 3; this.police.reset(); this.police.quiet = m.kind === 'chase' || m.kind === 'hunt'; this.stops = (m.at || []).map(n => this.place(n)); let len = 0;
+    if (this.stops.length) { this.k = 1; const a = this.stops[0], b = this.stops[1], w = W.route(a.x, a.z, a.h, b.x, b.z), n = w.find(q => Math.hypot(q[0] - a.x, q[1] - a.z) > 6) || w[w.length - 1], q = W.nearest(a.x, a.z, 40), f = Math.cos(Math.atan2(n[0] - a.x, n[1] - a.z) - q.h) >= 0 ? 1 : -1, e = q.e, s = clamp(f > 0 ? q.s : e.len - q.s, 0, e.len), o = W.at(e, s, e.one ? 0 : e.w / 4, f); pl.put(o.x, o.z, o.h); for (let i = 1; i < this.stops.length; i++) { const p = this.stops[i - 1], c = this.stops[i]; len += m.kind === 'rings' ? Math.hypot(p.x - c.x, p.z - c.z) : pathLen(W.route(p.x, p.z, p.h || 0, c.x, c.z)); } }
+    else { const h = W.places.find(p => p.name === (m.kind === 'drift' ? 'ميدان الملك عبدالله' : 'مسجد الملك سعود')); pl.put(...W.spot(h, 160, [], 2)); }
+    this.max = this.t = m.time || (m.rivals ? 0 : Math.round((len / m.pace + 14 + (m.kind === 'deliver' ? 5 : 0) * this.stops.length) / 5) * 5);
     if (m.stars) { this.police.set(m.stars); if (m.kind === 'survive') this.police.floor = m.stars; }
-    if (m.rivals) for (let i = 0; i < m.rivals; i++) { const s = Math.sin(pl.h), c = Math.cos(pl.h), bk = 1 + i, a = new Agent({ id: m.bikes ? ['sport_bike', 'cruiser', 'sport_bike'][i] : ['turbo_hatch', 'fastback_sedan', 'classic_six_sedan'][i], color: ['#1746c8', '#e6e2d8', '#1f8a4c'][i], top: m.bikes ? 40 : 34, acc: 6.5 + i * .5, pace: (m.bikes ? 23 : 20.5) + i * 1.3, mass: m.bikes ? 260 : 1300, lane: 1 + i * 1.7, k: 1, bike: m.bikes }); a.size = this.sizes(a.id); a.put(pl.x - s * bk * 6.5, pl.z - c * bk * 6.5, pl.h); this.agents.push(a); }
-    if (m.kind === 'chase') { const a = this.thief = new Agent({ id: 'fastback_sedan', color: '#15171a', size: this.sizes('fastback_sedan'), top: 30, acc: 6.5, mass: 1350, lane: 1.6 }); const s = Math.sin(pl.h), c = Math.cos(pl.h); a.put(pl.x + s * 24, pl.z + c * 24, pl.h); a.siren = false; this.agents.push(a); this.flee(); }
+    if (m.rivals) for (let i = 0; i < m.rivals; i++) { const s = Math.sin(pl.h), c = Math.cos(pl.h), bk = 1 + i, a = new Agent({ id: m.bikes ? ['sport_bike', 'cruiser', 'sport_bike'][i] : ['turbo_hatch', 'fastback_sedan', 'classic_six_sedan'][i], color: ['#1746c8', '#e6e2d8', '#1f8a4c'][i], top: m.bikes ? 40 : 34, acc: 6.5 + i * .5, pace: (m.bikes ? 23 : 20.5) + i * 1.3, mass: m.bikes ? 260 : 1300, lane: 1 + i * 1.7, at: 1, bike: m.bikes }); a.size = this.sizes(a.id); a.put(pl.x - s * bk * 6.5, pl.z - c * bk * 6.5, pl.h); this.agents.push(a); }
+    if (m.kind === 'chase') { const a = this.thief = new Agent({ id: 'fastback_sedan', color: '#15171a', size: this.sizes('fastback_sedan'), top: 30, acc: 6.5, mass: 1350, lane: 1.6 }); const s = Math.sin(pl.h), c = Math.cos(pl.h); a.put(pl.x + s * 24, pl.z + c * 24, pl.h); this.agents.push(a); this.roam(a); }
+    if (m.kind === 'hunt') { this.left = m.foes; for (let i = 0; i < m.foes; i++) { const id = ['large_suv', 'midsize_pickup', 'fastback_sedan'][i % 3], a = new Agent({ id, color: '#17181a', size: this.sizes(id), top: 26, acc: 6, mass: 1700, foe: true, hp: 100 }); a.put(...W.spot(pl, 130 + i * 70, this.agents)); this.agents.push(a); this.roam(a); } }
     this.ui.mission(m); this.ui.toast(`${m.name}: ${m.text}`);
   }
-  /** heading along the street in front of `a`, towards b */
-  face(a, b) { const alongZ = !!a.out[0]; return alongZ ? (b.z > a.z ? 0 : Math.PI) : (b.x > a.x ? Math.PI / 2 : -Math.PI / 2); }
-  flee() { const a = this.thief, p = this.player; let best = null, m = -1e9; for (let k = 0; k < 14; k++) { const x = nodeX(Math.floor(Math.random() * (N + 1))), z = nodeX(Math.floor(Math.random() * (N + 1))), d = Math.hypot(x - a.x, z - a.z); if (d < 90) continue; const v = Math.hypot(x - p.x, z - p.z) + ((x - a.x) * Math.sin(a.h) + (z - a.z) * Math.cos(a.h)) / d * 120; if (v > m) m = v, best = [x, z]; } this.to = best || [0, 0]; }
-  target() { const m = this.m; if (m.kind === 'race' || m.kind === 'deliver') return this.stops[this.k]; return null; }
+  /** pick somewhere to run to: far from the player, roughly ahead */
+  roam(a) { const p = this.player, W = this.world; let best = null, m = -1e9; for (let k = 0; k < 12; k++) { const g = Math.random() * 6.283, r = 220 + Math.random() * 250, q = W.nearest(a.x + Math.cos(g) * r, a.z + Math.sin(g) * r, 60, e => e.ok && e.r >= 1); if (!q) continue; const d = Math.hypot(q.x - a.x, q.z - a.z), v = (a.foe ? -.4 : 1) * Math.hypot(q.x - p.x, q.z - p.z) + ((q.x - a.x) * Math.sin(a.h) + (q.z - a.z) * Math.cos(a.h)) / d * 120; if (v > m) m = v, best = [q.x, q.z]; } a.to = best || [p.x, p.z]; a.path = null; }
+  target() { const m = this.m; return m && this.stops.length ? this.stops[this.k] : null; }
   /** the thing to point the arrow at when it is not a kerb stop */
-  mark() { return this.m.kind === 'chase' ? this.thief : null; }
+  mark() { if (this.m.kind === 'chase') return this.thief; if (this.m.kind !== 'hunt') return null; let b = null, d = 1e9; for (const a of this.agents) if (!a.dead) { const q = Math.hypot(a.x - this.player.x, a.z - this.player.z); if (q < d) d = q, b = a; } return b; }
   update(dt, others) {
-    const m = this.m, pl = this.player; if (!m) return;
+    const m = this.m, pl = this.player, W = this.world; if (!m) return;
     if (this.go > 0) { const b = Math.ceil(this.go); this.go -= dt; const n = Math.ceil(this.go); if (n !== b || !this.shown) { this.shown = true; this.ui.count(n > 0 ? n : 0); } if (this.go <= 0) this.shown = false; return; }
-    this.clock += dt; if (m.time) { this.t -= dt; if (this.t <= 0) { this.finish(m.kind === 'survive', 'انتهى الوقت'); return; } }
+    this.clock += dt; if (this.max) { this.t -= dt; if (this.t <= 0) { this.finish(m.kind === 'survive', 'انتهى الوقت'); return; } }
     const at = (s, r) => Math.hypot(pl.x - s.x, pl.z - s.z) < r;
-    if (m.kind === 'race') { const s = this.stops[this.k]; if (at(s, 15)) { this.k++; this.sound.play('cash-1', .35, 1.5); if (this.k >= this.stops.length) { const ahead = this.agents.filter(a => a.done).length; this.finish(!ahead, ahead ? `وصلت بالمركز ${['', 'الثاني', 'الثالث', 'الرابع'][ahead]}` : ''); return; } } }
+    if (m.kind === 'race' || m.kind === 'rings') { const s = this.stops[this.k]; if (m.kind === 'race' ? at(s, 15) && pl.y < 4 : Math.hypot(pl.x - s.x, pl.y - s.y, pl.z - s.z) < (pl.plane ? 26 : 19)) { this.k++; this.sound.play('cash-1', .35, 1.5); if (this.k >= this.stops.length) { const ahead = this.agents.filter(a => a.done).length; this.finish(!ahead, ahead ? `وصلت بالمركز ${['', 'الثاني', 'الثالث', 'الرابع'][ahead]}` : ''); return; } } }
     if (m.kind === 'deliver') { const s = this.stops[this.k]; if (at(s, 12)) { this.ui.hint(pl.speed > 1.5 ? 'توقف هنا للتسليم' : ''); if (pl.speed < 1.5) { this.k++; this.sound.play('door_shut', .8); this.ui.hint(''); if (this.k >= this.stops.length) { this.finish(true); return; } this.ui.toast(`تم التسليم، بقي ${(this.stops.length - this.k).toLocaleString('ar-EG')}`); } } else this.ui.hint(''); }
     if (m.kind === 'drift' && this.score >= m.goal) { this.finish(true); return; }
     if (m.kind === 'escape' && !this.police.stars) { this.finish(true); return; }
     for (const a of this.agents) {
-      if (a === this.thief) { const d = Math.hypot(a.x - pl.x, a.z - pl.z); if (Math.hypot(a.x - this.to[0], a.z - this.to[1]) < 26) this.flee(); a.go(dt, ...this.to, this.hp > 0 ? (d > 90 ? 13 : 16 + this.hp * .07) : 0, this.city, others.filter(o => o !== pl)); if (d < 9 && a.v < 2.5 && pl.speed < 6) this.held += dt; else this.held = Math.max(0, this.held - dt); if (this.hp <= 0 || this.held > 2.5) { this.finish(true); return; } if (d > 240) { this.finish(false, 'هرب الحرامي'); return; } }
-      else if (!a.done) { const s = this.stops[a.k]; const lead = (this.k - a.k) * 100, sp = a.pace + clamp(lead * .03, -3, 5); a.go(dt, s.x - s.out[0] * 1.2, s.z - s.out[1] * 1.2, sp, this.city, others.filter(o => o !== a)); if (Math.hypot(a.x - s.x, a.z - s.z) < 15) { a.k++; if (a.k >= this.stops.length) a.done = this.clock; } if (a.tries > 2) { a.put(nodeX(clamp(Math.round((a.x + EDGE) / P), 0, N)) + 2, a.z, a.h); a.tries = 0; } }
-      else a.go(dt, a.x + Math.sin(a.h) * 30, a.z + Math.cos(a.h) * 30, 0, this.city, others.filter(o => o !== a), true);
+      const O = others.filter(o => o !== pl); if (a.dead) { a.drive(dt, a.x, a.z, 0, W, []); continue; }
+      if (a === this.thief) { const d = Math.hypot(a.x - pl.x, a.z - pl.z); if (Math.hypot(a.x - a.to[0], a.z - a.to[1]) < 26 || a.tries > 2) { a.tries = 0; this.roam(a); } a.go(dt, ...a.to, this.hp > 0 ? (d > 90 ? 13 : 16 + this.hp * .07) : 0, W, O); if (d < 9 && a.v < 2.5 && pl.speed < 6) this.held += dt; else this.held = Math.max(0, this.held - dt); if (this.hp <= 0 || this.held > 2.5) { this.finish(true); return; } if (d > 260) { this.finish(false, 'هرب الحرامي'); return; } }
+      else if (a.foe) { const d = Math.hypot(a.x - pl.x, a.z - pl.z); if (d > 420) { a.put(...W.spot(pl, 170, O)); this.roam(a); } if (Math.hypot(a.x - a.to[0], a.z - a.to[1]) < 26 || a.tries > 2) { a.tries = 0; this.roam(a); } a.go(dt, ...a.to, d < 60 ? 17 : 12, W, O); if (d < 55 && (a.gun -= dt) < 0) { a.gun = 1.3 + Math.random() * 1.5; if (this.police.sees(a, pl)) this.police.onShoot?.(a, d); } }
+      else if (!a.done) { const s = this.stops[a.at], lead = (this.k - a.at) * 100, sp = a.pace + clamp(lead * .03, -3, 5); a.go(dt, s.x, s.z, sp, W, others.filter(o => o !== a)); if (Math.hypot(a.x - s.x, a.z - s.z) < 15) { a.at++; a.path = null; if (a.at >= this.stops.length) a.done = this.clock; } if (a.tries > 2) { const q = W.nearest(a.x, a.z, 80, e => e.ok); if (q) a.put(q.x, q.z, a.h); a.tries = 0; } }
+      else a.go(dt, a.x + Math.sin(a.h) * 30, a.z + Math.cos(a.h) * 30, 0, W, others.filter(o => o !== a), true);
     }
   }
   /** the player ran into something */
-  hit(o, v) { if (this.thief && o === this.thief && this.m?.kind === 'chase' && v > 1.5) { this.hp = Math.max(0, this.hp - v * 5.5); this.ui.toast(this.hp > 0 ? 'ضربة! استمر' : 'توقفت سيارته'); } }
+  hit(o, v) { if (this.thief && o === this.thief && this.m?.kind === 'chase' && v > 1.5) this.hurt(v * 5.5); }
+  hurt(n) { this.hp = Math.max(0, this.hp - n); this.ui.toast(this.hp > 0 ? 'ضربة! استمر' : 'توقفت سيارته'); }
+  /** a car of the mission blew up */
+  killed(a) { if (a.foe && this.m) { this.left--; if (this.left <= 0) setTimeout(() => this.m && this.left <= 0 && this.finish(true), 900); else this.ui.toast(`أصبت! بقي ${this.left.toLocaleString('ar-EG')}`); } else if (a === this.thief) this.hp = 0; }
   drift(points) { if (this.m?.kind === 'drift' && this.go <= 0) this.score += points; }
   busted() { this.finish(false, 'قبضت عليك الشرطة'); }
-  status() { const m = this.m, ar = n => Math.round(n).toLocaleString('ar-EG'); if (m.kind === 'race') { const place = 1 + this.agents.filter(a => a.done || a.k > this.k || (a.k === this.k && Math.hypot(a.x - this.stops[this.k].x, a.z - this.stops[this.k].z) < Math.hypot(this.player.x - this.stops[this.k].x, this.player.z - this.stops[this.k].z))).length; return `نقطة ${ar(this.k)} من ${ar(this.stops.length - 1)}` + (m.rivals ? `، المركز ${ar(place)}` : ''); } if (m.kind === 'deliver') return `طلب ${ar(this.k)} من ${ar(this.stops.length - 1)}`; if (m.kind === 'drift') return `${ar(this.score)} من ${ar(m.goal)}`; if (m.kind === 'chase') return `قوة سيارته ${ar(this.hp)}٪`; if (m.kind === 'survive') return 'لا تتوقف!'; return 'ابتعد عن الدوريات'; }
-  finish(win, why = '') { const m = this.m; if (!m) return; const left = m.time && m.kind !== 'survive' ? this.t / m.time : .5, stars = win ? (left > .3 ? 3 : left > .12 ? 2 : 1) : 0, s = this.save, had = s.missions[m.id] || 0, pay = win ? Math.round(m.pay * (had ? .4 : 1) / 10) * 10 : 0; if (win) { s.missions[m.id] = Math.max(had, stars); s.money += pay; s.store(); } this.clear(); this.end({ m, win, why, stars, pay }); }
-  clear() { this.m = null; this.thief = null; this.agents = []; this.shown = false; this.police.quiet = false; this.police.reset(); this.ui.mission(null); this.ui.hint(''); this.ui.count(0); }
+  status() { const m = this.m, ar = n => Math.round(n).toLocaleString('ar-EG'), D = a => Math.hypot(a.x - this.stops[this.k].x, a.z - this.stops[this.k].z); if (m.kind === 'race') { const place = 1 + this.agents.filter(a => a.done || a.at > this.k || (a.at === this.k && D(a) < D(this.player))).length; return `نقطة ${ar(this.k)} من ${ar(this.stops.length - 1)}` + (m.rivals ? `، المركز ${ar(place)}` : ''); } if (m.kind === 'rings') return `حلقة ${ar(this.k)} من ${ar(this.stops.length - 1)}`; if (m.kind === 'hunt') return `بقي ${ar(this.left)} من ${ar(m.foes)}`; if (m.kind === 'deliver') return `طلب ${ar(this.k)} من ${ar(this.stops.length - 1)}`; if (m.kind === 'drift') return `${ar(this.score)} من ${ar(m.goal)}`; if (m.kind === 'chase') return `قوة سيارته ${ar(this.hp)}٪`; if (m.kind === 'survive') return 'لا تتوقف!'; return 'ابتعد عن الدوريات'; }
+  finish(win, why = '') { const m = this.m; if (!m) return; const left = this.max && m.kind !== 'survive' ? this.t / this.max : .5, stars = win ? (left > .3 ? 3 : left > .12 ? 2 : 1) : 0, s = this.save, had = s.missions[m.id] || 0, pay = win ? Math.round(m.pay * (had ? .4 : 1) / 10) * 10 : 0; if (win) { s.missions[m.id] = Math.max(had, stars); s.money += pay; s.store(); } this.clear(); this.end({ m, win, why, stars, pay }); }
+  clear() { this.m = null; this.thief = null; this.agents = []; this.stops = []; this.shown = false; this.police.quiet = false; this.police.reset(); this.ui.mission(null); this.ui.hint(''); this.ui.count(0); }
 }

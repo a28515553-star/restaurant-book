@@ -1,7 +1,9 @@
 import * as T from '../vendor/three.bundle.js';
 export const CAR_IDS = ['compact_hatch', 'taxi', 'midsize_sedan', 'police_sedan', 'family_hatch', 'fastback_sedan', 'turbo_hatch', 'v8_coupe', 'compact_suv', 'large_suv', 'midsize_pickup', 'cargo_van', 'city_bus', 'classic_six_sedan', 'sport_bike', 'cruiser', 'delivery_bike'];
 export const FACADES = ['plaster', 'brick', 'stone', 'glass', 'office', 'modern'];
-const A = { tex: {}, cars: {}, people: {}, trees: {}, env: {} };
+export const AIR_IDS = ['turbine_helicopter', 'attack_helicopter', 'light_attack_turboprop', 'light_jet'];
+const HI = new Set(['taxi', 'midsize_sedan', 'police_sedan', 'fastback_sedan', 'turbo_hatch', 'v8_coupe', 'large_suv', 'midsize_pickup', 'classic_six_sedan', 'sport_bike', 'cruiser', 'delivery_bike']);
+const A = { tex: {}, air: {}, cars: {}, people: {}, trees: {}, env: {} };
 export default A;
 
 export async function load(renderer, onProgress, half = false) {
@@ -14,11 +16,13 @@ export async function load(renderer, onProgress, half = false) {
   });
   for (const n of [...FACADES, 'shops', 'asphalt', 'paver']) { tex(n + '_c', n + '_c.webp', true); tex(n + '_n', n + '_n.webp'); tex(n + '_o', n + '_o.webp'); }
   tex('roof_c', 'roof_c.webp', true); tex('grass', 'grass.webp', true); tex('bark', 'bark.webp', true); tex('water_n', 'water_n.webp'); tex('worn', 'worn.webp', true);
-  for (const n of ['palm', 'leaf_ash', 'leaf_oak']) tex(n, n + '.webp', true, false);
+  for (const n of ['palm', 'leaf_ash']) tex(n, n + '.webp', true, false);
   for (const id of CAR_IDS) add(id, async () => { A.cars[id] = { lo: parts(await gltf.loadAsync(`assets/cars/${id}_lo.glb`)) }; });
   for (const n of ['male', 'female']) add(n, async () => { A.people[n] = await gltf.loadAsync(`assets/people/${n}.glb`); });
-  for (const n of ['ash', 'oak']) add(n, async () => { A.trees[n] = parts(await gltf.loadAsync(`assets/trees/${n}.glb`)); });
+  for (const n of ['ash']) add(n, async () => { A.trees[n] = parts(await gltf.loadAsync(`assets/trees/${n}.glb`)); });
   for (const n of ['city', 'sunset', 'night']) add(n, async () => { const t = await exr.loadAsync(`assets/tex/env_${n}.exr`); t.mapping = T.EquirectangularReflectionMapping; A.env[n] = t; });
+  for (const id of AIR_IDS) add(id, async () => { A.air[id] = parts(await gltf.loadAsync(`assets/air/${id}.glb`)); });
+  add('airmeta', async () => { A.airmeta = await (await fetch('assets/air/air.json')).json(); }); add('map', async () => { A.map = await (await fetch('assets/jeddah.json')).json(); });
   add('meta', async () => { A.meta = await (await fetch('assets/cars/cars.json')).json(); });
   // strict hosts block fetch() of blob: URLs, which the ImageBitmap path needs; plain <img> decoding is always allowed
   const bitmap = self.createImageBitmap; self.createImageBitmap = undefined;
@@ -29,7 +33,7 @@ export async function load(renderer, onProgress, half = false) {
   A.gltf = gltf; return A;
 }
 /** full-detail body of the player's car, loaded when it is first picked */
-export async function loadHi(id) { const c = A.cars[id]; return c.hi ??= parts(await A.gltf.loadAsync(`assets/cars/${id}_hi.glb`)); }
+export async function loadHi(id) { const c = A.cars[id]; if (!HI.has(id)) return c.lo; return c.hi ??= parts(await A.gltf.loadAsync(`assets/cars/${id}_hi.glb`)); }
 
 /** name -> geometry in plain float attributes, node transforms applied */
 function parts(g) {

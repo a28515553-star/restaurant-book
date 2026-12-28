@@ -1,5 +1,7 @@
-import { clamp, lerp, wrapAngle, N, P, HALF, CURB } from './config.js';
+import { clamp, lerp, wrapAngle } from './config.js';
 import { circles } from './traffic.js';
+import { fly, syncAir } from './air.js';
+import { walk } from './foot.js';
 
 /** model: body to use; dr: rear tyres that let go under power; snd: engine recordings */
 export const GARAGE = [
@@ -14,32 +16,43 @@ export const GARAGE = [
   { id: 'turbo_hatch', name: 'هاتشباك تيربو', price: 3500, color: '#d8521c', power: 8.2, top: 58, grip: 1.18, drift: .92, snd: 'turbo' },
   { id: 'sport_bike', name: 'دراجة رياضية', tag: 'دراجة', price: 4500, color: '#0fa35a', power: 11.5, top: 76, grip: 1.22, drift: .9, snd: 'bike', mass: 260 },
   { id: 'v8_coupe', name: 'كوبيه V8', price: 6000, color: '#b01217', power: 10.5, top: 72, grip: 1.25, drift: .9, snd: 'v8' },
-  { id: 'v8_drift', model: 'v8_coupe', name: 'وحش الدرفت V8', tag: 'درفت', price: 7500, color: '#5a1d9c', power: 12, top: 68, grip: 1.2, dr: .54, snd: 'v8', wing: 1 }
+  { id: 'v8_drift', model: 'v8_coupe', name: 'وحش الدرفت V8', tag: 'درفت', price: 7500, color: '#5a1d9c', power: 12, top: 68, grip: 1.2, dr: .54, snd: 'v8', wing: 1 },
+  { id: 'heli', model: 'turbine_helicopter', air: 'heli', name: 'هليكوبتر', tag: 'طائرة', price: 0, color: '#c9252b', top: 58, power: 9, grip: 1.1, climb: 13, hull: 160, snd: 'heli', mass: 2200 },
+  { id: 'plane', model: 'light_attack_turboprop', air: 'plane', name: 'طائرة مروحية', tag: 'طائرة', price: 0, color: '#2f6f9f', top: 95, slow: 38, power: 9, grip: 1, hull: 160, snd: 'plane', mass: 3000, armed: 1 },
+  { id: 'attack_heli', model: 'attack_helicopter', air: 'heli', name: 'هليكوبتر هجومية', tag: 'مسلحة', price: 5000, color: '#5d6450', top: 74, power: 11, grip: 1.2, climb: 16, hull: 320, snd: 'heli', mass: 6000, armed: 1 },
+  { id: 'jet', model: 'light_jet', air: 'plane', name: 'طائرة نفاثة', tag: 'طائرة', price: 8000, color: '#e9ecee', top: 150, slow: 52, power: 11, grip: 1.05, hull: 200, snd: 'jet', mass: 5000 }
 ];
 export const POLICE = { id: 'police', model: 'police_sedan', name: 'دورية الشرطة', price: 0, color: '#f5f7f8', power: 9.5, top: 58, grip: 1.2, drift: .92, snd: 'suv' };
 const GEARS = [0, 11, 20, 30, 42, 56, 80];
 
 export class Player {
-  constructor(city) { this.city = city; Object.assign(this, { x: 0, z: 0, y: 0, h: 0, vx: 0, vz: 0, w: 0, steer: 0, speed: 0, rpm: .15, gear: 1, slip: 0, pitch: 0, roll: 0, pv: 0, rv: 0, spin: 0, bump: 0, braking: 0, mass: 1400, size: [1.9, 1.5, 4.5] }); this.last = { ax: 0, ay: 0 }; }
-  setCar(spec, hero) { this.spec = spec; this.hero = hero; this.size = hero.meta.size; const z = hero.meta.wheels.map(w => w[1]); this.a = Math.max(...z); this.b = -Math.min(...z); this.bike = hero.bike; this.mass = spec.mass || 1400; this.down = 0; this.lean = 0; }
-  put(x, z, h) { Object.assign(this, { x, z, h, vx: 0, vz: 0, w: 0, steer: 0, fwd: 0, speed: 0, slip: 0, angle: 0, down: 0 }); }
+  constructor(world) { this.world = world; Object.assign(this, { hp: 100, hull: 100, calm: 0, vy: 0, foot: false, air: null, clip: 'idle', ph: 0, x: 0, z: 0, y: 0, h: 0, vx: 0, vz: 0, w: 0, steer: 0, speed: 0, rpm: .15, gear: 1, slip: 0, pitch: 0, roll: 0, pv: 0, rv: 0, spin: 0, bump: 0, braking: 0, mass: 1400, size: [1.9, 1.5, 4.5] }); this.last = { ax: 0, ay: 0 }; }
+  setCar(spec, hero) { this.spec = spec; this.hero = hero; this.size = hero.meta.size; this.air = spec.air || null; this.plane = spec.air === 'plane'; this.foot = false; this.hullMax = this.hull = spec.hull || 100; this.mass = spec.mass || 1400; this.down = 0; this.lean = 0; this.bike = false; if (this.air) { this.rotor = 0; this.thr = .55; this.a = this.b = 1.4; return; } const z = hero.meta.wheels.map(w => w[1]); this.a = Math.max(...z); this.b = -Math.min(...z); this.bike = hero.bike; }
+  put(x, z, h) { Object.assign(this, { x, z, h, y: 0, vx: 0, vz: 0, vy: 0, w: 0, steer: 0, fwd: 0, speed: 0, slip: 0, angle: 0, down: 0, pitch: 0, roll: 0, lock: 0, landed: true }); if (this.plane) { this.y = 120; this.speed = this.spec.slow * 1.4; this.thr = .55; this.rotor = 1; this.landed = false; this.vx = Math.sin(h) * this.speed; this.vz = Math.cos(h) * this.speed; } }
+  /** stay on the map */
+  bound(m) { const [a, b] = this.world.half, X = a + m, Z = b + m; if (Math.abs(this.x) > X) { this.x = Math.sign(this.x) * X; this.vx = 0; return true; } if (Math.abs(this.z) > Z) { this.z = Math.sign(this.z) * Z; this.vz = 0; return true; } return false; }
+  /** a knock or a bullet; the vehicle takes it first */
+  hurt(n, crash) { if (this.dead > 0) return; this.calm = 0; if (this.foot) this.hp -= n; else { this.hull -= n; if (crash && !this.air) this.hull = Math.max(8, this.hull); } if ((this.foot ? this.hp : this.hull) <= 0) this.onDie?.(); }
   update(dt, inp, traffic, crowd, agents = []) {
     if (!(dt > 0)) return; // a zero-length frame would divide by zero in step()
+    if ((this.calm += dt) > 6) { this.hp = Math.min(100, this.hp + dt * 9); this.hull = Math.min(this.hullMax, this.hull + dt * 4); } if (this.dead > 0) { this.dead -= dt; inp = { steer: 0, gas: 0, brake: 1, hand: 1, mx: 0, my: 0 }; if (this.dead <= 0) { this.onRespawn?.(); return; } }
+    if (this.foot) return walk(this, dt, inp, traffic, agents); if (this.air) return fly(this, dt, inp);
+    this.rough = this.world.off(this.x, this.z) > 2.9; this.bound(-6);
     if (this.down > 0) { this.down -= dt; inp = { steer: 0, gas: 0, brake: 0, hand: 1 }; const k = Math.exp(-dt * 1.6); this.vx *= k; this.vz *= k; if (this.down <= 0) this.onUp?.(); }
     const n = Math.max(1, Math.ceil(dt / .009)), h = dt / n; for (let i = 0; i < n; i++) this.step(h, inp); this.collide(traffic, crowd, agents);
     this.speed = Math.hypot(this.vx, this.vz); const f = this.fwd; this.spin += f * dt; const v = Math.abs(f); let g = 1; while (g < 6 && v > GEARS[g] * this.spec.top / 62) g++; if (g !== this.gear) { this.gear = g; this.shift = .16; } this.shift = Math.max(0, (this.shift || 0) - dt);
     const lo = g > 1 ? GEARS[g - 1] * this.spec.top / 62 * .55 : 0, hi = GEARS[g] * this.spec.top / 62, want = clamp((v - lo) / (hi - lo), 0, 1) * .8 + .15 + (v < 3 ? inp.gas * .22 : 0); this.rpm = lerp(this.rpm, this.shift ? want * .75 : want, 1 - Math.exp(-dt * 9));
     // body motion on its springs, with a kick from kerbs
-    const gy = this.ground(this.x + Math.sin(this.h) * 1.3, this.z + Math.cos(this.h) * 1.3), gb = this.ground(this.x - Math.sin(this.h) * 1.3, this.z - Math.cos(this.h) * 1.3), ty = (gy + gb) / 2; this.y += (ty - this.y) * Math.min(1, dt * 14);
-    this.pv += ((-this.last.ax * .0065 - (gy - gb) * .33 - this.pitch) * 90 - this.pv * 9) * dt; this.rv += ((this.last.ay * .0075 - this.roll) * 80 - this.rv * 8) * dt; this.pitch += this.pv * dt; this.roll += this.rv * dt;
+    const jolt = this.rough ? Math.min(1, this.speed / 14) * (Math.random() - .5) * .9 : 0;
+    this.pv += jolt * dt * 14; this.pv += ((-this.last.ax * .0065 - this.pitch) * 90 - this.pv * 9) * dt; this.rv += ((this.last.ay * .0075 - this.roll) * 80 - this.rv * 8) * dt; this.pitch += this.pv * dt; this.roll += this.rv * dt;
     if (this.bike) { const L = this.down > 0 ? 1.32 * (this.side || 1) : clamp(this.w * f / 9.8 * 1.05, -.82, .82); this.lean += (L - this.lean) * (1 - Math.exp(-dt * (this.down > 0 ? 9 : 7))); this.lift = lerp(this.lift || 0, inp.gas > .9 && this.spec.power > 11 && v > 2 && v < 17 && Math.abs(this.steer) < .12 && !this.down ? .2 : 0, Math.min(1, dt * 4)); }
   }
   step(dt, inp) {
     const s = Math.sin(this.h), c = Math.cos(this.h); let f = this.vx * s + this.vz * c, l = this.vx * c - this.vz * s; const S = this.spec, v = Math.abs(f), L = this.a + this.b; // l > 0 is to the car's left (+x in its own frame)
     const D = S.dr, beta = v > 4 ? Math.atan2(l, v) * Math.sign(f) : 0; this.angle = beta; const max = this.bike ? lerp(.5, .05, clamp(v / 30, 0, 1) ** .5) : D ? lerp(.66, .3, clamp(v / 30, 0, 1)) : lerp(.62, .085, clamp(v / 34, 0, 1) ** .6); { const go = D && v > 4 && f > 0 ? clamp(inp.steer * max + beta * .92, -.72, .72) : inp.steer * max, q = dt * (D ? 6 : 2.6); this.steer += clamp(go - this.steer, -q, q); } // drift cars counter-steer into the slide by themselves
     let ax = 0; const rev = inp.brake > 0 && f < .6 && !inp.gas; if (inp.gas) ax += f < -.5 ? 9 * inp.gas : inp.gas * S.power * clamp(1.15 - (v / S.top) ** 1.6 * 1.15, 0, 1); if (inp.brake) ax += rev ? (f > -9 ? -3.6 * inp.brake : 0) : -10.5 * inp.brake * Math.sign(f); this.braking = inp.brake && !rev ? 1 : inp.hand ? .6 : 0;
-    ax -= Math.sign(f) * Math.min(v / dt, .25 + v * .012 + v * v * .0011 + (inp.gas ? 0 : .7)); if (inp.hand && v > .1) ax -= Math.sign(f) * Math.min(v / dt, 5.5); const f0 = f; f += ax * dt; if (!inp.gas && !rev && Math.sign(f) !== Math.sign(f0) && f0 !== 0) f = 0;
-    const mu = 9.8 * S.grip * (S.dr ? 1.45 : 1), off = this.y > .08 ? .85 : 1; let ay;
+    ax -= Math.sign(f) * Math.min(v / dt, .25 + v * .012 + (this.rough ? v * .1 : 0) + v * v * .0011 + (inp.gas ? 0 : .7)); if (inp.hand && v > .1) ax -= Math.sign(f) * Math.min(v / dt, 5.5); const f0 = f; f += ax * dt; if (!inp.gas && !rev && Math.sign(f) !== Math.sign(f0) && f0 !== 0) f = 0;
+    const mu = 9.8 * S.grip * (S.dr ? 1.45 : 1), off = this.rough ? .8 : 1; let ay;
     if (v < (D ? 2.2 : 4)) { const w = f * Math.tan(this.steer) / L, k = 1 - Math.exp(-dt * 14); ay = f * this.w; this.w += (w - this.w) * k; l += (w * this.b - l) * k; this.slip = 0; }
     else { const af = Math.atan2(l + this.w * this.a, v) - this.steer * Math.sign(f), ar = Math.atan2(l - this.w * this.b, v), C = D ? 12 : 9.5, tyre = (a, m) => -m * Math.sin(1.35 * Math.atan(C * a)), Fy = tyre(af, mu * off * (D ? 1.16 : 1.02)), loose = D && f > 0 ? 1.04 - (1.04 - D) * clamp(inp.gas * (Math.abs(inp.steer) > .15 || Math.abs(ar) > .13 ? 1 : .15) + (inp.hand ? 1 : 0), 0, 1) : 1, Fr = tyre(ar, mu * off * (D && f > 0 ? (inp.hand ? D * .8 : loose) : inp.hand ? .42 : S.drift > .85 ? 1.12 : inp.gas && v < 22 ? .98 : 1.06));
       ay = (Fy * this.b * Math.cos(this.steer) + Fr * this.a) / L; const Iz = this.a * this.b * 1.25; this.w += (this.a * Fy * this.b / L - this.b * Fr * this.a / L) / Iz * dt; this.w -= this.w * dt * (D ? 2.1 + Math.max(0, Math.abs(ar) - .62) * 26 * (Math.sign(ar) !== Math.sign(this.w) ? 1 : 0) : inp.hand ? .5 : 1.5); l += (ay - this.w * f) * dt; f += this.w * l * dt; this.slip = clamp((Math.abs(ar) - .1) * 5, 0, 1); if (this.slip) f -= Math.sign(f) * this.slip * (D ? inp.gas ? Math.max(-1, (v - 15.5) * .95) : 2.4 : 2.2) * dt; }
@@ -48,7 +61,7 @@ export class Player {
   }
   collide(traffic, crowd, agents) {
     let hit = 0; const I = this.mass * 1.9;
-    for (const [x, z, r] of circles(this)) for (const b of this.city.solids.near(x, z)) { const px = clamp(x, b.x0, b.x1), pz = clamp(z, b.z0, b.z1); let dx = x - px, dz = z - pz, d = Math.hypot(dx, dz); if (d >= r) continue; if (d < 1e-3) { const e = [[x - b.x0, -1, 0], [b.x1 - x, 1, 0], [z - b.z0, 0, -1], [b.z1 - z, 0, 1]].sort((a, q) => a[0] - q[0])[0]; dx = e[1]; dz = e[2]; d = 1; this.x += dx * (e[0] + r); this.z += dz * (e[0] + r); } else { dx /= d; dz /= d; this.x += dx * (r - d); this.z += dz * (r - d); } hit = Math.max(hit, this.impulse(px, pz, dx, dz, null, I)); }
+    for (const [x, z, r] of circles(this)) for (const q of this.world.solids.hits(x, z, r)) { this.x += q.nx * q.d; this.z += q.nz * q.d; hit = Math.max(hit, this.impulse(q.px, q.pz, q.nx, q.nz, null, I)); }
     const near = o => Math.abs(o.x - this.x) < 10 && Math.abs(o.z - this.z) < 10;
     for (const o of [...traffic.cars, ...traffic.parked, ...agents]) { if (!near(o)) continue; const A = circles(this), B = circles(o); for (const a of A) for (const b of B) { const dx = a[0] - b[0], dz = a[1] - b[1], d = Math.hypot(dx, dz), r = a[2] + b[2]; if (d >= r || d < 1e-4) continue; const nx = dx / d, nz = dz / d, k = o.mass / (o.mass + this.mass); this.x += nx * (r - d) * k; this.z += nz * (r - d) * k; o.x -= nx * (r - d) * (1 - k); o.z -= nz * (r - d) * (1 - k); const v = this.impulse(b[0] + nx * b[2], b[1] + nz * b[2], nx, nz, o, I); if (o.agent) { if (v > .6) this.onAgent?.(o, v); } else if (v > .4 || o.loose) { o.loose = true; if (v > 2.5) this.onHitCar?.(o, v); } else if (!o.parked) { o.fx = o.x; o.fz = o.z; o.fh = o.h; o.off = 1; } hit = Math.max(hit, v); A.forEach(q => { q[0] += nx * (r - d) * k; q[1] += nz * (r - d) * k; }); } }
     if (hit > 9 && this.bike && !(this.down > 0)) { this.down = 3.4; this.side = Math.random() < .5 ? -1 : 1; this.onFall?.(); }
@@ -61,6 +74,5 @@ export class Player {
     const rn = rz * nx - rx * nz, on = oz * nx - ox * nz, im = 1 / this.mass, io = o ? 1 / o.mass : 0, Io = o ? o.mass * 1.9 : 1, j = -1.22 * vn / (im + io + rn * rn / I + (o ? on * on / Io : 0)); const tx = -nz, tz = nx, vt = vx * tx + vz * tz, jt = clamp(-vt * this.mass * .3, -j * .28, j * .28), jx = j * nx + jt * tx, jz = j * nz + jt * tz;
     this.vx += jx * im; this.vz += jz * im; this.w += clamp((rz * jx - rx * jz) / I, -2.2, 2.2); if (o) { o.vx -= jx * io; o.vz -= jz * io; o.w -= clamp((oz * jx - ox * jz) / Io, -2.5, 2.5); } return -vn;
   }
-  ground(x, z) { const E = N * P / 2, H = P / 2 - HALF, fx = Math.abs(((x + E) % P + P) % P - P / 2), fz = Math.abs(((z + E) % P + P) % P - P / 2); return (fx < H && fz < H && Math.abs(x) < E && Math.abs(z) < E) || Math.abs(x) > E + HALF || Math.abs(z) > E + HALF ? CURB : 0; }
-  sync() { const H = this.hero; H.root.position.set(this.x, this.y, this.z); H.root.rotation.order = 'YXZ'; H.root.rotation.set(this.bike ? -(this.lift || 0) : 0, this.h, this.bike ? -this.lean : 0); if (this.bike) { H.root.position.y += (this.lift || 0) * this.b + (this.down > 0 ? .12 : 0); H.body.rotation.set(this.pitch * .5, 0, 0); } else H.body.rotation.set(this.pitch, 0, this.roll); H.body.position.y = this.bump; for (const w of H.wheels) { if (w.z > 0) w.steer.rotation.y = this.bike ? this.steer * .6 : this.steer; w.spin.rotation.x = this.spin / w.r; } H.brake(this.braking ? 1 : 0); }
+  sync() { const H = this.hero; if (this.foot || !H) return; if (this.air) return syncAir(this, H); H.root.position.set(this.x, this.y, this.z); H.root.rotation.order = 'YXZ'; H.root.rotation.set(this.bike ? -(this.lift || 0) : 0, this.h, this.bike ? -this.lean : 0); if (this.bike) { H.root.position.y += (this.lift || 0) * this.b + (this.down > 0 ? .12 : 0); H.body.rotation.set(this.pitch * .5, 0, 0); } else H.body.rotation.set(this.pitch, 0, this.roll); H.body.position.y = this.bump; for (const w of H.wheels) { if (w.z > 0) w.steer.rotation.y = this.bike ? this.steer * .6 : this.steer; w.spin.rotation.x = this.spin / w.r; } H.brake(this.braking ? 1 : 0); }
 }

@@ -2,7 +2,7 @@
 // crowd is drawn with instancing: one draw call per body part, however many people there are.
 import * as T from '../vendor/three.bundle.js';
 import A from './assets.js';
-import { N, P, HALF, SW, CURB, nodeX, signal, clamp, wrapAngle } from './config.js';
+import { clamp, wrapAngle } from './config.js';
 
 const V3 = T.Vector3, Q = T.Quaternion, X = new V3(1, 0, 0), Y = new V3(0, 1, 0), Z = new V3(0, 0, 1), rad = Math.PI / 180;
 const rot = (ax, deg) => new Q().setFromAxisAngle(ax, deg * rad), mul = (...q) => q.reduce((a, b) => a.multiply(b), new Q());
@@ -24,12 +24,13 @@ function pose(clip, p) {
   if (clip === 'sit') { leg('L', 84, 80, 0, 7); leg('R', 82, 76, 0, 8); arm('L', 26, 46, 2, 18); arm('R', 26, 46, 2, 18); o.Head = rot(Y, 12 * s); o.y = -.44; }
   if (clip === 'drive') { leg('L', 72, 62, 0, 6); leg('R', 70, 55, 0, 6); arm('L', 58, 38, 6, 12); arm('R', 56, 40, 6, 12); o.Spine = rot(X, -12); o.Head = rot(X, 8); o.y = -.44; }
   if (clip === 'ride') { leg('L', 66, 88, 12, 17); leg('R', 66, 88, 12, 17); arm('L', 62, 26, 9, 16); arm('R', 62, 26, 9, 16); o.Spine = rot(X, 14); o.Spine1 = rot(X, 10); o.Head = rot(X, -20); o.y = -.2; }
+  if (clip === 'aim' || clip === 'aimrun') { if (clip === 'aim') { leg('L', 14, 8, -4, 5); leg('R', -14, 10, 8, 6); o.Pelvis = rot(Y, -14); o.Spine = rot(Y, 14); } else { leg('L', RHIP(p) * .72, RKNEE(p) * .75, RANK(p) * .8); leg('R', RHIP(p + .5) * .72, RKNEE(p + .5) * .75, RANK(p + .5) * .8); o.Spine = rot(X, 5); } arm('R', 72, 20, 4, 6); arm('L', 76, 14, 2, 34); o.Head = rot(X, 3); }
   if (clip === 'fall') { const k = p * p * (3 - 2 * p); leg('L', 26 * k, 40 * k, 0, 14 * k); leg('R', -8 * k, 22 * k, 0, 16 * k); arm('L', 20 * k, 20 + 20 * k, 62 * k); arm('R', -10 * k, 20 + 50 * k, 48 * k); o.root = rot(X, -86 * k); o.Head = rot(Y, 24 * k); }
   return o;
 }
-export const CLIPS = { walk: [32], idle: [24], run: [20], phone: [12], wave: [16], sit: [8], drive: [1], ride: [1], fall: [14] };
+export const CLIPS = { walk: [32], idle: [24], run: [20], phone: [12], wave: [16], sit: [8], drive: [1], ride: [1], aim: [1], aimrun: [20], fall: [14] };
 { let r = 0; for (const k in CLIPS) { CLIPS[k].push(r); r += CLIPS[k][0]; } }
-const ROWS = Object.values(CLIPS).reduce((a, c) => a + c[0], 0), STRIDE = { walk: 1.42, run: 2.5 };
+const ROWS = Object.values(CLIPS).reduce((a, c) => a + c[0], 0), STRIDE = { walk: 1.42, run: 2.5, aimrun: 2 };
 
 /** where the head sits in the riding pose, for the helmet */
 export const RIDER = { y: 1.4, z: .2 };
@@ -41,7 +42,7 @@ function bake(gltf) {
     const loopy = clip !== 'fall', ps = pose(clip, loopy ? f / n : f / (n - 1)); acc.set(root, new Q());
     const pass = dy => { for (const b of all) { const par = acc.get(b.parent) || new Q(); let a = par.clone(); const nm = short(b.name); if (b === hips && ps.root) a.multiply(ps.root); if (ps[nm]) a.multiply(ps[nm]); acc.set(b, a); const wq = a.clone().multiply(rest.get(b).q), pr = rest.get(b.parent), pq = (acc.get(b.parent) || new Q()).clone().multiply(pr ? pr.q : new Q()); b.quaternion.copy(pq.invert().multiply(wq)); } hips.position.copy(rest.get(hips).local); root.updateMatrixWorld(true); if (dy) { const p = hips.getWorldPosition(new V3()); p.y += dy; hips.parent.worldToLocal(p); hips.position.copy(p); root.updateMatrixWorld(true); } };
     pass(0); let dy = 0; const low = b => b.getWorldPosition(new V3()).y - rest.get(b).p.y;
-    if (clip === 'fall') { const t = f / (n - 1); dy = -(rest.get(hips).p.y - .13) * t * t * (3 - 2 * t); } else if (ps.y) dy = ps.y; else { dy = -Math.min(...feet.map(low)); if (clip === 'run') dy += .035; }
+    if (clip === 'fall') { const t = f / (n - 1); dy = -(rest.get(hips).p.y - .13) * t * t * (3 - 2 * t); } else if (ps.y) dy = ps.y; else { dy = -Math.min(...feet.map(low)); if (clip === 'run' || clip === 'aimrun') dy += .035; }
     pass(dy); if (clip === 'ride') { const hb = all.find(b => short(b.name) === 'Head'); if (hb) Object.assign(RIDER, { y: hb.getWorldPosition(new V3()).y, z: hb.getWorldPosition(new V3()).z }); } for (let i = 0; i < bones.length; i++) { m.multiplyMatrices(bones[i].matrixWorld, skins[0].skeleton.boneInverses[i]); const e = m.elements, o = ((r0 + f) * w + i * 3) * 4; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) data[o + r * 4 + c] = e[c * 4 + r]; }
   } }
   for (const b of all) { b.position.copy(rest.get(b).local); } // back to rest for the height attribute
@@ -84,12 +85,11 @@ function patch(m, tex, kind, hem) {
 }
 
 const TOPS = ['#1c2736', '#5a2a27', '#2d4a3a', '#8a7a5c', '#c9c4b8', '#34507a', '#6b6f73', '#7a4a2a', '#222222', '#a8553a', '#3f6f78', '#b59a5a', '#4a2f55', '#d8d2c4'], BOTS = ['#1a1d22', '#2b3446', '#4a4335', '#6e6552', '#27303f', '#111111', '#3a3a3c'];
-const pick = a => a[Math.floor(Math.random() * a.length)], H = P / 2 - HALF, W0 = H - 2.3; // walking line, from block centre
-const CORNER = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; // of a block, clockwise from north-west
+const pick = a => a[Math.floor(Math.random() * a.length)], O = {};
 
 export class Crowd {
-  constructor(scene, city, max = 150) {
-    this.city = city; this.max = max; this.people = []; this.sets = {}; this.sphere = new T.Sphere(new V3(), 1.2);
+  constructor(scene, world, max = 150) {
+    this.world = world; this.max = max; this.people = []; this.sets = {}; this.sphere = new T.Sphere(new V3(), 1.2);
     for (const n of ['male', 'female']) {
       const { tex, parts } = bake(A.people[n]), attr = (k) => new T.InstancedBufferAttribute(new Float32Array(max * k), k).setUsage(T.DynamicDrawUsage), at = { aAnim: attr(3), aTop: attr(3), aBot: attr(3), aSkinHair: attr(2) }; let shared = null;
       const meshes = parts.map(({ g, mat }) => { for (const k in at) g.setAttribute(k, at[k]); const kind = /body/.test(mat.name) ? 'body' : 'head', op = /opacity/.test(mat.name), m = new T.MeshStandardMaterial({ map: mat.map, normalMap: mat.normalMap, roughness: kind === 'body' ? .85 : .6, metalness: 0, envMapIntensity: .8 }); if (m.map) { m.map.repeat.set(1, 1); m.map.offset.set(0, 0); } if (m.normalMap) { m.normalMap.repeat.set(1, 1); m.normalMap.offset.set(0, 0); } if (op) { m.alphaTest = .35; m.side = T.DoubleSide; } patch(m, tex, kind, n === 'male' ? .765 : .925); const im = new T.InstancedMesh(g, m, max); if (shared) im.instanceMatrix = shared; else shared = im.instanceMatrix; im.frustumCulled = false; im.castShadow = !op; im.userData.op = op; im.receiveShadow = true; const d = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking }); patch(d, tex, 'depth'); im.customDepthMaterial = d; scene.add(im); return im; });
@@ -97,43 +97,53 @@ export class Crowd {
     }
   }
   cheap(on) { for (const k in this.sets) for (const x of this.sets[k].meshes) { x.castShadow = !on && !x.userData.op; x.userData.skip = on && x.userData.op; const d = x.material.defines ??= {}; if (on) d.LOWSKIN = 1; else delete d.LOWSKIN; x.material.needsUpdate = true; } }
-  make(o = {}) { const t = new T.Color(pick(TOPS)), b = new T.Color(Math.random() < .35 ? '#' + t.getHexString() : pick(BOTS)); return { sex: Math.random() < .62 ? 'male' : 'female', top: t, bot: b, skin: Math.random() ** 1.8, hair: Math.random() < .3 ? Math.random() : 0, s: .97 + Math.random() * .11, clip: 'walk', ph: Math.random(), x: 0, y: CURB, z: 0, h: 0, speed: 1.15 + Math.random() * .45, ...o }; }
-  spawn(n) { for (let i = 0; i < n; i++) { const p = this.make(); this.place(p); this.people.push(p); } for (const [x, z, r] of this.city.benches) if (Math.random() < .5) this.people.push(this.make({ mode: 'sit', clip: 'sit', x: x + (Math.random() - .5) * .9, z, h: r, y: CURB })); }
-  place(p, near) { // drop onto a pavement, near the player but not in plain sight
-    let i = Math.floor(Math.random() * N), j = Math.floor(Math.random() * N);
-    if (near) { const a = Math.random() * 6.283, d = 70 + Math.random() * 70; i = clamp(Math.floor((near.x + Math.cos(a) * d + N * P / 2) / P), 0, N - 1); j = clamp(Math.floor((near.z + Math.sin(a) * d + N * P / 2) / P), 0, N - 1); }
-    p.bi = i; p.bj = j; p.c = Math.floor(Math.random() * 4); p.dir = Math.random() < .5 ? 1 : 3; p.side = (Math.random() - .5) * 1.9; p.mode = 'walk'; p.clip = 'walk'; p.y = CURB;
-    const a = this.corner(p, p.c), b = this.corner(p, (p.c + p.dir) % 4), t = Math.random(); p.x = a[0] + (b[0] - a[0]) * t; p.z = a[1] + (b[1] - a[1]) * t; p.c = (p.c + p.dir) % 4; p.target = b; p.h = Math.atan2(b[0] - a[0], b[1] - a[1]);
-    if (Math.random() < .12) { p.mode = 'stand'; p.clip = Math.random() < .6 ? 'phone' : 'idle'; p.wait = 12 + Math.random() * 30; p.h += (Math.random() < .5 ? 1 : -1) * 1.57; }
+  make(o = {}) { const t = new T.Color(pick(TOPS)), b = new T.Color(Math.random() < .35 ? '#' + t.getHexString() : pick(BOTS)); return { sex: Math.random() < .62 ? 'male' : 'female', top: t, bot: b, skin: Math.random() ** 1.8, hair: Math.random() < .3 ? Math.random() : 0, s: .97 + Math.random() * .11, clip: 'walk', ph: Math.random(), x: 0, y: 0, z: 0, h: 0, speed: 1.15 + Math.random() * .45, ...o }; }
+  spawn(n, pl) { for (let i = 0; i < n; i++) { const p = this.make(); this.place(p, pl, 8, 120); this.people.push(p); } }
+  /** the pavement line of a street */
+  line(p, s) { return this.world.at(p.e, s, p.sd * (p.e.w / 2 + 1.35 + p.side), 1, O); }
+  clear(x, z, e) { return this.world.off(x, z, e) > .3 && !this.world.solids.inside(x, z); }
+  /** drop onto a pavement, near the player but not in plain sight */
+  place(p, near, r0 = 70, r1 = 145) {
+    p.mode = 'walk'; p.clip = 'walk'; p.y = 0; for (let k = 0; k < 14; k++) {
+      const a = Math.random() * 6.283, d = r0 + Math.random() * (r1 - r0), q = this.world.nearest(near.x + Math.cos(a) * d, near.z + Math.sin(a) * d, 30, e => e.r < 5 && e.len > 14); if (!q) continue; p.e = q.e; p.sd = Math.random() < .5 ? 1 : -1; p.dir = Math.random() < .5 ? 1 : -1; p.side = (Math.random() - .5) * 1.5; p.u = clamp(q.s, q.e.t0, q.e.len - q.e.t1); const m = this.line(p, p.u); if (!this.clear(m.x, m.z, q.e)) continue; p.x = m.x; p.z = m.z; p.h = m.h + (p.dir > 0 ? 0 : Math.PI); this.next(p);
+      if (Math.random() < .12) { p.mode = 'stand'; p.clip = Math.random() < .6 ? 'phone' : 'idle'; p.wait = 12 + Math.random() * 30; p.h = m.h + p.sd * (Math.random() < .5 ? 1.57 : -1.57); } return true;
+    } p.x = near.x + 400; p.z = near.z; p.target = [p.x, p.z]; p.mode = 'stand'; p.clip = 'idle'; p.wait = 3; return false;
   }
-  corner(p, c) { const [x, z] = CORNER[c], w = W0 + p.side; return [nodeX(p.bi) + P / 2 + x * w, nodeX(p.bj) + P / 2 + z * w]; }
-  next(p, t) { // at a corner: carry on round the block or cross the road
-    if (Math.random() < .45) { const [cx, cz] = CORNER[p.c], ax = Math.random() < .5, di = ax ? cx : 0, dj = ax ? 0 : cz, ni = p.bi + di, nj = p.bj + dj; if (ni >= 0 && nj >= 0 && ni < N && nj < N) { p.cross = { ni, nj, c: ax ? [1, 0, 3, 2][p.c] : [3, 2, 1, 0][p.c], node: [p.bi + (cx > 0), p.bj + (cz > 0)], axis: ax ? 1 : 0 }; p.mode = 'wait'; p.clip = 'idle'; p.h = Math.atan2(di, dj); return; } }
-    if (Math.random() < .2) p.dir = 4 - p.dir; p.c = (p.c + p.dir) % 4; p.target = this.corner(p, p.c);
+  /** the next few steps along the street, or what to do at its end */
+  next(p) {
+    const e = p.e, a = e.t0, b = e.len - e.t1; if ((p.dir > 0 ? b - p.u : p.u - a) < .5) return this.corner(p); const s = clamp(p.u + p.dir * 7, a, b), m = this.line(p, s); if (!this.clear(m.x, m.z, e)) { p.dir = -p.dir; p.turned = (p.turned || 0) + 1; if (p.turned > 1) { p.mode = 'stand'; p.clip = 'idle'; p.wait = 40; p.turned = 0; } else p.target = [p.x, p.z]; return; } p.turned = 0; p.u = s; p.target = [m.x, m.z]; p.mode = 'walk';
   }
-  knock(p, vx, vz, player) { if (p.mode === 'down' || p.mode === 'sit') return false; const v = Math.hypot(vx, vz); p.back = p.mode === 'cross' || p.mode === 'walk' ? p.mode : 'walk'; p.mode = 'down'; p.clip = 'fall'; p.t = 0; p.vx = vx * .75; p.vz = vz * .75; p.vy = Math.min(3.5, v * .22); p.h = Math.atan2(-vx, -vz); return true; }
+  corner(p) { // round the corner into the next street, or over the road when the cars have stopped
+    const W = this.world, e = p.e, n = W.nodes[p.dir > 0 ? e.b : e.a];
+    if (Math.random() < .4 && e.w < 26) { p.sd = -p.sd; const m = this.line(p, p.u), t = [m.x, m.z]; if (this.clear(t[0], t[1], e)) { p.mode = 'wait'; p.clip = 'idle'; p.node = n; p.target = t; p.wait = n.sig ? 40 : .5 + Math.random() * 2; p.h = Math.atan2(t[0] - p.x, t[1] - p.z); return; } p.sd = -p.sd; }
+    const out = q => { const d = q.a === n.i ? 1 : -1, m = W.at(q, Math.min(9, q.len), 0, d, O); return m.h; }, h0 = out(e), right = p.sd * p.dir; let best = null, bw = 9; for (const q of n.e) { if (q === e || q.r >= 5) continue; let w = wrapAngle(out(q) - h0) * right; if (w < 0) w += 6.283; if (w < bw) { bw = w; best = q; } } // the first street round on this side
+    if (!best) { p.dir = -p.dir; p.target = [p.x, p.z]; return; } const d = best.a === n.i ? 1 : -1, was = [p.e, p.sd, p.dir, p.u]; p.e = best; p.sd = right * d; p.dir = d; p.u = d > 0 ? best.t0 : best.len - best.t1; const m = this.line(p, p.u); if (Math.hypot(m.x - p.x, m.z - p.z) > 34 || !this.clear(m.x, m.z, best)) { [p.e, p.sd, p.dir, p.u] = was; p.dir = -p.dir; p.target = [p.x, p.z]; return; } p.target = [m.x, m.z]; p.mode = 'walk';
+  }
+  /** back to the pavement and on with the walk */
+  stroll(p) { this.nearestWalk(p); p.mode = 'walk'; p.clip = 'walk'; p.dir = Math.random() < .5 ? 1 : -1; this.next(p); }
+  /** a bang: everyone near runs */
+  scare(x, z, r) { for (const p of this.people) { if (p.job || p.hidden || p.mode === 'down') continue; const dx = p.x - x, dz = p.z - z; if (Math.hypot(dx, dz) < r) { p.mode = 'flee'; p.clip = 'run'; p.t = 5 + Math.random() * 5; p.h = Math.atan2(dx, dz) + (Math.random() - .5) * .8; } } }
+  knock(p, vx, vz, player) { if (p.mode === 'down') return false; const v = Math.hypot(vx, vz); p.mode = 'down'; p.clip = 'fall'; p.t = 0; p.vx = vx * .75; p.vz = vz * .75; p.vy = Math.min(3.5, v * .22); p.h = Math.atan2(-vx, -vz); return true; }
   update(dt, t, pl, traffic, agents = []) {
-    for (const p of this.people) {
-      const dx = p.x - pl.x, dz = p.z - pl.z, d = Math.hypot(dx, dz); p.d = d;
-      if (p.mode === 'down') { p.t += dt; const k = Math.exp(-dt * 2.2); p.x += p.vx * dt; p.z += p.vz * dt; p.vx *= k; p.vz *= k; p.vy -= 9.8 * dt; p.y = Math.max(this.ground(p.x, p.z), p.y + p.vy * dt); p.f = p.t < 5 ? Math.min(1, p.t * 2.6) : Math.max(0, 1 - (p.t - 5) / 1.6); if (p.t > 6.7) { p.mode = 'recover'; p.clip = 'run'; p.target = this.nearestWalk(p); } continue; }
+    const high = pl.y > 45; for (const p of this.people) {
+      const dx = p.x - pl.x, dz = p.z - pl.z, d = Math.hypot(dx, dz); p.d = d; if (high && !p.job && p.mode !== 'down') continue;
+      if (p.mode === 'down') { p.t += dt; const k = Math.exp(-dt * 2.2); p.x += p.vx * dt; p.z += p.vz * dt; p.vx *= k; p.vz *= k; p.vy -= 9.8 * dt; p.y = Math.max(0, p.y + p.vy * dt); p.f = p.t < 5 ? Math.min(1, p.t * 2.6) : Math.max(0, 1 - (p.t - 5) / 1.6); if (p.t > 6.7) { p.mode = 'recover'; p.clip = 'run'; p.target = this.nearestWalk(p); } if (p.t < .6 && this.world.solids.inside(p.x, p.z)) { p.x -= p.vx * dt * 1.2; p.z -= p.vz * dt * 1.2; p.vx = p.vz = 0; } continue; }
       if (p.job) { this.jobStep(p, dt); continue; }
-      if (p.mode === 'sit') { p.ph += dt * .12; continue; }
       if (d > 190) { this.place(p, pl); continue; }
       // jump clear of the player's car
-      if (d < 16 && pl.speed > 4 && p.mode !== 'dodge') { const along = (dx * pl.vx + dz * pl.vz) / pl.speed, lat = (dx * -pl.vz + dz * pl.vx) / pl.speed; if (along > -1 && along < pl.speed * 1.15 + 2 && Math.abs(lat) < 2.1) { const s = lat < 0 ? -1 : 1; p.old = [p.mode, p.clip]; p.mode = 'dodge'; p.clip = 'run'; p.t = 0; p.h = Math.atan2(-pl.vz * s, pl.vx * s); this.onDodge?.(p); } }
+      if (d < 16 && pl.speed > 4 && pl.y < 2 && !pl.foot && p.mode !== 'dodge') { const along = (dx * pl.vx + dz * pl.vz) / pl.speed, lat = (dx * -pl.vz + dz * pl.vx) / pl.speed; if (along > -1 && along < pl.speed * 1.15 + 2 && Math.abs(lat) < 2.1) { const s = lat < 0 ? -1 : 1; p.mode = 'dodge'; p.clip = 'run'; p.t = 0; p.h = Math.atan2(-pl.vz * s, pl.vx * s); this.onDodge?.(p); } }
       if (p.mode !== 'dodge') for (const a of agents) { const ax = p.x - a.x, az = p.z - a.z, v = Math.hypot(a.vx, a.vz); if (v < 4 || Math.abs(ax) > 14 || Math.abs(az) > 14) continue; const al = (ax * a.vx + az * a.vz) / v, la = (ax * -a.vz + az * a.vx) / v; if (al > -1 && al < v + 2 && Math.abs(la) < 2.2) { const s = la < 0 ? -1 : 1; p.mode = 'dodge'; p.clip = 'run'; p.t = 0; p.h = Math.atan2(-a.vz * s, a.vx * s); break; } }
-      if (p.mode === 'dodge') { p.t += dt; const sp = 4.6; const nx = p.x + Math.sin(p.h) * sp * dt, nz = p.z + Math.cos(p.h) * sp * dt; if (!this.city.solids.near(nx, nz).some(b => nx > b.x0 - .3 && nx < b.x1 + .3 && nz > b.z0 - .3 && nz < b.z1 + .3)) { p.x = nx; p.z = nz; } p.ph += sp * dt / STRIDE.run; p.y = this.ground(p.x, p.z); if (p.t > .75) { p.mode = 'recover'; p.target = this.nearestWalk(p); } continue; }
-      if (p.mode === 'recover') { if (this.go(p, p.target, 2.6, dt)) { p.mode = 'walk'; p.clip = 'walk'; p.c = this.closestCorner(p); p.target = this.corner(p, p.c); } p.y = this.ground(p.x, p.z); continue; }
-      if (p.mode === 'stand') { p.ph += dt * .25; if ((p.wait -= dt) < 0) { p.mode = 'walk'; p.clip = 'walk'; } continue; }
-      if (p.mode === 'wait') { p.ph += dt * .25; const s = signal(...p.cross.node, p.cross.axis, t); if (s.s === 2 && s.p < 4) { p.bi = p.cross.ni; p.bj = p.cross.nj; p.c = p.cross.c; p.target = this.corner(p, p.c); p.mode = 'cross'; p.clip = 'walk'; } continue; }
-      const cross = p.mode === 'cross', done = this.go(p, p.target, cross ? 1.95 : p.speed, dt); p.y = this.ground(p.x, p.z); if (done) { p.mode = 'walk'; this.next(p, t); }
+      if (p.mode === 'dodge' || p.mode === 'flee') { p.t += p.mode === 'flee' ? -dt : dt; const sp = 4.4, nx = p.x + Math.sin(p.h) * sp * dt, nz = p.z + Math.cos(p.h) * sp * dt; if (!this.world.solids.inside(nx + Math.sin(p.h) * .4, nz + Math.cos(p.h) * .4)) { p.x = nx; p.z = nz; } else if (p.mode === 'flee') p.h += 1.1; p.ph += sp * dt / STRIDE.run; if (p.mode === 'flee' ? p.t < 0 : p.t > .75) { p.mode = 'recover'; p.target = this.nearestWalk(p); } continue; }
+      if (p.mode === 'recover') { if (this.go(p, p.target, 2.6, dt)) this.stroll(p); continue; }
+      if (p.mode === 'stand') { p.ph += dt * .25; if ((p.wait -= dt) < 0) { p.mode = 'walk'; p.clip = 'walk'; p.target ??= [p.x, p.z]; } continue; }
+      if (p.mode === 'wait') { p.ph += dt * .25; p.wait -= dt; const s = this.world.light(p.node, p.e, t); if (s ? s.s === 0 && this.world.phase(p.node.sig.k, p.e.ax[this.world.nodes[p.e.a] === p.node ? 0 : 1], t + 5).s === 0 : p.wait < 0) { p.mode = 'cross'; p.clip = 'walk'; } else if (p.wait < 0) { p.dir = -p.dir; p.sd = -p.sd; p.mode = 'walk'; p.target = [p.x, p.z]; } continue; }
+      if (!p.e) { this.stroll(p); continue; } if (this.go(p, p.target, p.mode === 'cross' ? 1.95 : p.speed, dt)) { if (p.mode === 'cross') { p.dir = -p.dir; } this.next(p); }
     }
   }
   go(p, [tx, tz], v, dt) { const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz); if (d < .25) return true; const a = Math.atan2(dx, dz); p.h += wrapAngle(a - p.h) * Math.min(1, dt * 7); const s = Math.min(d, v * dt); p.x += dx / d * s; p.z += dz / d * s; p.clip = v > 2.2 ? 'run' : 'walk'; p.ph += s / STRIDE[p.clip] / p.s; return false; }
-  jobStep(p, dt) { if (p.go) { if (this.go(p, p.go, p.v || 1.9, dt)) { const f = p.then; p.go = null; p.clip = 'idle'; f?.(); } p.y = this.ground(p.x, p.z); } else p.ph += dt * (p.clip === 'wave' ? .9 : .25); }
-  closestCorner(p) { let b = 0, m = 1e9; for (let c = 0; c < 4; c++) { const q = this.corner(p, c), d = Math.hypot(q[0] - p.x, q[1] - p.z); if (d < m) m = d, b = c; } return b; }
-  nearestWalk(p) { p.bi = clamp(Math.floor((p.x + N * P / 2) / P), 0, N - 1); p.bj = clamp(Math.floor((p.z + N * P / 2) / P), 0, N - 1); const cx = nodeX(p.bi) + P / 2, cz = nodeX(p.bj) + P / 2, dx = p.x - cx, dz = p.z - cz, w = W0 + p.side; return Math.abs(dx) > Math.abs(dz) ? [cx + Math.sign(dx) * w, cz + clamp(dz, -w, w)] : [cx + clamp(dx, -w, w), cz + Math.sign(dz) * w]; }
-  ground(x, z) { const fx = Math.abs(((x + N * P / 2) % P + P) % P - P / 2), fz = Math.abs(((z + N * P / 2) % P + P) % P - P / 2); return (fx < H && fz < H) || Math.abs(x) > N * P / 2 + HALF || Math.abs(z) > N * P / 2 + HALF ? CURB : 0; }
+  jobStep(p, dt) { if (p.go) { if (this.go(p, p.go, p.v || 1.9, dt)) { const f = p.then; p.go = null; p.clip = 'idle'; f?.(); } } else p.ph += dt * (p.clip === 'wave' ? .9 : .25); }
+  /** the nearest pavement: sets the street the walker is on, returns the point */
+  nearestWalk(p) { const q = this.world.nearest(p.x, p.z, 70, e => e.r < 5) || this.world.nearest(p.x, p.z, 200); p.side ??= 0; if (!q) { p.e = this.world.edges[0]; p.sd = 1; p.u = 1; return [p.x, p.z]; } p.e = q.e; p.sd = Math.sign(q.lat) || 1; p.u = clamp(q.s, q.e.t0, Math.max(q.e.t0, q.e.len - q.e.t1)); const m = this.line(p, p.u); return [m.x, m.z]; }
   draw(cam, frustum, far, extra) {
     const m = this.m ??= new T.Matrix4(), q = this.q ??= new Q(), v = this.v ??= new V3(), s = this.s ??= new V3(); for (const k in this.sets) this.sets[k].n = 0;
     const put = p => { const d = Math.hypot(p.x - cam.x, p.z - cam.z); if (d > far) return; this.sphere.center.set(p.x, p.y + 1, p.z); if (d > 12 && !frustum.intersectsSphere(this.sphere)) return; const S = this.sets[p.sex]; if (S.n >= this.max) return; const i = S.n++; q.setFromAxisAngle(Y, p.h); if (p.tilt) q.multiply(p.tilt); m.compose(v.set(p.x, p.y, p.z), q, s.setScalar(p.s)); m.toArray(S.shared.array, i * 16);

@@ -73,6 +73,7 @@ function wing(meta, paint) {
   const [w, , l] = meta.size, z = -l / 2 + .3, B = meta.boot || 1, black = new T.MeshStandardMaterial({ color: '#0c0d0e', roughness: .45 }), out = [], add = (g, m, x, y, zz, rx = 0) => { const q = new T.Mesh(g, m); q.position.set(x, y, zz); q.rotation.x = rx; q.castShadow = true; out.push(q); };
   add(new T.BoxGeometry(w * .78, .03, .24), black, 0, B + .17, z, -.12); for (const s of [-1, 1]) { add(new T.BoxGeometry(.03, .2, .13), black, s * w * .27, B + .07, z + .02); add(new T.BoxGeometry(.02, .11, .25), paint, s * w * .39, B + .17, z); add(new T.BoxGeometry(.05, .09, l * .42), black, s * (w / 2 - .17), .2, .1); } add(new T.BoxGeometry(w * .82, .03, .22), black, 0, .19, l / 2 - .2); return out;
 }
+export { M as carMats, paint as carPaint, lamp as carLamp };
 function helm() {
   const g = new T.Group(), shell = new T.Mesh(new T.SphereGeometry(.152, 24, 18), new T.MeshPhysicalMaterial({ color: '#17191c', roughness: .25, clearcoat: 1, metalness: .1 })), visor = new T.Mesh(new T.SphereGeometry(.156, 20, 8, -Math.PI / 2 + -1.1 + Math.PI, 2.2, 1.25, .55), new T.MeshStandardMaterial({ color: '#0a1420', roughness: .06, metalness: .8 })); shell.scale.set(.93, 1.08, 1.08); visor.scale.copy(shell.scale); shell.castShadow = true; g.add(shell, visor); return g;
 }

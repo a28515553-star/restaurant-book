@@ -7,11 +7,11 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block}
 h1{font-size:clamp(34px,5vw,54px);line-height:1.15;font-weight:800}
 body>div,body>main{position:fixed}
-#hud,#menu,#paused,#load,#mpanel,#result{inset:0}
+#hud,#menu,#paused,#load,#mpanel,#result,#atlasp{inset:0}
 #hud{pointer-events:none;opacity:0;transition:opacity .3s}
-[data-state=play] #hud{opacity:1}[data-state=play] #hud button,[data-state=play] #wheel{pointer-events:auto}
+[data-state=play] #hud{opacity:1}[data-state=play] #hud button,[data-state=play] #wheel,[data-state=play] #stick,[data-state=play] #map{pointer-events:auto}
 /* route guidance looks like the green gantry signs over the road */
-#nav,#hint,#done,#toast,#pick,#paused>div,#mpanel>div,#result>div{background:var(--sign);border-radius:10px;box-shadow:inset 0 0 0 2px var(--sign),inset 0 0 0 4px #fff,0 6px 22px #0006}
+#nav,#hint,#done,#toast,#pick,#paused>div,#mpanel>div,#atlasp>div,#result>div{background:var(--sign);border-radius:10px;box-shadow:inset 0 0 0 2px var(--sign),inset 0 0 0 4px #fff,0 6px 22px #0006}
 #nav{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:12px 20px;max-width:min(92vw,460px)}
 #arrow{width:42px;height:42px;fill:#fff;flex:none}
 #nav b{display:block;font-size:22px;line-height:1.2;font-weight:700}#nav span{font-size:15px;white-space:nowrap}
@@ -53,7 +53,7 @@ body>div,body>main{position:fixed}
 #drift{position:absolute;top:25vh;left:50%;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .25s;text-shadow:0 2px 14px #000b}#drift.on{opacity:1}#drift b{display:block;font-size:46px;line-height:1.1;font-weight:800;color:var(--yel)}#drift span{font-size:17px;font-weight:700}
 #carname small{font-size:13px;font-weight:700;background:var(--yel);color:var(--ink);border-radius:5px;padding:2px 8px;vertical-align:middle}
 #missions{display:block;width:100%;min-height:46px;margin-top:8px;border-radius:8px;background:var(--sign2);font-weight:700}
-#mpanel,#result{display:none;place-items:center;background:#0b1512b8;padding:14px;overflow:auto;touch-action:pan-y}[data-panel=missions] #mpanel,[data-state=result] #result{display:grid}
+#mpanel,#result,#atlasp{display:none;place-items:center;background:#0b1512b8;padding:14px;overflow:auto;touch-action:pan-y}[data-panel=missions] #mpanel,[data-panel=atlas] #atlasp,[data-state=result] #result{display:grid}
 #mpanel>div{width:min(760px,100%);padding:20px}.mhead{display:flex;align-items:center;gap:12px;margin-bottom:14px}.mhead h2{font-size:26px}.mhead span{font-size:14px;margin-inline-end:auto}.mhead button{width:44px;height:44px;border-radius:8px;background:var(--sign2)}.mhead svg{width:24px;margin:auto;display:block;stroke:#fff;stroke-width:3}
 #mlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}#mlist button{text-align:start;background:var(--sign2);border-radius:8px;padding:12px 14px;display:grid;gap:3px;touch-action:pan-y}#mlist button:hover{background:#003f30}#mlist b{font-size:17px}#mlist span{font-size:14px;line-height:1.5}#mlist small{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700}#mlist em{font-style:normal;color:var(--yel)}#mlist .stars{margin:0}#mlist .stars svg{width:18px}
 #result>div{width:min(400px,100%);padding:28px;text-align:center}#result h2{font-size:28px}#result #rpay{display:block;font-size:30px;font-weight:800;margin-top:4px}#result button{display:block;width:100%;min-height:46px;margin-top:8px;border-radius:8px;background:var(--sign2);font-weight:700}#result #rnext{background:#fff;color:var(--sign2);min-height:54px;margin-top:18px;font-size:18px}#result.lost>div{background:#8f2413;box-shadow:inset 0 0 0 2px #8f2413,inset 0 0 0 4px #fff,0 6px 22px #0006}#result.lost button:not(#rnext){background:#6d1a0d}
@@ -67,3 +67,29 @@ body>div,body>main{position:fixed}
 @media(max-width:760px){#wanted{top:192px;right:14px;padding:4px 7px}#wanted svg{width:15px}#goal{top:auto;bottom:auto;left:12px;top:100px;transform:none;font-size:13px;padding:4px 10px}#count{font-size:76px}#drift{top:31vh}#drift b{font-size:36px}#missions{min-height:42px}#mpanel>div{padding:16px}}
 @media(pointer:coarse) and (orientation:portrait){#goal{top:126px}#dash:not(.x){top:162px}#toast{top:284px}#say{top:284px}}
 @media(max-height:480px){#wanted{top:66px;right:auto;left:14px}#goal{top:82px}#pick .bar{display:none}#missions{margin-top:6px;min-height:40px}#count{top:22vh;font-size:64px}#drift{top:32vh}#drift b{font-size:30px}}
+
+/* Jeddah map, weapons, on foot and in the air */
+#map{cursor:pointer}
+#atlasp>div{width:min(820px,100%);max-height:100%;padding:18px;display:flex;flex-direction:column}.sheet{overflow:auto;border-radius:6px;touch-action:pan-x pan-y;min-height:0}#atlas{display:block;width:100%;min-width:560px;cursor:pointer}
+.osm{font-size:12px;opacity:.85}#atlasp .osm{margin-top:8px}#menu .osm{position:absolute;left:clamp(18px,5vw,72px);bottom:16px}
+#street{position:absolute;right:16px;bottom:216px;width:190px;text-align:center;font-weight:700;font-size:15px;line-height:1.35;text-shadow:0 1px 3px #000,0 0 10px #000c}
+#gun{position:absolute;left:226px;bottom:22px;background:#14181bcc;border-radius:8px;padding:6px 14px;display:flex;gap:12px;align-items:baseline}#gun b{font-size:15px}#gun span{font-size:20px;font-weight:700;color:var(--yel)}#gun.load span{font-size:14px}
+#hp{position:absolute;left:226px;bottom:74px;width:170px;height:12px;border-radius:6px;background:#14181bcc;padding:2px;opacity:0;transition:opacity .3s;direction:ltr}#hp.on{opacity:1}#hp i{display:block;height:100%;border-radius:4px;background:#39d08c;transition:width .15s}#hp.low i{background:var(--red)}
+#ouch{position:absolute;inset:0;box-shadow:inset 0 0 90px 20px #d3201a;opacity:0}#ouch.on{animation:ouch .5s}@keyframes ouch{0%{opacity:.75}100%{opacity:0}}
+#cross{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border:2px solid #fffc;border-radius:50%;opacity:0;box-shadow:0 0 3px #000}#cross:after{content:"";position:absolute;inset:9px;border-radius:50%;background:#fff}[data-aim="1"] #cross{opacity:1}
+#alt{position:absolute;inset:auto 0 50px;top:auto;font-style:normal;font-size:14px;display:none}[data-veh=heli] #alt,[data-veh=plane] #alt{display:block;bottom:66px}[data-veh=heli] #gear,[data-veh=plane] #gear,[data-veh=foot] #dash{display:none}
+#stick,.act{display:none}
+@media(pointer:coarse){
+ #map{pointer-events:auto}#street{right:8px;top:190px;bottom:auto;width:124px;font-size:12px}
+ .act{display:grid;right:14px;bottom:232px;grid-template-columns:78px 78px;gap:10px;direction:rtl}.act button{background:#14181bb0;border:2px solid #ffffffb0;border-radius:14px;font-size:15px;font-weight:700;height:52px;touch-action:none}.act .down{background:#fff!important;color:var(--ink)}#tfire{background:#e8431fb8!important}
+ #tup,#tdown{display:none}#stick{left:18px;right:auto;bottom:18px;width:156px;height:156px;border-radius:50%;background:#14181b66;border:4px solid #ffffffb0;touch-action:none}#stick i{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px;border-radius:50%;background:#ffffffd8}
+ [data-veh=foot] #wheel,[data-veh=heli] #wheel,[data-veh=plane] #wheel,[data-veh=foot] .ped,[data-veh=heli] .ped{display:none}[data-veh=foot] #stick,[data-veh=heli] #stick,[data-veh=plane] #stick{display:block}
+ [data-veh=foot] .act,[data-veh=heli] .act{bottom:18px}[data-veh=foot] #tfire,[data-veh=heli] #tfire{height:98px}[data-veh=heli] #tup,[data-veh=heli] #tdown{display:block;height:74px;order:-1;background:#00634acc}
+ [data-veh=plane] #thorn,[data-veh=plane] #thand{display:none}[data-veh=plane] .act{bottom:134px}
+ #gun{left:auto;right:14px;bottom:auto;top:234px;padding:3px 10px;gap:8px}#gun b{font-size:12px}#gun span{font-size:14px}#hp{left:14px;bottom:auto;top:auto;bottom:190px;width:150px}
+}
+@media(pointer:coarse) and (orientation:portrait){#hint{bottom:372px}#wanted{top:276px}}
+@media(pointer:coarse) and (max-height:480px){.act{bottom:18px;right:190px}[data-veh=foot] .act,[data-veh=heli] .act{right:14px}[data-veh=plane] .act{bottom:18px}#street{right:128px;top:74px;text-align:right}#gun{top:104px;right:128px}#stick{width:132px;height:132px}#hp{bottom:158px}.act button{height:46px;font-size:14px}.act{grid-template-columns:70px 70px}[data-veh=plane] #tgas,[data-veh=plane] #tbrake{height:98px}}
+@media(max-width:760px){#menu .osm{bottom:auto;top:240px;left:18px;right:18px;font-size:11px;text-shadow:0 1px 3px #000}}
+@media(max-height:480px){#menu .osm{bottom:2px;top:auto;left:14px;font-size:10px}}
+@media(pointer:coarse) and (max-height:480px){[data-veh=heli] #tup,[data-veh=heli] #tdown{height:58px}[data-veh=heli] #tfire{height:84px}}
