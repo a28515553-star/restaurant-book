@@ -1,0 +1,14 @@
+// Achievements: a tally of what the player has done, checked once a second.
+const ar = n => Math.round(n).toLocaleString('ar-EG');
+export const FEATS = [
+  ['drive', 'سائق جدة', 'قُد ٢٠ كم', s => s.drive / 20000], ['walk', 'على رجليك', 'امشِ ٣ كم', s => s.walk / 3000], ['swim', 'ابن البحر', 'اسبح ٥٠٠ متر', s => s.swim / 500], ['fly', 'فوق جدة', 'طِر ٣٠ كم', s => s.fly / 30000], ['sail', 'نوخذة', 'أبحر ٣ كم', s => s.sail / 3000],
+  ['taxi', 'تاكسي معتمد', 'وصّل ١٠ ركاب', (s, g) => g.trips / 10], ['hero', 'نجم المهمات', 'اربح ٧ مهمات', (s, g) => Object.keys(g.missions).length / 7], ['all', 'أسطورة جدة', 'اربح كل المهمات', (s, g, n) => Object.keys(g.missions).length / n], ['drift', 'ملك الدرفت', 'درفت ٣٠٠٠ نقطة في مرة واحدة', (s, g) => (g.best || 0) / 3000],
+  ['garage', 'كراج مليان', 'امتلك ٦ مركبات', (s, g) => g.owned.length / 6], ['rich', 'تاجر', 'اجمع ١٠ آلاف ريال', (s, g) => g.money / 10000], ['wear', 'أنيق', 'اشترِ ٤ أطقم ملابس', (s, g) => (g.closet || []).length / 4], ['food', 'ذوّاق', 'كل أو اشرب ٨ مرات', s => s.food / 8], ['home', 'بيتك جنتك', 'أثّث شقتك بـ٤ قطع', (s, g) => Object.keys(g.home).length / 4],
+  ['hello', 'اجتماعي', 'سلّم على ١٠ أشخاص', s => s.hello / 10], ['escape', 'شبح المدينة', 'اهرب من ٣ نجوم أو أكثر', s => s.escape], ['rain', 'سائق المطر', 'قُد ٥ كم تحت المطر', s => s.rain / 5000], ['night', 'سهران', 'قُد ١٠ كم في الليل', s => s.night / 10000]
+];
+export class Feats {
+  constructor(save, ui, total) { this.save = save; this.ui = ui; this.total = total; this.s = save.tally ??= {}; for (const k of ['drive', 'walk', 'swim', 'fly', 'sail', 'food', 'hello', 'escape', 'rain', 'night']) this.s[k] ??= 0; this.got = save.feats ??= {}; this.t = 0; }
+  add(k, n = 1) { this.s[k] += n; }
+  update(dt, p, rain, night) { const d = p.speed * dt, s = this.s; if (d > 0 && !(p.dead > 0)) { if (p.swim) s.swim += d; else if (p.foot) s.walk += d; else if (p.boat) s.sail += d; else if (p.air) { if (p.y > 2) s.fly += d; } else { s.drive += d; if (rain > .2) s.rain += d; if (night) s.night += d; } } if ((this.t += dt) < 1) return; this.t = 0; for (const [id, name, , f] of FEATS) if (!this.got[id] && f(s, this.save, this.total) >= 1) { this.got[id] = 1; this.save.money += 150; this.ui.money(); this.save.store(); this.ui.toast(`إنجاز: ${name} (+${ar(150)} ريال)`); this.onGet?.(); break; } }
+  list(el) { el.textContent = ''; for (const [id, name, text, f] of FEATS) { const k = Math.min(1, f(this.s, this.save, this.total) || 0), on = this.got[id], d = document.createElement('div'); d.className = 'feat' + (on ? ' on' : ''); const b = document.createElement('b'), t = document.createElement('span'), i = document.createElement('i'); b.textContent = name; t.textContent = text; i.style.setProperty('--k', on ? 1 : k); d.append(b, t, i); el.append(d); } return Object.keys(this.got).length; }
+}

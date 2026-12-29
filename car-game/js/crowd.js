@@ -125,7 +125,7 @@ export class Crowd {
   clear(x, z, e) { return this.world.off(x, z, e) > .3 && !this.world.solids.inside(x, z); }
   /** drop onto a pavement, near the player but not in plain sight */
   place(p, near, r0 = 70, r1 = 145) {
-    p.mode = 'walk'; p.clip = 'walk'; p.y = 0; p.chat = null; if (p.seat) { p.seat.by = null; p.seat = null; } if (Math.random() > this.dens) { p.away = true; p.hidden = true; p.t = 8 + Math.random() * 14; p.x = near.x + 1e4; p.z = near.z; return false; }
+    p.mode = 'walk'; p.clip = 'walk'; p.y = 0; p.chat = null; p.hidden = false; if (p.seat) { p.seat.by = null; p.seat = null; } if (Math.random() > this.dens) { p.away = true; p.hidden = true; p.t = 8 + Math.random() * 14; p.x = near.x + 1e4; p.z = near.z; return false; }
     if (Math.random() < .16 && this.dens > .5 && this.free) { const s = this.free(near, r0, r1); if (s) { s.by = p; p.seat = s; p.x = s.x; p.z = s.z; p.h = s.h; p.mode = 'stand'; p.clip = 'sit'; p.wait = 50 + Math.random() * 90; return true; } }
     for (let k = 0; k < 14; k++) {
       const a = Math.random() * 6.283, d = r0 + Math.random() * (r1 - r0), q = this.world.nearest(near.x + Math.cos(a) * d, near.z + Math.sin(a) * d, 30, e => e.r < 5 && e.len > 14); if (!q) continue; p.e = q.e; p.sd = Math.random() < .5 ? 1 : -1; p.dir = Math.random() < .5 ? 1 : -1; p.side = (Math.random() - .5) * 1.5; p.u = clamp(q.s, q.e.t0, q.e.len - q.e.t1); const m = this.line(p, p.u); if (!this.clear(m.x, m.z, q.e)) continue; p.x = m.x; p.z = m.z; p.h = m.h + (p.dir > 0 ? 0 : Math.PI); this.next(p);
@@ -134,6 +134,7 @@ export class Crowd {
   }
   /** the next few steps along the street, or what to do at its end */
   next(p) {
+    if (!p.lead && this.doors && Math.random() < .13) { const s = this.doors(p); if (s && !this.people.some(q => q.lead === p)) { p.mode = 'enter'; p.target = [s.x + s.nx * .1, s.z + s.nz * .1]; p.shop = [s.nx, s.nz]; return; } }
     const e = p.e, a = e.t0, b = e.len - e.t1; if ((p.dir > 0 ? b - p.u : p.u - a) < .5) return this.corner(p); const s = clamp(p.u + p.dir * 7, a, b), m = this.line(p, s); if (!this.clear(m.x, m.z, e)) { p.dir = -p.dir; p.turned = (p.turned || 0) + 1; if (p.turned > 1) { p.mode = 'stand'; p.clip = 'idle'; p.wait = 40; p.turned = 0; } else p.target = [p.x, p.z]; return; } p.turned = 0; p.u = s; p.target = [m.x, m.z]; p.mode = 'walk';
   }
   corner(p) { // round the corner into the next street, or over the road when the cars have stopped
@@ -154,7 +155,8 @@ export class Crowd {
       if (p.job) { this.jobStep(p, dt); continue; }
       if (p.away) { if ((p.t -= dt) < 0) { p.away = p.hidden = false; this.place(p, pl); } continue; }
       if (p.lead && (p.mode === 'walk' || p.mode === 'stand')) { const L = p.lead; if (L.away || L.mode === 'down') { p.hidden = L.away; p.x = L.x; p.z = L.z; if (!L.away) p.lead = null; continue; } p.hidden = false; const s = Math.sin(L.h), c = Math.cos(L.h), a = p.kid ? .15 - p.rank * .25 : -.05, b = (p.rank ? -1 : 1) * (p.kid ? .62 : .72), tx = L.x + s * a + c * b, tz = L.z + c * a - s * b, d = Math.hypot(tx - p.x, tz - p.z); if (d > 14) { p.x = tx; p.z = tz; } if (d > .3) this.go(p, [tx, tz], Math.min(4, d * 1.6 + (L.mode === 'stand' || L.mode === 'wait' ? 0 : .5)), dt); else { p.h += wrapAngle(L.h - p.h) * Math.min(1, dt * 4); p.clip = 'idle'; p.ph += dt * .25; } continue; }
-      if (d > 190) { this.place(p, pl); continue; }
+      if (d > 190) { this.place(p, pl); continue; } if (p.mode === 'inside') { if ((p.t -= dt) < 0) { p.hidden = false; p.h = Math.atan2(p.shop[0], p.shop[1]); this.stroll(p); } continue; } if (p.mode === 'enter') { if (this.go(p, p.target, p.speed, dt)) { p.mode = 'inside'; p.hidden = true; p.t = 9 + Math.random() * 26; } if (d > 10 || pl.foot) continue; }
+      if (pl.foot && !pl.swim && d < .62 && d > .01) { p.x += dx / d * (.62 - d); p.z += dz / d * (.62 - d); } if (pl.foot && d < 2.3 && p.mode === 'stand' && !p.seat && !p.chat) p.h += wrapAngle(Math.atan2(-dx, -dz) - p.h) * Math.min(1, dt * 3);
       // jump clear of the player's car
       if (d < 16 && pl.speed > 4 && pl.y < 2 && !pl.foot && p.mode !== 'dodge') { const along = (dx * pl.vx + dz * pl.vz) / pl.speed, lat = (dx * -pl.vz + dz * pl.vx) / pl.speed; if (along > -1 && along < pl.speed * 1.15 + 2 && Math.abs(lat) < 2.1) { const s = lat < 0 ? -1 : 1; p.mode = 'dodge'; p.clip = 'run'; p.t = 0; p.h = Math.atan2(-pl.vz * s, pl.vx * s); this.onDodge?.(p); } }
       if (p.mode !== 'dodge') for (const a of agents) { const ax = p.x - a.x, az = p.z - a.z, v = Math.hypot(a.vx, a.vz); if (v < 4 || Math.abs(ax) > 14 || Math.abs(az) > 14) continue; const al = (ax * a.vx + az * a.vz) / v, la = (ax * -a.vz + az * a.vx) / v; if (al > -1 && al < v + 2 && Math.abs(la) < 2.2) { const s = la < 0 ? -1 : 1; p.mode = 'dodge'; p.clip = 'run'; p.t = 0; p.h = Math.atan2(-a.vz * s, a.vx * s); break; } }

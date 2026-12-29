@@ -25,7 +25,7 @@ export class Traffic {
     if (c.dead) this.fresh(c); const W = this.world;
     for (let k = 0; k < 40; k++) {
       const a = Math.random() * 6.283, r = min + Math.random() * (min < 50 ? 150 : 90), q = W.nearest(pl.x + Math.cos(a) * r, pl.z + Math.sin(a) * r, 45, e => e.ok && e.len > 20 && (e.r >= 2 || Math.random() < .3)); if (!q) continue; const e = q.e; if (c.id === 'city_bus' && e.r < 2) continue;
-      Object.assign(c, { e, dir: e.one || Math.random() < .5 ? 1 : -1, l: Math.floor(Math.random() * e.n), turn: null, v: 7, vmax: 8 + e.r * 1.2 + Math.random() * 4.5, loose: false, stuck: 0, off: 0, h: undefined }); c.s = clamp(c.dir > 0 ? q.s : e.len - q.s, this.t0(c), this.t1(c)); this.choose(c); this.pose(c, 1);
+      Object.assign(c, { e, dir: e.one || Math.random() < .5 ? 1 : -1, l: Math.floor(Math.random() * e.n), turn: null, v: 7, vmax: 8 + e.r * 1.2 + Math.random() * 4.5, loose: false, stuck: 0, off: 0, lat: 0, slow: 0, sig: 0, h: undefined }); c.s = clamp(c.dir > 0 ? q.s : e.len - q.s, this.t0(c), this.t1(c)); this.choose(c); this.pose(c, 1);
       if (Math.hypot(c.x - pl.x, c.z - pl.z) < min * .8) continue; if (this.cars.some(o => o !== c && o.x !== undefined && Math.hypot(o.x - c.x, o.z - c.z) < (c.size[2] + o.size[2]) / 2 + 5)) continue; return;
     }
   }
@@ -35,7 +35,7 @@ export class Traffic {
     const n = this.world.nodes[c.dir > 0 ? c.e.b : c.e.a], h = this.world.at(c.e, c.e.len, 0, c.dir, pt).h, o = this.world.exits(n, c.e).map(([e, dir]) => { const a = wrapAngle(this.world.at(e, Math.min(8, e.len), 0, dir, pt).h - h), t = Math.abs(a); return { e, dir, a, w: (t < .5 ? 3 : t < 2.2 ? 1 : .08) * (.4 + e.r) * (c.id === 'city_bus' && e.r < 2 ? .02 : 1) }; }); if (!o.length) { c.next = null; return; } let r = Math.random() * o.reduce((a, q) => a + q.w, 0); c.next = o.find(q => (r -= q.w) <= 0) || o[0]; c.next.l = Math.min(c.l, c.next.e.n - 1); c.node = n;
   }
   pose(c, k = 1) {
-    let x, z, h; if (c.turn === null) { const q = this.world.at(c.e, c.s, this.lane(c.e, c.l), c.dir, pt); x = q.x; z = q.z; h = q.h; c.steer = 0; }
+    let x, z, h; if (c.turn === null) { const q = this.world.at(c.e, c.s, this.lane(c.e, c.l), c.dir, pt); x = q.x; z = q.z; h = q.h; c.steer = 0; if (c.lat) { x -= Math.cos(h) * c.lat; z += Math.sin(h) * c.lat; h += Math.sign(c.lat) * Math.min(.09, Math.abs(c.lat) * .06) * (c.v > 3 ? 1 : 0); } }
     else { const t = c.turn, u = 1 - t, T = c.bez; x = u * u * T[0] + 2 * u * t * T[2] + t * t * T[4]; z = u * u * T[1] + 2 * u * t * T[3] + t * t * T[5]; h = Math.atan2(2 * u * (T[2] - T[0]) + 2 * t * (T[4] - T[2]), 2 * u * (T[3] - T[1]) + 2 * t * (T[5] - T[3])); c.steer = clamp(c.next.a, -1, 1) * .35 * Math.sin(Math.PI * t); }
     if (c.h !== undefined) h = c.h + wrapAngle(h - c.h) * k; c.tx = x; c.tz = z; if (c.off > 0) { const o = c.off * c.off * (3 - 2 * c.off); c.x = lerp(x, c.fx, o); c.z = lerp(z, c.fz, o); c.h = h + wrapAngle(c.fh - h) * o; } else { c.x = x; c.z = z; c.h = h; }
   }
@@ -58,8 +58,11 @@ export class Traffic {
       // stuck behind something that is not moving: pull into the next lane when it is clear
       if (c.v < .4 && gap < 4 && c.turn === null && c.off <= 0 && L > 14 && c.e.n > 1 && gap < red - 1 && (c.stuck > 2.5 || c.stuck < 0) && c.id !== 'city_bus') { const nl = c.l ? c.l - 1 : 1, dl = this.lane(c.e, nl) - this.lane(c.e, c.l), ox = c.x - cz * dl, oz = c.z + sx * dl, clear = o => { const dx = o.x - ox, dz = o.z - oz; return Math.abs(dx * cz - dz * sx) > 2 || Math.abs(dx * sx + dz * cz) > 11; }; if (clear(pl) && cars.every(o => o === c || clear(o))) { c.fx = c.x; c.fz = c.z; c.fh = c.h; c.off = 1; c.l = nl; c.stuck = 0; this.choose(c); gap = 4; } }
       if (c.v < .3 && gap < 3 && blocker) { c.stuck += dt; if (c.stuck > 3.5 && far < 30) { this.onHorn?.(c, far); c.stuck = -4 - Math.random() * 5; } } else if (c.v < .2) c.stuck += dt; else c.stuck = 0;
+      // held up by someone slower: signal, look, and move over
+      if (c.turn === null && !c.lat && c.off <= 0 && c.e.n > 1 && gap < 17 && gap < red - 3 && c.v > 2.5 && c.v < c.vmax * .85 && L > 48 && c.id !== 'city_bus') { if ((c.slow += dt) > 1.1) { c.slow = 0; const nl = c.l ? c.l - 1 : 1, dl = this.lane(c.e, nl) - this.lane(c.e, c.l), ox = c.x - cz * dl, oz = c.z + sx * dl, room = o => { const dx = o.x - ox, dz = o.z - oz, a = dx * sx + dz * cz; return Math.abs(dx * cz - dz * sx) > 1.9 || a > 20 || a < -15; }; if (room(pl) && cars.every(o => o === c || room(o)) && agents.every(room)) { c.lat = -dl; c.l = nl; this.choose(c); if (!c.next) continue; } } } else c.slow = Math.max(0, c.slow - dt);
+      if (c.lat) { const k = Math.min(Math.abs(c.lat), dt * Math.min(1.5, c.v * .22)); c.lat -= Math.sign(c.lat) * k; if (Math.abs(c.lat) < .01) c.lat = 0; } c.sig = c.lat ? Math.sign(c.lat) : c.next && Math.abs(c.next.a) > .5 && (c.turn !== null || L < 38) ? Math.sign(c.next.a) : 0;
       const ds = c.v * dt; c.spin += ds; if (c.off > 0) c.off = Math.max(0, c.off - ds / 14 - dt * .06);
-      if (c.turn === null) { c.s += ds; if (c.s >= this.t1(c)) { this.bend(c); c.turn = 0; } } else { c.turn += ds / c.bl; if (c.turn >= 1) { const n = c.next; c.e = n.e; c.dir = n.dir; c.l = n.l; c.s = this.t0(c); c.turn = null; c.vmax = 8 + c.e.r * 1.2 + (c.vmax * 7.3 % 4.5); this.choose(c); if (!c.next) continue; } }
+      if (c.turn === null) { c.s += ds; if (c.s >= this.t1(c)) { c.lat = 0; this.bend(c); c.turn = 0; } } else { c.turn += ds / c.bl; if (c.turn >= 1) { const n = c.next; c.e = n.e; c.dir = n.dir; c.l = n.l; c.s = this.t0(c); c.turn = null; c.vmax = 8 + c.e.r * 1.2 + (c.vmax * 7.3 % 4.5); this.choose(c); if (!c.next) continue; } }
       const h0 = c.h; this.pose(c, 1 - Math.exp(-dt * (2 + c.v * 1.2))); if (c.bike) c.roll = lerp(c.roll || 0, -clamp(wrapAngle(c.h - h0) / Math.max(dt, .001) * c.v / 9.8, -.6, .6), Math.min(1, dt * 6)); c.vx = Math.sin(c.h) * c.v; c.vz = Math.cos(c.h) * c.v; c.w = 0;
     }
     for (const c of this.parked) if (c.loose) { this.slide(c, dt); if (Math.hypot(c.vx, c.vz) < .1 && Math.abs(c.w) < .05) c.loose = false; }

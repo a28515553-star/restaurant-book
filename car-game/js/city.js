@@ -59,11 +59,11 @@ export const SHOPS = ['مطعم البيت', 'صيدلية الشفاء', 'مخ�
 const SIGNC = [['#b3261e', '#fff'], ['#0b6b3a', '#fff'], ['#f2c230', '#2b1a00'], ['#123a6b', '#fff'], ['#f6f1e6', '#7a1f1f'], ['#d95b1a', '#fff'], ['#2a1d17', '#f3d9a4'], ['#6b2147', '#ffe3ef']];
 export function signAtlas() {
   const c = document.createElement('canvas'); c.width = 2048; c.height = 1536; const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl';
-  SHOPS.forEach((s, i) => { const x = (i % 4) * 512, y = Math.floor(i / 4) * 256, [bg, fg] = SIGNC[(i * 5 + (i >> 2)) % 8]; g.fillStyle = bg; g.fillRect(x, y, 512, 128); g.fillStyle = fg; g.globalAlpha = .9; g.fillRect(x + 10, y + 114, 492, 4); g.globalAlpha = 1; g.font = '700 74px "Alexandria","Noto Kufi Arabic","Segoe UI",Tahoma,sans-serif'; g.fillText(s, x + 256, y + 58, 470); });
+  SHOPS.forEach((s, i) => { const x = (i % 4) * 512, y = Math.floor(i / 4) * 256, [bg, fg] = SIGNC[(i * 5 + (i >> 2)) % 8]; g.fillStyle = bg; g.fillRect(x, y, 512, 128); g.fillStyle = fg; g.globalAlpha = .9; g.fillRect(x + 10, y + 114, 492, 4); g.globalAlpha = 1; g.font = '700 74px "Cairo","Noto Kufi Arabic","Segoe UI",Tahoma,sans-serif'; g.fillText(s, x + 256, y + 58, 470); });
   // the unused half rows hold striped awnings and advertising hoardings
   SHOPS.forEach((s, i) => { const x = (i % 4) * 512, y = Math.floor(i / 4) * 256 + 128, c0 = SIGNC[i % 8][0]; if (i < 8) for (let k = 0; k < 16; k++) { g.fillStyle = k % 2 ? '#f1ece0' : c0; g.fillRect(x + k * 32, y, 32, 128); } });
   const ads = [['قهوة على الطريق', 'أقرب مما تتوقع', '#3a2116', '#f0c987'], ['سُق بهدوء', 'أهلك ينتظرونك', '#0f5e63', '#f4f0df'], ['إطارات الصقر', 'ثبات في كل منعطف', '#c23a16', '#fff4dc'], ['بحر ومطر وسمك', 'مطعم المرسى', '#0d3b66', '#faf0ca']];
-  ads.forEach(([a, b, bg, fg], i) => { const x = i * 512, y = 1152 - 384 + 128; g.fillStyle = bg; g.fillRect(x, y, 512, 128); g.fillStyle = fg; g.font = '800 58px "Alexandria","Noto Kufi Arabic",Tahoma,sans-serif'; g.fillText(a, x + 256, y + 46, 480); g.font = '500 32px "Alexandria","Noto Kufi Arabic",Tahoma,sans-serif'; g.fillText(b, x + 256, y + 98, 480); });
+  ads.forEach(([a, b, bg, fg], i) => { const x = i * 512, y = 1152 - 384 + 128; g.fillStyle = bg; g.fillRect(x, y, 512, 128); g.fillStyle = fg; g.font = '800 58px "Cairo","Noto Kufi Arabic",Tahoma,sans-serif'; g.fillText(a, x + 256, y + 46, 480); g.font = '500 32px "Cairo","Noto Kufi Arabic",Tahoma,sans-serif'; g.fillText(b, x + 256, y + 98, 480); });
   const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
 }
 

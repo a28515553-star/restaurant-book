@@ -201,3 +201,23 @@ THE SOFTWARE.
 | `gulp.mp3` | OwlishMedia | CC0 | https://opengameart.org/content/sound-effects-pack |
 
 هدير البحر والرعد وصفارة الشرطة مولّدة بالبرمجة وليست تسجيلات. مواقع محطات الوقود من Overture Maps (places، رخصة CDLA-Permissive 2.0).
+| `gull1.mp3` | OpenGameArt authors, from the npm package game-sound-effects 0.2.6 (it does not name each author; its README marks every sound CC0), file seagull-1 | CC0 | https://github.com/ChrisWu132/game-sfx |
+| `gull2.mp3` | OpenGameArt authors, from the npm package game-sound-effects 0.2.6 (it does not name each author; its README marks every sound CC0), file seagull-2 | CC0 | https://github.com/ChrisWu132/game-sfx |
+| `gull3.mp3` | OpenGameArt authors, from the npm package game-sound-effects 0.2.6 (it does not name each author; its README marks every sound CC0), file seagull-3 | CC0 | https://github.com/ChrisWu132/game-sfx |
+| `bird1.mp3` | OpenGameArt authors, from the npm package game-sound-effects 0.2.6 (it does not name each author; its README marks every sound CC0), file bird-3 | CC0 | https://github.com/ChrisWu132/game-sfx |
+| `bird2.mp3` | OpenGameArt authors, from the npm package game-sound-effects 0.2.6 (it does not name each author; its README marks every sound CC0), file bird-4 | CC0 | https://github.com/ChrisWu132/game-sfx |
+| `bird3.mp3` | OpenGameArt authors, from the npm package game-sound-effects 0.2.6 (it does not name each author; its README marks every sound CC0), file bird-5 | CC0 | https://github.com/ChrisWu132/game-sfx |
+| `surf1.mp3` | OpenGameArt authors, from the npm package game-sound-effects 0.2.6 (it does not name each author; its README marks every sound CC0), file ocean_wave-1 | CC0 | https://github.com/ChrisWu132/game-sfx |
+| `surf2.mp3` | OpenGameArt authors, from the npm package game-sound-effects 0.2.6 (it does not name each author; its README marks every sound CC0), file ocean_wave-2 | CC0 | https://github.com/ChrisWu132/game-sfx |
+| `surf3.mp3` | OpenGameArt authors, from the npm package game-sound-effects 0.2.6 (it does not name each author; its README marks every sound CC0), file ocean_wave-3 | CC0 | https://github.com/ChrisWu132/game-sfx |
+| `bubbles.mp3` | OpenGameArt authors, from the npm package game-sound-effects 0.2.6 (it does not name each author; its README marks every sound CC0), file bubbles-1 | CC0 | https://github.com/ChrisWu132/game-sfx |
+| `laugh1.mp3` | OpenGameArt authors, from the npm package game-sound-effects 0.2.6 (it does not name each author; its README marks every sound CC0), file laugh-1 | CC0 | https://github.com/ChrisWu132/game-sfx |
+| `laugh2.mp3` | OpenGameArt authors, from the npm package game-sound-effects 0.2.6 (it does not name each author; its README marks every sound CC0), file laugh-2 | CC0 | https://github.com/ChrisWu132/game-sfx |
+| `ding.mp3` | OpenGameArt authors, from the npm package game-sound-effects 0.2.6 (it does not name each author; its README marks every sound CC0), file ding-1 | CC0 | https://github.com/ChrisWu132/game-sfx |
+| `sizzle.mp3` | OpenGameArt authors, from the npm package game-sound-effects 0.2.6 (it does not name each author; its README marks every sound CC0), file cooking-3 | CC0 | https://github.com/ChrisWu132/game-sfx |
+| `crowd.mp3` | OpenGameArt authors, from the npm package game-sound-effects 0.2.6 (it does not name each author; its README marks every sound CC0), file crowd-1, looped | CC0 | https://github.com/ChrisWu132/game-sfx |
+| `copter.mp3` | OpenGameArt authors, from the npm package game-sound-effects 0.2.6 (it does not name each author; its README marks every sound CC0), file helicopter-3, looped | CC0 | https://github.com/ChrisWu132/game-sfx |
+
+## الخط
+
+Cairo، © 2009 The Cairo Project Authors (https://github.com/Gue3bara/Cairo)، رخصة SIL Open Font License 1.1. النص الكامل في `assets/font/OFL.txt`.
