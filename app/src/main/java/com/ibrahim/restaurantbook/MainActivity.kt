@@ -17,7 +17,27 @@ import com.ibrahim.restaurantbook.ui.SuppliersScreen
 import com.ibrahim.restaurantbook.ui.WasteScreen
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
+import com.ibrahim.restaurantbook.platform.SettingsStore
+import com.ibrahim.restaurantbook.ui.AppLogo
+import com.ibrahim.restaurantbook.ui.CountDot
+import com.ibrahim.restaurantbook.ui.Ink
+import com.ibrahim.restaurantbook.ui.Ivory
+import com.ibrahim.restaurantbook.ui.Olive
+import com.ibrahim.restaurantbook.ui.OliveSoft
+import com.ibrahim.restaurantbook.ui.Paper
+import com.ibrahim.restaurantbook.ui.Terracotta
+import com.ibrahim.restaurantbook.ui.arabicDigits
+import com.ibrahim.restaurantbook.ui.rememberAttentionCount
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -45,6 +65,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.ibrahim.restaurantbook.ui.EmployeesScreen
@@ -60,7 +81,7 @@ import com.ibrahim.restaurantbook.ui.QuantitiesScreen
 import com.ibrahim.restaurantbook.ui.ReportScreen
 import com.ibrahim.restaurantbook.ui.RestaurantTheme
 import com.ibrahim.restaurantbook.ui.Screen
-import com.ibrahim.restaurantbook.ui.TealSoft
+import com.ibrahim.restaurantbook.ui.TerracottaSoft
 import com.ibrahim.restaurantbook.ui.MicIcon
 import com.ibrahim.restaurantbook.ui.rememberVoiceEntry
 
@@ -74,7 +95,12 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // Cream bars with dark icons, whatever the phone's dark-mode setting.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
+        )
+        arabicDigits = SettingsStore(this).arabicDigits
         lock = AppLock(this)
         locked = savedInstanceState == null && lock.hasPin
         DailyWorker.schedule(this)
@@ -120,7 +146,7 @@ class MainActivity : FragmentActivity() {
         )
         prompt.authenticate(
             BiometricPrompt.PromptInfo.Builder()
-                .setTitle("دفتر المطعم")
+                .setTitle("حِسبة")
                 .setSubtitle("افتح بالبصمة")
                 .setNegativeButtonText("الرقم السري")
                 .build(),
@@ -159,33 +185,60 @@ private fun MainScreen(vm: MainViewModel = viewModel()) {
         if (sub != null) sub = null else tab = Screen.HOME
     }
 
+    val attention = rememberAttentionCount(vm)
+
     Scaffold(
+        containerColor = Paper,
         topBar = {
-            Column {
+            Column(Modifier.background(Paper)) {
                 CenterAlignedTopAppBar(
                     title = {
-                        Text(
-                            if (current == Screen.HOME) "دفتر المطعم" else current.title,
-                            fontWeight = FontWeight.Bold,
-                        )
+                        if (current == Screen.HOME) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                AppLogo(34)
+                                Spacer(Modifier.width(10.dp))
+                                Text("حِسبة", fontWeight = FontWeight.ExtraBold, color = Ink)
+                            }
+                        } else {
+                            Text(current.title, fontWeight = FontWeight.Bold)
+                        }
                     },
                     navigationIcon = {
                         if (sub != null) {
                             IconButton(onClick = { sub = null }) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
                             }
+                        } else {
+                            IconButton(onClick = voice.voice) {
+                                Icon(MicIcon, contentDescription = "تسجيل بالصوت", tint = Terracotta)
+                            }
                         }
                     },
                     actions = {
-                        IconButton(onClick = voice) {
-                            Icon(MicIcon, contentDescription = "تسجيل بالصوت")
+                        if (sub != null) {
+                            IconButton(onClick = voice.voice) {
+                                Icon(MicIcon, contentDescription = "تسجيل بالصوت", tint = Terracotta)
+                            }
+                        } else {
+                            // Avatar: opens settings; the red dot counts things that need attention.
+                            IconButton(onClick = { open(Screen.SETTINGS) }) {
+                                Box {
+                                    Box(
+                                        Modifier.size(38.dp).background(OliveSoft, CircleShape),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(Icons.Filled.Person, contentDescription = "الحساب والإعدادات", tint = Olive)
+                                    }
+                                    CountDot(attention, Modifier.align(Alignment.TopEnd))
+                                }
+                            }
                         }
                     },
                     colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        titleContentColor = Color.White,
-                        navigationIconContentColor = Color.White,
-                        actionIconContentColor = Color.White,
+                        containerColor = Paper,
+                        titleContentColor = Ink,
+                        navigationIconContentColor = Olive,
+                        actionIconContentColor = Olive,
                     ),
                 )
                 if (current.monthly) {
@@ -194,14 +247,20 @@ private fun MainScreen(vm: MainViewModel = viewModel()) {
             }
         },
         bottomBar = {
-            NavigationBar(containerColor = Color.White) {
+            NavigationBar(containerColor = Ivory, tonalElevation = 0.dp) {
                 Screen.entries.filter { it.tab }.forEach { s ->
                     NavigationBarItem(
                         selected = tab == s,
                         onClick = { open(s) },
                         icon = { Icon(s.icon, contentDescription = null) },
-                        label = { Text(s.title) },
-                        colors = NavigationBarItemDefaults.colors(indicatorColor = TealSoft),
+                        label = { Text(s.title, fontWeight = if (tab == s) FontWeight.Bold else FontWeight.Normal) },
+                        colors = NavigationBarItemDefaults.colors(
+                            indicatorColor = TerracottaSoft,
+                            selectedIconColor = Terracotta,
+                            selectedTextColor = Terracotta,
+                            unselectedIconColor = Ink.copy(alpha = 0.55f),
+                            unselectedTextColor = Ink.copy(alpha = 0.6f),
+                        ),
                     )
                 }
             }
@@ -209,7 +268,7 @@ private fun MainScreen(vm: MainViewModel = viewModel()) {
     ) { padding ->
         Box(Modifier.padding(padding)) {
             when (current) {
-                Screen.HOME -> HomeScreen(vm, open, voice)
+                Screen.HOME -> HomeScreen(vm, open, voice.voice, voice.quick)
                 Screen.EXPENSES -> ExpensesScreen(vm)
                 Screen.INCOME -> IncomeScreen(vm)
                 Screen.EMPLOYEES -> EmployeesScreen(vm)

@@ -36,8 +36,8 @@ fun LockScreen(check: (String) -> Boolean, onBiometric: (() -> Unit)?, onUnlocke
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        IconBadge(Icons.Filled.Lock, Teal, size = 72)
-        Text("دفتر المطعم", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        IconBadge(Icons.Filled.Lock, Terracotta, size = 72)
+        Text("حِسبة", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text("اكتب الرقم السري", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Column(Modifier.widthIn(max = 320.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             PinField(pin, "الرقم السري") {

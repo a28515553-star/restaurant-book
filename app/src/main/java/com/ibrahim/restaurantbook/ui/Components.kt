@@ -63,69 +63,76 @@ import java.time.ZoneOffset
 
 @Composable
 fun MonthBar(month: YearMonth, onPrevious: () -> Unit, onNext: () -> Unit) {
-    Surface(color = MaterialTheme.colorScheme.primary) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    Row(
+        modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = 12.dp).padding(bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // In RTL the "back" arrow sits on the right and points right: earlier months.
+        IconButton(onClick = onPrevious) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "الشهر السابق", tint = Olive)
+        }
+        Surface(
+            color = Cream,
+            shape = RoundedCornerShape(50),
+            modifier = Modifier.weight(1f),
         ) {
-            // In RTL the "back" arrow sits on the right and points right: earlier months.
-            IconButton(onClick = onPrevious) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = "الشهر السابق", tint = Color.White)
-            }
-            Surface(
-                color = Color.White.copy(alpha = 0.16f),
-                shape = RoundedCornerShape(50),
-                modifier = Modifier.weight(1f),
-            ) {
-                Text(
-                    formatMonth(month),
-                    modifier = Modifier.padding(vertical = 6.dp),
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                )
-            }
-            IconButton(onClick = onNext) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "الشهر التالي", tint = Color.White)
-            }
+            Text(
+                formatMonth(month),
+                modifier = Modifier.padding(vertical = 8.dp),
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = OliveDeep,
+            )
+        }
+        IconButton(onClick = onNext) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "الشهر التالي", tint = Olive)
         }
     }
 }
 
-/** White card with a hairline border, the base surface for every block in the app. */
+/** Ivory card with large rounded corners and a soft shadow, the base surface for every block. */
 @Composable
 fun AppCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    container: Color = Color.White,
+    container: Color = Ivory,
     content: @Composable () -> Unit,
 ) {
     val colors = CardDefaults.cardColors(containerColor = container)
     val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    val shape = RoundedCornerShape(24.dp)
+    val elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     if (onClick != null) {
-        Card(onClick = onClick, modifier = modifier.fillMaxWidth(), colors = colors, border = border) { content() }
+        Card(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = shape, colors = colors, border = border, elevation = elevation) { content() }
     } else {
-        Card(modifier = modifier.fillMaxWidth(), colors = colors, border = border) { content() }
+        Card(modifier = modifier.fillMaxWidth(), shape = shape, colors = colors, border = border, elevation = elevation) { content() }
     }
 }
 
+/** Month total at the top of a list: a label, a big coloured amount in ر.س, and a colour dot. */
 @Composable
 fun TotalBanner(label: String, amount: Double, color: Color, caption: String? = null) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = color),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp)) {
-            Text(label, style = MaterialTheme.typography.titleSmall, color = Color.White.copy(alpha = 0.85f))
-            Text(
-                formatAmount(amount),
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-            )
-            if (caption != null) {
-                Text(caption, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.85f))
+    AppCard(container = Ivory) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(label, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    formatMoney(amount),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = color,
+                )
+                if (caption != null) {
+                    Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Box(Modifier.size(44.dp).background(color.copy(alpha = 0.12f), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(14.dp).background(color, CircleShape))
             }
         }
     }
@@ -152,7 +159,7 @@ fun StatTile(label: String, value: String, color: Color, icon: ImageVector, modi
 @Composable
 fun IconBadge(icon: ImageVector, color: Color, size: Int = 36) {
     Box(
-        modifier = Modifier.size(size.dp).background(color.copy(alpha = 0.12f), CircleShape),
+        modifier = Modifier.size(size.dp).background(color.copy(alpha = 0.12f), RoundedCornerShape((size * 0.36).dp)),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size((size * 0.55).dp))
@@ -185,6 +192,17 @@ fun StatusPill(text: String, color: Color) {
     }
 }
 
+/** "اليوم - ٢٤ أكتوبر", "أمس - …", or the weekday and date. */
+fun dayLabel(epochDay: Long): String {
+    val today = LocalDate.now().toEpochDay()
+    val short = LocalDate.ofEpochDay(epochDay).format(java.time.format.DateTimeFormatter.ofPattern("d MMMM", java.util.Locale.forLanguageTag("ar"))).localDigits()
+    return when (epochDay) {
+        today -> "اليوم - $short"
+        today - 1 -> "أمس - $short"
+        else -> formatDay(epochDay)
+    }
+}
+
 @Composable
 fun DayHeader(epochDay: Long, total: Double) {
     Row(
@@ -192,14 +210,14 @@ fun DayHeader(epochDay: Long, total: Double) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            formatDay(epochDay),
-            style = MaterialTheme.typography.labelLarge,
+            dayLabel(epochDay),
+            style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
         Text(
-            "مجموع اليوم: ${formatAmount(total)}",
+            "المجموع: ${formatMoney(total)}",
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -216,9 +234,9 @@ fun EntryRow(
     onDelete: (() -> Unit)?,
     leading: (@Composable () -> Unit)? = null,
 ) {
-    AppCard(Modifier.padding(vertical = 3.dp), onClick = onClick) {
+    AppCard(Modifier.padding(vertical = 4.dp), onClick = onClick) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = if (onDelete == null) 14.dp else 0.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = if (onDelete == null) 14.dp else 0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (leading != null) {
@@ -226,7 +244,7 @@ fun EntryRow(
                 Spacer(Modifier.width(12.dp))
             }
             Column(modifier = Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (!subtitle.isNullOrBlank()) {
                     Text(
                         subtitle,

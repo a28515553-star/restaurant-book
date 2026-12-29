@@ -83,7 +83,7 @@ fun SuppliersScreen(vm: MainViewModel) {
             items(balances, key = { it.supplier.id }) { b ->
                 AppCard(onClick = { openId = b.supplier.id }) {
                     Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconBadge(Icons.Filled.Person, if (b.owed > 0) LossRed else Teal)
+                        IconBadge(Icons.Filled.Person, if (b.owed > 0) LossRed else Terracotta)
                         Spacer(Modifier.width(10.dp))
                         Column(Modifier.weight(1f)) {
                             Text(b.supplier.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -194,7 +194,7 @@ private fun SupplierDetailDialog(
                 purchases.forEach { e ->
                     Row {
                         Text("${formatDateShort(e.date)} · ${e.categoryName}", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                        Text(formatAmount(e.amount), fontWeight = FontWeight.Bold, color = ExpenseOrange)
+                        Text(formatAmount(e.amount), fontWeight = FontWeight.Bold, color = ExpenseRed)
                     }
                 }
                 SectionTitle("الدفعات")

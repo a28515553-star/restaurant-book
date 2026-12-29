@@ -36,8 +36,8 @@ fun MoreScreen(vm: MainViewModel, onOpen: (Screen) -> Unit) {
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        MoreItem(Screen.REPORT, "الدخل والمصروفات والرواتب، والربح أو الخسارة", Teal, null, onOpen)
-        MoreItem(Screen.QUANTITIES, "كم كيس وكرتون اشتريت هذا الشهر من كل صنف", Saffron, null, onOpen)
+        MoreItem(Screen.REPORT, "الدخل والمصروفات والرواتب، والربح أو الخسارة", Terracotta, null, onOpen)
+        MoreItem(Screen.QUANTITIES, "كم كيس وكرتون اشتريت هذا الشهر من كل صنف", Brass, null, onOpen)
         MoreItem(
             Screen.HEALTH_CARDS,
             "انتهاء الكرت الصحي والدراسة لكل عامل",
@@ -49,13 +49,13 @@ fun MoreScreen(vm: MainViewModel, onOpen: (Screen) -> Unit) {
         MoreItem(
             Screen.SUPPLIERS,
             "المشتريات الآجلة والدفعات، وكم عليك لكل مورد",
-            if (owed > 0) LossRed else Teal,
+            if (owed > 0) LossRed else Terracotta,
             if (owed > 0) "عليك ${formatAmount(owed)}" else null,
             onOpen,
         )
-        MoreItem(Screen.RECURRING, "الإيجار والكهرباء وغيرها تنضاف تلقائياً كل شهر", ExpenseOrange, null, onOpen)
+        MoreItem(Screen.RECURRING, "الإيجار والكهرباء وغيرها تنضاف تلقائياً كل شهر", ExpenseRed, null, onOpen)
         MoreItem(Screen.WASTE, "الأكل اللي انرمى أو خرب وقيمته", LossRed, null, onOpen)
-        MoreItem(Screen.CLEANING, "دور نظافة السكن كل سبت وثلاثاء، ويرسل للواتساب", Teal, null, onOpen)
+        MoreItem(Screen.CLEANING, "دور نظافة السكن كل سبت وثلاثاء، ويرسل للواتساب", Terracotta, null, onOpen)
         MoreItem(Screen.SETTINGS, "قفل التطبيق، النسخة الاحتياطية، التنبيهات", Ink, null, onOpen)
     }
 }

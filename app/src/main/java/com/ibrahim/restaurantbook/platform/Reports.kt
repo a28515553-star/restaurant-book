@@ -113,7 +113,7 @@ object Reports {
         val green = Color.rgb(27, 127, 59)
         val red = Color.rgb(198, 40, 40)
         y += 22f
-        page.canvas.drawText("دفتر المطعم: تقرير ${formatMonth(r.month)}", right, y, title)
+        page.canvas.drawText("حِسبة: تقرير ${formatMonth(r.month)}", right, y, title)
 
         section("النتيجة")
         line("إجمالي المبيعات", formatAmount(r.grossIncome), green)

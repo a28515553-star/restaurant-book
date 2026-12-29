@@ -46,7 +46,7 @@ fun QuantitiesScreen(vm: MainViewModel) {
             AppCard(onClick = { expanded = if (expanded == key) null else key }) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconBadge(Icons.Filled.ShoppingCart, Saffron)
+                        IconBadge(Icons.Filled.ShoppingCart, Brass)
                         Spacer(Modifier.width(10.dp))
                         Text(
                             r.name,
@@ -58,7 +58,7 @@ fun QuantitiesScreen(vm: MainViewModel) {
                             formatQuantity(r.quantity, r.unit),
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold,
-                            color = Teal,
+                            color = Terracotta,
                         )
                     }
                     Row {

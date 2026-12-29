@@ -1,13 +1,105 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- «حِسبة» icon: calculator with a rising profit chart, a chef's hat on top,
+     a golden coin with fork and knife, and a green profit arrow. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- calculator shadow -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M36,32h36a4,4 0,0 1,4 4v36a4,4 0,0 1,-4 4h-36a4,4 0,0 1,-4 -4v-36a4,4 0,0 1,4 -4z" />
+        android:fillColor="#38000000"
+        android:pathData="M37,39h36a6,6 0,0 1,6 6v34a6,6 0,0 1,-6 6h-36a6,6 0,0 1,-6 -6v-34a6,6 0,0 1,6 -6z" />
+    <!-- calculator body -->
+    <path android:pathData="M39,36h32a6,6 0,0 1,6 6v34a6,6 0,0 1,-6 6h-32a6,6 0,0 1,-6 -6v-34a6,6 0,0 1,6 -6z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0" android:startY="36"
+                android:endX="0" android:endY="82">
+                <item android:offset="0" android:color="#FFFFFDF9" />
+                <item android:offset="1" android:color="#FFEFE4D0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- display with the rising chart -->
     <path
-        android:fillColor="#0E6E62"
-        android:pathData="M42,42h24v4h-24zM42,52h24v4h-24zM42,62h14v4h-14z" />
+        android:fillColor="#FF173A20"
+        android:pathData="M40.5,41h29a2.5,2.5 0,0 1,2.5 2.5v10a2.5,2.5 0,0 1,-2.5 2.5h-29a2.5,2.5 0,0 1,-2.5 -2.5v-10a2.5,2.5 0,0 1,2.5 -2.5z" />
+    <path
+        android:pathData="M41,53L46,49.5L51,51L57,46L64.5,44"
+        android:strokeColor="#FF3BD17A"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#FF3BD17A"
+        android:pathData="M62,42.2L67.5,43.2L64.2,47.4Z" />
+    <!-- keys -->
+    <path
+        android:fillColor="#FFE3D5BD"
+        android:pathData="M39,59.5h6.5a1.5,1.5 0,0 1,1.5 1.5v2.5a1.5,1.5 0,0 1,-1.5 1.5h-6.5a1.5,1.5 0,0 1,-1.5 -1.5v-2.5a1.5,1.5 0,0 1,1.5 -1.5zM50,59.5h6.5a1.5,1.5 0,0 1,1.5 1.5v2.5a1.5,1.5 0,0 1,-1.5 1.5h-6.5a1.5,1.5 0,0 1,-1.5 -1.5v-2.5a1.5,1.5 0,0 1,1.5 -1.5zM39,67.5h6.5a1.5,1.5 0,0 1,1.5 1.5v2.5a1.5,1.5 0,0 1,-1.5 1.5h-6.5a1.5,1.5 0,0 1,-1.5 -1.5v-2.5a1.5,1.5 0,0 1,1.5 -1.5zM50,67.5h6.5a1.5,1.5 0,0 1,1.5 1.5v2.5a1.5,1.5 0,0 1,-1.5 1.5h-6.5a1.5,1.5 0,0 1,-1.5 -1.5v-2.5a1.5,1.5 0,0 1,1.5 -1.5z" />
+    <path
+        android:fillColor="#FFD35400"
+        android:pathData="M61,59.5h6.5a1.5,1.5 0,0 1,1.5 1.5v2.5a1.5,1.5 0,0 1,-1.5 1.5h-6.5a1.5,1.5 0,0 1,-1.5 -1.5v-2.5a1.5,1.5 0,0 1,1.5 -1.5z" />
+    <!-- chef's hat -->
+    <path
+        android:fillColor="#FFE6DAC4"
+        android:pathData="M44,38.5h22v-4.5h-22z" />
+    <path android:pathData="M45,34.5C40,34.5 38.5,27 44,25.5C44,19.5 51,17.5 55,21C58.5,17.5 66,19.5 65.5,25.5C71,27 70,34.5 65,34.5Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0" android:startY="16"
+                android:endX="0" android:endY="38">
+                <item android:offset="0" android:color="#FFFFFFFF" />
+                <item android:offset="1" android:color="#FFEDE3D1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M50,34.5V29M55,34.5V28M60,34.5V29"
+        android:strokeColor="#FFD9CCB4"
+        android:strokeWidth="1"
+        android:strokeLineCap="round" />
+    <!-- profit arrow -->
+    <path
+        android:pathData="M30.5,80C24,70 24.5,57 31,47.5"
+        android:strokeColor="#FF27AE60"
+        android:strokeWidth="3.6"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#FF27AE60"
+        android:pathData="M26.6,47.3L33.6,42.6L33.9,51Z" />
+    <!-- golden coin with fork and knife -->
+    <path
+        android:fillColor="#33000000"
+        android:pathData="M61.8,74.2a10,10 0,1 0,20 0a10,10 0,1 0,-20 0z" />
+    <path android:pathData="M61,73a10,10 0,1 0,20 0a10,10 0,1 0,-20 0z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="62" android:startY="63"
+                android:endX="80" android:endY="83">
+                <item android:offset="0" android:color="#FFF3D774" />
+                <item android:offset="0.5" android:color="#FFD4AF37" />
+                <item android:offset="1" android:color="#FFA9861F" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:pathData="M63.4,73a7.6,7.6 0,1 0,15.2 0a7.6,7.6 0,1 0,-15.2 0z"
+        android:strokeColor="#BFFFF1B8"
+        android:strokeWidth="0.9" />
+    <path
+        android:pathData="M68,67.8v4.2M66.6,67.8v3.4a1.4,1.4 0,0 0,2.8 0v-3.4M68,72v6.4"
+        android:strokeColor="#FF7A5E10"
+        android:strokeWidth="0.9"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M74,67.8c1.8,1 1.8,4.6 0,5.4v5"
+        android:strokeColor="#FF7A5E10"
+        android:strokeWidth="1"
+        android:strokeLineCap="round" />
 </vector>

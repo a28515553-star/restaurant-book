@@ -77,7 +77,7 @@ fun ReportScreen(vm: MainViewModel) {
                 Text("مشاركة PDF")
             }
             OutlinedButton(
-                onClick = { saveExcel.launch("دفتر-المطعم-${r.month}.xlsx") },
+                onClick = { saveExcel.launch("حسبة-${r.month}.xlsx") },
                 modifier = Modifier.weight(1f),
             ) { Text("تصدير Excel") }
         }
@@ -86,10 +86,10 @@ fun ReportScreen(vm: MainViewModel) {
             Line("إجمالي المبيعات", formatAmount(r.grossIncome), ProfitGreen, bold = true)
             r.byMethod.forEach { (m, v) -> Line("   $m", formatAmount(v), methodColor(m)) }
             if (r.commissions > 0) Line("عمولات تطبيقات التوصيل", formatAmount(r.commissions), LossRed)
-            Line("المصروفات", formatAmount(r.expenses), ExpenseOrange)
+            Line("المصروفات", formatAmount(r.expenses), ExpenseRed)
             Line("مسحوبات الموظفين (الرواتب)", if (hidden) HIDDEN_AMOUNT else formatAmount(r.salaries), SalaryBlue)
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
-            Line("مجموع التكاليف", if (hidden) HIDDEN_AMOUNT else formatAmount(r.costs), ExpenseOrange, bold = true)
+            Line("مجموع التكاليف", if (hidden) HIDDEN_AMOUNT else formatAmount(r.costs), ExpenseRed, bold = true)
             Line(
                 if (r.net >= 0) "صافي الربح" else "صافي الخسارة",
                 formatSigned(r.net),
@@ -110,7 +110,7 @@ fun ReportScreen(vm: MainViewModel) {
         if (r.byDeliveryApp.isNotEmpty()) {
             SectionCard("تطبيقات التوصيل") {
                 r.byDeliveryApp.forEach { (app, sales, fee) ->
-                    Line(app, "${formatAmount(sales)} · عمولة ${formatAmount(fee)}", Saffron)
+                    Line(app, "${formatAmount(sales)} · عمولة ${formatAmount(fee)}", Brass)
                 }
             }
         }
@@ -119,7 +119,7 @@ fun ReportScreen(vm: MainViewModel) {
             if (r.categoryTotals.isEmpty()) {
                 Text("لا توجد مصروفات", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            r.categoryTotals.forEach { c -> ShareLine(c.name, c.total, r.expenses, ExpenseOrange, hidden = false) }
+            r.categoryTotals.forEach { c -> ShareLine(c.name, c.total, r.expenses, ExpenseRed, hidden = false) }
         }
 
         SectionCard("مسحوبات كل موظف") {
@@ -180,24 +180,19 @@ private fun FoodCostCard(r: MonthReport) {
 
 @Composable
 fun ResultCard(net: Double, title: String) {
-    val color = if (net >= 0) ProfitGreen else LossRed
-    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = color)) {
+    val color = if (net >= 0) ProfitBright else LossRed
+    AppCard(container = Ivory) {
         Column(
             modifier = Modifier.fillMaxWidth().padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(title, color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.titleMedium)
+            Text(title, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium)
+            StatusPill(if (net >= 0) "ربح" else "خسارة", color)
             Text(
-                if (net >= 0) "ربح" else "خسارة",
-                color = Color.White,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                formatSigned(net),
-                color = Color.White,
+                formatMoney(net, signed = true),
+                color = color,
                 style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.ExtraBold,
                 textAlign = TextAlign.Center,
             )
         }

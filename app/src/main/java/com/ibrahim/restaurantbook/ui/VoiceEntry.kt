@@ -56,7 +56,7 @@ fun HeardBanner(text: String) {
     Row(
         Modifier
             .fillMaxWidth()
-            .background(TealSoft, RoundedCornerShape(10.dp))
+            .background(TerracottaSoft, RoundedCornerShape(10.dp))
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -71,8 +71,15 @@ fun HeardBanner(text: String) {
  * heard is turned into an expense, income, employee withdrawal or note, and the usual form
  * opens already filled so it can be checked and saved with one tap.
  */
+class EntryActions(
+    /** Opens the speech recognizer. */
+    val voice: () -> Unit,
+    /** Opens an empty form of that kind right away (shortcuts on the home screen). */
+    val quick: (VoiceParser.Kind) -> Unit,
+)
+
 @Composable
-fun rememberVoiceEntry(vm: MainViewModel): () -> Unit {
+fun rememberVoiceEntry(vm: MainViewModel): EntryActions {
     val context = LocalContext.current
     val categories by vm.categories.collectAsStateWithLifecycle()
     val employees by vm.employees.collectAsStateWithLifecycle()
@@ -100,6 +107,7 @@ fun rememberVoiceEntry(vm: MainViewModel): () -> Unit {
     }
 
     result?.let { res ->
+        val heardText = res.text.ifBlank { null }
         val date = LocalDate.now().minusDays(res.daysAgo.toLong()).toEpochDay()
         val close = { result = null }
         when (res.kind) {
@@ -112,7 +120,7 @@ fun rememberVoiceEntry(vm: MainViewModel): () -> Unit {
                 ),
                 settings = vm.settings,
                 onDismiss = close,
-                heard = res.text,
+                heard = heardText,
             ) { vm.saveIncome(it); close() }
 
             VoiceParser.Kind.NOTE -> {
@@ -125,7 +133,7 @@ fun rememberVoiceEntry(vm: MainViewModel): () -> Unit {
                         close()
                     },
                 ) {
-                    HeardBanner(res.text)
+                    if (heardText != null) HeardBanner(heardText)
                     OutlinedTextField(value = text, onValueChange = { text = it }, modifier = Modifier.fillMaxWidth())
                 }
             }
@@ -170,13 +178,13 @@ fun rememberVoiceEntry(vm: MainViewModel): () -> Unit {
                         close()
                     },
                     onSaveWithdrawal = { w -> vm.saveWithdrawal(w.copy(id = 0)); close() },
-                    heard = res.text,
+                    heard = heardText,
                 )
             }
         }
     }
 
-    return {
+    val voice: () -> Unit = {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-SA")
@@ -189,4 +197,5 @@ fun rememberVoiceEntry(vm: MainViewModel): () -> Unit {
             Toast.makeText(context, "التعرف على الصوت غير متوفر في هذا الجوال. ثبّت تطبيق Google.", Toast.LENGTH_LONG).show()
         }
     }
+    return EntryActions(voice = voice, quick = { kind -> result = VoiceParser.Result(kind = kind, text = "") })
 }

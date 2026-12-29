@@ -1,6 +1,21 @@
 package com.ibrahim.restaurantbook.ui
 
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,6 +66,10 @@ import com.ibrahim.restaurantbook.data.Salary
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Search
 import com.ibrahim.restaurantbook.data.ExpenseWithCategory
 import java.time.LocalDate
 
@@ -101,37 +120,106 @@ fun ExpensesScreen(vm: MainViewModel) {
     var editingWithdrawal by remember { mutableStateOf<Salary?>(null) }
     var managingCategories by remember { mutableStateOf(false) }
 
+    var query by remember { mutableStateOf("") }
+    /** null = الكل, WITHDRAWAL_ID = سحبيات, else a category id. */
+    var filter by remember { mutableStateOf<Long?>(null) }
+    val supplierNames = remember(suppliers) { suppliers.associate { it.id to it.name } }
+    val usedCategoryIds = remember(expenses) { expenses.map { it.categoryId }.toSet() }
+    // Categories used this month first, then the rest.
+    val chipCategories = remember(categories, usedCategoryIds) {
+        categories.sortedByDescending { it.id in usedCategoryIds }
+    }
+    val q = query.trim()
+    val shown = lines.filter { line ->
+        val matchesFilter = when (filter) {
+            null -> true
+            WITHDRAWAL_ID -> line is ExpenseLine.Wd
+            else -> line is ExpenseLine.Exp && line.e.categoryId == filter
+        }
+        val matchesQuery = q.isEmpty() || when (line) {
+            is ExpenseLine.Exp -> listOf(line.e.categoryName, line.e.item, line.e.note, supplierNames[line.e.supplierId] ?: "")
+                .any { it.contains(q, ignoreCase = true) }
+            is ExpenseLine.Wd -> listOf(WITHDRAWAL_LABEL, line.w.employeeName, line.w.note).any { it.contains(q, ignoreCase = true) }
+        }
+        matchesFilter && matchesQuery
+    }
+    val todayEpoch = LocalDate.now().toEpochDay()
+    val isCurrentMonth = java.time.YearMonth.now() == month
+
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 96.dp)) {
+        LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 100.dp)) {
             item {
-                val wdTotal = withdrawals.sumOf { it.amount }
-                TotalBanner(
-                    "مصروفات الشهر",
-                    expenses.sumOf { it.amount } + wdTotal,
-                    ExpenseOrange,
-                    caption = if (wdTotal > 0) "منها سحبيات موظفين ${formatAmount(wdTotal)}" else null,
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text("ابحث في المصروفات...") },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = Olive) },
+                    trailingIcon = if (query.isNotEmpty()) ({
+                        IconButton(onClick = { query = "" }) { Icon(Icons.Filled.Clear, contentDescription = "مسح البحث") }
+                    }) else null,
+                    singleLine = true,
+                    shape = RoundedCornerShape(50),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        unfocusedContainerColor = Ivory,
+                        focusedContainerColor = Ivory,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
             item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = { managingCategories = true }) {
-                        Icon(Icons.Filled.Settings, contentDescription = null)
-                        Text("  الفئات")
+                val wdTotal = withdrawals.sumOf { it.amount }
+                val monthTotal = expenses.sumOf { it.amount } + wdTotal
+                Box(Modifier.padding(top = 12.dp)) {
+                    if (isCurrentMonth) {
+                        val todayTotal = lines.filter { it.date == todayEpoch }.sumOf { it.amount }
+                        TotalBanner(
+                            "مصروفات اليوم",
+                            todayTotal,
+                            ExpenseRed,
+                            caption = "مصروفات الشهر: ${formatMoney(monthTotal)}" +
+                                if (wdTotal > 0) " · منها سحبيات ${formatMoney(wdTotal)}" else "",
+                        )
+                    } else {
+                        TotalBanner(
+                            "مصروفات الشهر",
+                            monthTotal,
+                            ExpenseRed,
+                            caption = if (wdTotal > 0) "منها سحبيات موظفين ${formatMoney(wdTotal)}" else null,
+                        )
+                    }
+                }
+            }
+            item {
+                Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+                        item { FilterPill("الكل", filter == null) { filter = null } }
+                        items(chipCategories, key = { it.id }) { c ->
+                            FilterPill("${categoryEmoji(c.name)} ${c.name}", filter == c.id) { filter = if (filter == c.id) null else c.id }
+                        }
+                        if (withdrawals.isNotEmpty()) {
+                            item { FilterPill("👤 سحبيات", filter == WITHDRAWAL_ID) { filter = if (filter == WITHDRAWAL_ID) null else WITHDRAWAL_ID } }
+                        }
+                    }
+                    IconButton(onClick = { managingCategories = true }) {
+                        Icon(Icons.Filled.Settings, contentDescription = "إدارة الفئات", tint = Olive)
                     }
                 }
             }
             if (lines.isEmpty()) {
                 item { EmptyState("لا توجد مصروفات في هذا الشهر.\nاضغط \"إضافة مصروف\" للبدء.") }
+            } else if (shown.isEmpty()) {
+                item { EmptyState("ما فيه نتائج تطابق البحث.") }
             }
-            lines.groupBy { it.date }.forEach { (day, list) ->
+            shown.groupBy { it.date }.forEach { (day, list) ->
                 item(key = "day-$day") { DayHeader(day, list.sumOf { it.amount }) }
                 items(list, key = { it.key }) { line ->
                     if (line is ExpenseLine.Wd) {
                         val w = line.w
                         EntryRow(
                             title = "$WITHDRAWAL_LABEL · ${w.employeeName}",
-                            subtitle = listOf("تُخصم من الراتب", w.note).filter { it.isNotBlank() }.joinToString(" · "),
-                            amount = formatAmount(w.amount),
+                            subtitle = listOf("تُخصم من الراتب", w.note).filter { it.isNotBlank() }.joinToString(" • "),
+                            amount = formatMoney(w.amount),
                             amountColor = SalaryBlue,
                             onClick = {
                                 editingWithdrawal = w
@@ -142,20 +230,26 @@ fun ExpensesScreen(vm: MainViewModel) {
                                 )
                             },
                             onDelete = { deletingWithdrawal = w },
+                            leading = { EmojiBadge("👤", SalaryBlue) },
                         )
                         return@items
                     }
                     val e = (line as ExpenseLine.Exp).e
+                    val supplier = e.supplierId?.let { supplierNames[it] }
+                    val name = e.item.ifBlank { e.categoryName }
                     EntryRow(
-                        title = if (e.item.isBlank()) e.categoryName else "${e.categoryName} · ${e.item}",
+                        title = if (supplier != null) "$name ($supplier)" else name,
                         subtitle = listOfNotNull(
+                            e.categoryName.takeIf { e.item.isNotBlank() },
                             e.quantity?.let { formatQuantity(it, e.unit) },
+                            "آجل".takeIf { e.credit },
                             e.note.ifBlank { null },
-                        ).joinToString(" · "),
-                        amount = formatAmount(e.amount),
-                        amountColor = ExpenseOrange,
+                        ).joinToString(" • "),
+                        amount = formatMoney(e.amount),
+                        amountColor = ExpenseRed,
                         onClick = { editing = e },
                         onDelete = { deleting = e },
+                        leading = { EmojiBadge(categoryEmoji(e.categoryName), ExpenseRed) },
                     )
                 }
             }
@@ -179,7 +273,10 @@ fun ExpensesScreen(vm: MainViewModel) {
                 )
             },
             icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-            text = { Text("إضافة مصروف") },
+            text = { Text("إضافة مصروف", fontWeight = FontWeight.Bold) },
+            containerColor = Terracotta,
+            contentColor = androidx.compose.ui.graphics.Color.White,
+            shape = RoundedCornerShape(20.dp),
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         )
     }
@@ -283,164 +380,275 @@ internal fun ExpenseDialog(
     val quantity = parseAmount(quantityText)
     val quantityInvalid = quantityText.isNotBlank() && quantity == null
 
-    EntryDialog(
-        title = if (initial.id == 0L) "مصروف جديد" else "تعديل مصروف",
-        onDismiss = onDismiss,
-        onSave = {
-            if (isWithdrawal) {
-                if (amount == null || employeeMissing) showErrors = true
-                else onSaveWithdrawal(
-                    Salary(employeeName = employeeName!!, amount = amount, date = date.toEpochDay(), note = note.trim()),
-                )
-            } else if (amount == null || newNameMissing || quantityInvalid || categoryMissing) showErrors = true
-            else onSave(
-                newCategoryName,
-                Expense(
-                    id = initial.id,
-                    categoryId = categoryId,
-                    amount = amount,
-                    date = date.toEpochDay(),
-                    note = note.trim(),
-                    item = item.trim(),
-                    quantity = quantity,
-                    unit = if (quantity == null) "" else unit.trim(),
-                    supplierId = supplierId,
-                    credit = supplierId != null && credit,
-                ),
+    val save: () -> Unit = {
+        if (isWithdrawal) {
+            if (amount == null || employeeMissing) showErrors = true
+            else onSaveWithdrawal(
+                Salary(employeeName = employeeName!!, amount = amount, date = date.toEpochDay(), note = note.trim()),
             )
-        },
+        } else if (amount == null || newNameMissing || quantityInvalid || categoryMissing) showErrors = true
+        else onSave(
+            newCategoryName,
+            Expense(
+                id = initial.id,
+                categoryId = categoryId,
+                amount = amount,
+                date = date.toEpochDay(),
+                note = note.trim(),
+                item = item.trim(),
+                quantity = quantity,
+                unit = if (quantity == null) "" else unit.trim(),
+                supplierId = supplierId,
+                credit = supplierId != null && credit,
+            ),
+        )
+    }
+    var showDetails by remember {
+        mutableStateOf(initial.item.isNotBlank() || initial.quantity != null || initial.supplierId != null)
+    }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = Paper,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
     ) {
-        if (heard != null) HeardBanner(heard)
-        ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
-            OutlinedTextField(
-                value = if (categoryMissing) "" else selectedName,
-                onValueChange = {},
-                readOnly = true,
-                isError = showErrors && categoryMissing,
-                placeholder = if (categoryMissing) ({ Text("اختر نوع المصروف") }) else null,
-                label = { Text("نوع المصروف") },
-                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-                modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                if (initial.id == 0L) "إضافة مصروف جديد" else "تعديل مصروف",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.ExtraBold,
             )
-            ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                categories.forEach { c ->
-                    DropdownMenuItem(text = { Text(c.name) }, onClick = { categoryId = c.id; expanded = false })
+            if (heard != null) HeardBanner(heard)
+
+            // Category tiles: picture + name, the chosen one in terracotta.
+            Text(
+                "نوع المصروف",
+                style = MaterialTheme.typography.labelLarge,
+                color = if (showErrors && categoryMissing) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(categories, key = { it.id }) { c ->
+                    CategoryTile(c.name, categoryEmoji(c.name), categoryId == c.id) { categoryId = c.id }
                 }
-                HorizontalDivider()
-                DropdownMenuItem(
-                    text = { Text("👤 $WITHDRAWAL_LABEL (تُخصم من الراتب)") },
-                    onClick = { categoryId = WITHDRAWAL_ID; expanded = false },
-                )
-                DropdownMenuItem(
-                    text = { Text("➕ فئة جديدة…") },
-                    onClick = { categoryId = NEW_CATEGORY_ID; expanded = false },
+                item(key = "wd") {
+                    CategoryTile(WITHDRAWAL_LABEL, "👤", isWithdrawal) { categoryId = WITHDRAWAL_ID }
+                }
+                item(key = "new") {
+                    CategoryTile("فئة جديدة", "➕", categoryId == NEW_CATEGORY_ID) { categoryId = NEW_CATEGORY_ID }
+                }
+            }
+            if (categoryId == NEW_CATEGORY_ID) {
+                OutlinedTextField(
+                    value = newCategoryName,
+                    onValueChange = { newCategoryName = it },
+                    label = { Text("اسم الفئة الجديدة") },
+                    singleLine = true,
+                    isError = showErrors && newNameMissing,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
-        }
-        if (categoryId == NEW_CATEGORY_ID) {
-            OutlinedTextField(
-                value = newCategoryName,
-                onValueChange = { newCategoryName = it },
-                label = { Text("اسم الفئة الجديدة") },
-                singleLine = true,
-                isError = showErrors && newNameMissing,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        if (isWithdrawal) {
-            Text(
-                "الموظف",
-                style = MaterialTheme.typography.labelMedium,
-                color = if (showErrors && employeeMissing) MaterialTheme.colorScheme.error
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 6.dp),
-            )
-            if (employees.isEmpty()) {
+            if (isWithdrawal) {
                 Text(
-                    "ما فيه موظفين مسجلين. أضفهم أول من قسم الموظفين.",
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall,
+                    "الموظف",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (showErrors && employeeMissing) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            } else {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    items(employees, key = { it.id }) { emp ->
-                        FilterChip(
-                            selected = employeeName == emp.name,
-                            onClick = { employeeName = emp.name },
-                            label = { Text(emp.name) },
-                        )
+                if (employees.isEmpty()) {
+                    Text(
+                        "ما فيه موظفين مسجلين. أضفهم أول من قسم الموظفين.",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                } else {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(employees, key = { it.id }) { emp ->
+                            FilterChip(
+                                selected = employeeName == emp.name,
+                                onClick = { employeeName = emp.name },
+                                label = { Text(emp.name) },
+                            )
+                        }
                     }
                 }
             }
-        }
-        AmountField(amountText, { amountText = it }, isError = showErrors && amount == null)
-        DateField(date) { date = it }
-        NoteField(note) { note = it }
-        if (isWithdrawal) {
-            Text(
-                "تنسجل على الموظف وتنخصم من راتبه مباشرة، وتطلع في قسم الموظفين والتقرير مرة وحدة.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-            return@EntryDialog
-        }
 
-        Text(
-            "الكمية (اختياري): تُجمع في قسم الكميات، مثل 50 كيس فول",
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 6.dp),
-        )
-        OutlinedTextField(
-            value = item,
-            onValueChange = { item = it },
-            label = { Text("اسم الصنف (مثل: فول)") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        SuggestionRow(knownItems.filter { it != item }.take(12)) { item = it }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
-                value = quantityText,
-                onValueChange = { quantityText = it },
-                label = { Text("الكمية") },
-                singleLine = true,
-                isError = showErrors && quantityInvalid,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                modifier = Modifier.weight(1f),
-            )
-            OutlinedTextField(
-                value = unit,
-                onValueChange = { unit = it },
-                label = { Text("الوحدة") },
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-            )
-        }
-        SuggestionRow((units + DEFAULT_UNITS).distinct().filter { it != unit }) { unit = it }
+            // Big amount display, typed with the keypad below.
+            val amountColor = if (showErrors && amount == null) MaterialTheme.colorScheme.error else Ink
+            Box(
+                Modifier.fillMaxWidth().background(Ivory, RoundedCornerShape(24.dp))
+                    .border(1.dp, if (showErrors && amount == null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(24.dp))
+                    .padding(vertical = 18.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("المبلغ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "${displayTypedAmount(amountText.toAsciiDigits())} $CURRENCY",
+                        style = MaterialTheme.typography.displaySmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = if (amountText.isEmpty()) MaterialTheme.colorScheme.outline else amountColor,
+                        maxLines = 1,
+                    )
+                }
+            }
+            AmountKeypad { key -> amountText = typeAmountKey(amountText.toAsciiDigits(), key) }
 
-        if (suppliers.isNotEmpty()) {
+            DateField(date) { date = it }
+            NoteField(note) { note = it }
+
+            if (isWithdrawal) {
+                Text(
+                    "تنسجل على الموظف وتنخصم من راتبه مباشرة، وتطلع في قسم الموظفين والتقرير مرة وحدة.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                TextButton(onClick = { showDetails = !showDetails }) {
+                    Text(
+                        if (showDetails) "إخفاء الصنف والكمية والمورد ▴" else "الصنف والكمية والمورد (اختياري) ▾",
+                        color = Olive,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+                if (showDetails) {
+                    Text(
+                        "الكمية تُجمع في قسم الكميات، مثل 50 كيس فول".localDigits(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedTextField(
+                        value = item,
+                        onValueChange = { item = it },
+                        label = { Text("اسم الصنف (مثل: فول)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    SuggestionRow(knownItems.filter { it != item }.take(12)) { item = it }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(
+                            value = quantityText,
+                            onValueChange = { quantityText = it },
+                            label = { Text("الكمية") },
+                            singleLine = true,
+                            isError = showErrors && quantityInvalid,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlinedTextField(
+                            value = unit,
+                            onValueChange = { unit = it },
+                            label = { Text("الوحدة") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    SuggestionRow((units + DEFAULT_UNITS).distinct().filter { it != unit }) { unit = it }
+
+                    if (suppliers.isNotEmpty()) {
+                        Text(
+                            "المورد",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            item {
+                                FilterChip(selected = supplierId == null, onClick = { supplierId = null }, label = { Text("بدون") })
+                            }
+                            items(suppliers, key = { it.id }) { s ->
+                                FilterChip(selected = supplierId == s.id, onClick = { supplierId = s.id }, label = { Text(s.name) })
+                            }
+                        }
+                        if (supplierId != null) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Checkbox(checked = credit, onCheckedChange = { credit = it })
+                                Text("آجل (ما دفعت للمورد بعد)")
+                            }
+                        }
+                    }
+                }
+            }
+
+            Button(
+                onClick = save,
+                shape = RoundedCornerShape(50),
+                colors = ButtonDefaults.buttonColors(containerColor = Terracotta),
+                modifier = Modifier.fillMaxWidth().height(58.dp),
+            ) {
+                Text("حفظ العملية", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
+            if (showErrors) {
+                Text(
+                    when {
+                        categoryMissing -> "اختر نوع المصروف"
+                        amount == null -> "اكتب المبلغ"
+                        employeeMissing -> "اختر الموظف"
+                        newNameMissing -> "اكتب اسم الفئة الجديدة"
+                        else -> "تأكد من الكمية"
+                    },
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text(label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium) },
+        shape = RoundedCornerShape(50),
+        colors = FilterChipDefaults.filterChipColors(
+            containerColor = Ivory,
+            selectedContainerColor = Terracotta,
+            selectedLabelColor = androidx.compose.ui.graphics.Color.White,
+        ),
+        border = FilterChipDefaults.filterChipBorder(
+            enabled = true,
+            selected = selected,
+            borderColor = MaterialTheme.colorScheme.outlineVariant,
+            selectedBorderColor = Terracotta,
+        ),
+    )
+}
+
+/** One tile in the category row of the add-expense sheet. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CategoryTile(name: String, emoji: String, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        color = if (selected) TerracottaSoft else Ivory,
+        border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) Terracotta else MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.width(84.dp),
+    ) {
+        Column(
+            Modifier.padding(vertical = 10.dp, horizontal = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(emoji, fontSize = 24.sp)
             Text(
-                "المورد (اختياري)",
+                name,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 6.dp),
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = if (selected) Terracotta else Ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
             )
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                item {
-                    FilterChip(selected = supplierId == null, onClick = { supplierId = null }, label = { Text("بدون") })
-                }
-                items(suppliers, key = { it.id }) { s ->
-                    FilterChip(selected = supplierId == s.id, onClick = { supplierId = s.id }, label = { Text(s.name) })
-                }
-            }
-            if (supplierId != null) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = credit, onCheckedChange = { credit = it })
-                    Text("آجل (ما دفعت للمورد بعد)")
-                }
-            }
         }
     }
 }
