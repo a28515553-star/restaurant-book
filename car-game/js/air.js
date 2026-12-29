@@ -18,7 +18,7 @@ export function heroAir(id, color) {
 
 const body = [1.5, -1.5, 0];
 export function fly(p, dt, inp) {
-  const W = p.world, S = p.spec, s0 = Math.sin(p.h), c0 = Math.cos(p.h), high = W.floor(p.x, p.z, p.y + .3), sea = !W.dry(p.x, p.z) && !high; let floor = sea ? .6 : high, hit = 0;
+  const W = p.world, S = p.spec, s0 = Math.sin(p.h), c0 = Math.cos(p.h), high = W.floor(p.x, p.z, p.y + .3), sea = !W.dry(p.x, p.z) && !high; let floor = sea ? .6 : Math.max(0, high), hit = 0;
   if (p.plane) plane(p, dt, inp, floor, sea); else {
     p.rotor = clamp((p.rotor || 0) + dt * (p.dead > 0 ? -.4 : p.landed && !inp.up ? .25 : .6), 0, 1); const lift = clamp((p.rotor - .55) / .4, 0, 1), f = p.vx * s0 + p.vz * c0, l = p.vx * c0 - p.vz * s0; const air = p.y > floor + .05;
     const wy = p.dead > 0 ? -16 : inp.up ? S.climb * lift : inp.down ? -S.climb * .8 : air ? 0 : 0; p.vy += clamp(wy - p.vy, -13 * dt, 11 * dt * lift + (p.vy < 0 ? 9 * dt : 0)); const wf = air ? (inp.my > 0 ? inp.my * S.top : inp.my * S.top * .35) : 0, acc = S.power * (1 + (Math.sign(wf - f) !== Math.sign(f) ? .8 : 0)), nf = f + clamp(wf - f, -acc * dt, acc * dt), wl = air ? 0 : 0, nl = l + clamp(wl - l, -12 * dt, 12 * dt);

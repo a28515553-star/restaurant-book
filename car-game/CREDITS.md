@@ -181,3 +181,23 @@ THE SOFTWARE.
 | explosion_far_close_01 | Kostrava | CC0 | https://freesound.org/people/Kostrava/sounds/320788/ |
 | fire_loop_01 | theoneandtruelybitch | CC0 | https://freesound.org/people/theoneandtruelybitch/sounds/698209/ |
 | masonry_bullet_close_01 | Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds |
+| `room.mp3` | Oculus VR, LLC ("Oculus Audio Pack 01", via github.com/facebookincubator/Meta-open-sound) | CC-BY | https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/ |
+| `rain.mp3` | rubberduck | CC0 | https://opengameart.org/content/40-cc0-water-splash-slime-sfx |
+| `stream.mp3` | Oculus VR, LLC ("Oculus Audio Pack 01", via github.com/facebookincubator/Meta-open-sound) | CC-BY | https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/ |
+| `splash1.mp3` | rubberduck | CC0 | https://opengameart.org/content/40-cc0-water-splash-slime-sfx |
+| `splash2.mp3` | rubberduck | CC0 | https://opengameart.org/content/40-cc0-water-splash-slime-sfx |
+| `splash3.mp3` | rubberduck | CC0 | https://opengameart.org/content/40-cc0-water-splash-slime-sfx |
+| `cup1.mp3` | Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds |
+| `cup2.mp3` | Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/impact-sounds |
+| `glassdoor.mp3` | Oculus VR, LLC ("Oculus Audio Pack 01", via github.com/facebookincubator/Meta-open-sound) | CC-BY | https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/ |
+| `coins.mp3` | Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/rpg-audio |
+| `keys.mp3` | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
+| `plate1.mp3` | Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/foley-sounds |
+| `plate2.mp3` | Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/foley-sounds |
+| `plate3.mp3` | Kenney (kenney.nl) | CC0 | https://kenney.nl/assets/foley-sounds |
+| `tools.mp3` | rubberduck | CC0 | https://opengameart.org/content/100-cc0-metal-and-wood-sfx |
+| `fuel.mp3` | Oculus VR, LLC ("Oculus Audio Pack 01", via github.com/facebookincubator/Meta-open-sound) | CC-BY | https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/ |
+| `cloth.mp3` | Oculus VR, LLC ("Oculus Audio Pack 01", via github.com/facebookincubator/Meta-open-sound) | CC-BY | https://developers.meta.com/vr/downloads/package/oculus-audio-pack-1/ |
+| `gulp.mp3` | OwlishMedia | CC0 | https://opengameart.org/content/sound-effects-pack |
+
+هدير البحر والرعد وصفارة الشرطة مولّدة بالبرمجة وليست تسجيلات. مواقع محطات الوقود من Overture Maps (places، رخصة CDLA-Permissive 2.0).

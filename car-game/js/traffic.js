@@ -13,7 +13,7 @@ export function circles(c) { const [w, , l] = c.size, r = w / 2 - .04, n = Math.
 const pt = {}, p0 = {}, p2 = {};
 
 export class Traffic {
-  constructor(world, count, light) { few = light; this.world = world; this.cars = []; this.parked = []; this.wrecks = []; for (let i = 0; i < count; i++) this.cars.push(this.fresh({ v: 0, spin: 0, steer: 0 })); }
+  constructor(world, count, light) { few = light; this.world = world; this.cars = []; this.parked = []; this.wrecks = []; this.full = this.want = count; this.wet = 0; for (let i = 0; i < count; i++) this.cars.push(this.fresh({ v: 0, spin: 0, steer: 0 })); }
   fresh(c) { Object.assign(c, randomCar(), { hp: 100, dead: false }); c.mass = c.id === 'city_bus' ? 9000 : isBike(c.id) ? 260 : 1350; c.bike = isBike(c.id); return c; }
   /** the cars left along a block, added and taken away with it */
   park(list) { const out = list.map(([x, z, h, R]) => { const c = { ...randomCar(false, R), x, z, h, vx: 0, vz: 0, w: 0, parked: true, mass: 1300 }; if (isBike(c.id)) { c.mass = 220; c.roll = .16; } return c; }); this.parked.push(...out); return out; }
@@ -43,17 +43,18 @@ export class Traffic {
   bend(c) { const W = this.world, a = W.at(c.e, this.t1(c), this.lane(c.e, c.l), c.dir, p0), n = c.next, s0 = n.dir > 0 ? n.e.t0 : n.e.t1, b = W.at(n.e, s0, this.lane(n.e, n.l), n.dir, p2), ax = Math.sin(a.h), az = Math.cos(a.h), bx = Math.sin(b.h), bz = Math.cos(b.h), D = ax * bz - az * bx, dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz); let t = Math.abs(D) > .2 ? (dx * bz - dz * bx) / D : d / 2; t = clamp(t, d * .15, d * 1.1); c.bez = [a.x, a.z, a.x + ax * t, a.z + az * t, b.x, b.z]; c.bl = Math.max(3, d * (1 + Math.abs(n.a) * .12)); }
   update(dt, t, pl, crowd, agents = []) {
     const cars = this.cars, W = this.world, low = pl.y < 3, walkers = crowd.people.filter(p => p.d < 130 && (p.mode === 'cross' || p.mode === 'down' || p.mode === 'dodge' || p.mode === 'flee' || p.mode === 'recover' || (p.job && p.go)));
-    for (const c of cars) {
+    let idx = 0; for (const c of cars) {
+      const n = idx++; if (c.away) { if ((c.away -= dt) > 0 || n >= this.want) { c.away = Math.max(.5, c.away); continue; } c.away = 0; this.place(c, pl); continue; } if (n >= this.want && Math.hypot(c.x - pl.x, c.z - pl.z) > 140) { c.away = 6; c.x = -1e5; c.z = 0; c.vx = c.vz = c.v = 0; continue; }
       if (c.dead) { this.slide(c, dt); if ((c.gone -= dt) < 0) this.place(c, pl); continue; } const far = Math.hypot(c.x - pl.x, c.z - pl.z); if (!(far < 245) || (c.stuck > 25 && far > 70) || !c.next) { this.place(c, pl); continue; }
       if (c.loose) { this.slide(c, dt); if (Math.hypot(c.vx, c.vz) < .3) { c.rest = (c.rest || 0) + dt; if (c.rest > 2.5) { c.loose = false; c.rest = 0; c.v = 0; if (Math.hypot(c.x - c.tx, c.z - c.tz) > 9) { c.stuck = 99; c.loose = true; } else { c.fx = c.x; c.fz = c.z; c.fh = c.h; c.off = 1; } } } continue; }
-      const L = c.turn === null ? this.t1(c) - c.s : 0, bendy = Math.abs(c.next.a) > .5, half = c.size[2] / 2; let want = c.vmax, gap = 1e9, red = 1e9;
+      const L = c.turn === null ? this.t1(c) - c.s : 0, bendy = Math.abs(c.next.a) > .5, half = c.size[2] / 2; let want = c.vmax * (1 - this.wet * .3), gap = 1e9, red = 1e9;
       if (c.turn === null) { const s = c.e.len > 26 ? W.light(c.node, c.e, t) : null; if (s) { const d = L - half + 1.2; if (s.s === 0 || (s.s === 1 && d > c.v * c.v / 9)) { if (d > -2) { gap = Math.min(gap, Math.max(0, d)); red = gap; } } } else if (c.e.r < 2 && c.node.e.length > 2) want = Math.min(want, 5 + Math.max(0, L) * .3); if (bendy) want = Math.min(want, 5.5 + Math.max(0, L) * .28); } else if (bendy) want = 5.8;
       if (c.scared > 0) { c.scared -= dt; want = c.vmax * 1.5; } const sx = Math.sin(c.h), cz = Math.cos(c.h); let blocker = null;
       const see = (x, z, r, w) => { const dx = x - c.x, dz = z - c.z, a = dx * sx + dz * cz; if (a < 0 || a > 34) return false; const lat = Math.abs(dx * cz - dz * sx); if (lat > c.size[0] / 2 + w) return false; const g = a - half - r - 1.8; if (g < gap) { gap = Math.max(0, g); return true; } return false; };
       for (const o of agents.length ? cars.concat(agents) : cars) if (o !== c && Math.abs(o.x - c.x) < 34 && Math.abs(o.z - c.z) < 34) { const same = Math.cos(o.h - c.h); if (same > .35 || o.loose || o.agent || o.dead) see(o.x, o.z, o.size[2] / 2 * Math.max(.45, Math.abs(same)), .5); }
       if (far < 40 && low) { const f = Math.abs(Math.cos(pl.h - c.h)); if (see(pl.x, pl.z, pl.foot ? .5 : 1 + 1.3 * f, pl.foot ? .7 : .75 + (1 - f) * 1.4)) blocker = pl; }
       for (const p of walkers) if (Math.abs(p.x - c.x) < 24 && Math.abs(p.z - c.z) < 24) see(p.x, p.z, .4, .8);
-      want = Math.min(want, Math.sqrt(2 * 3.2 * gap)); const acc = clamp((want - c.v) * 2.2, -8.5, 2.6); c.v = Math.max(0, c.v + acc * dt); c.brake = acc < -.8 || c.v < .4; if (gap < .05) c.v = 0;
+      want = Math.min(want, Math.sqrt(2 * (3.2 - this.wet * 1.3) * gap)); const acc = clamp((want - c.v) * 2.2, -8.5, 2.6); c.v = Math.max(0, c.v + acc * dt); c.brake = acc < -.8 || c.v < .4; if (gap < .05) c.v = 0;
       // stuck behind something that is not moving: pull into the next lane when it is clear
       if (c.v < .4 && gap < 4 && c.turn === null && c.off <= 0 && L > 14 && c.e.n > 1 && gap < red - 1 && (c.stuck > 2.5 || c.stuck < 0) && c.id !== 'city_bus') { const nl = c.l ? c.l - 1 : 1, dl = this.lane(c.e, nl) - this.lane(c.e, c.l), ox = c.x - cz * dl, oz = c.z + sx * dl, clear = o => { const dx = o.x - ox, dz = o.z - oz; return Math.abs(dx * cz - dz * sx) > 2 || Math.abs(dx * sx + dz * cz) > 11; }; if (clear(pl) && cars.every(o => o === c || clear(o))) { c.fx = c.x; c.fz = c.z; c.fh = c.h; c.off = 1; c.l = nl; c.stuck = 0; this.choose(c); gap = 4; } }
       if (c.v < .3 && gap < 3 && blocker) { c.stuck += dt; if (c.stuck > 3.5 && far < 30) { this.onHorn?.(c, far); c.stuck = -4 - Math.random() * 5; } } else if (c.v < .2) c.stuck += dt; else c.stuck = 0;

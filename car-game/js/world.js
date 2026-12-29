@@ -46,17 +46,28 @@ export class World {
     for (const n of N) for (const e of n.e) n.r = Math.max(n.r, e.w / 2);
     for (const e of this.edges) { const t = n => { const o = n.e.filter(q => q !== e); return o.length < 2 && !n.sig ? 1 : Math.max(...o.map(q => q.w / 2)) + 2.5; }; e.t0 = Math.min(t(N[e.a]), e.len * .42); e.t1 = Math.min(t(N[e.b]), e.len * .42); }
     this.buildings = d.b.map(q => { const p = ring(q.slice(2)), b = this.solids.poly(p, GF + q[0] * FH + .9); b.fl = q[0]; b.kind = q[1]; return b; });
-    this.coast = d.coast.map(ring); for (const c of this.coast) for (let i = 2; i < c.length; i += 2) this.solids.wall(c[i - 2], c[i - 1], c[i], c[i + 1], 1.2);
+    this.coast = d.coast.map(ring); this.beaches = []; // two stretches of the corniche are opened up as beaches: my own addition, the map has none there
+    for (const [mx, mz, rock, name] of [[-1725, -1665, 0, 'شاطئ الحمراء'], [-1886, -896, 1, 'شاطئ الصخور']]) { let best = null, m = 160; for (const c of this.coast) for (let i = 2; i < c.length; i += 2) { const L = Math.hypot(c[i] - c[i - 2], c[i + 1] - c[i - 1]), d = Math.hypot((c[i] + c[i - 2]) / 2 - mx, (c[i + 1] + c[i - 1]) / 2 - mz); if (L > 90 && d < m) { m = d; best = [c[i - 2], c[i - 1], c[i], c[i + 1], L]; } } if (!best) continue; const [ax, az, bx, bz, L] = best; let nx = (bz - az) / L, nz = -(bx - ax) / L; if (this.dry((ax + bx) / 2 + nx * 15, (az + bz) / 2 + nz * 15)) { nx = -nx; nz = -nz; } this.beaches.push({ ax, az, bx, bz, L, nx, nz, rock, name, x: (ax + bx) / 2, z: (az + bz) / 2 }); }
+    for (const c of this.coast) for (let i = 2; i < c.length; i += 2) { const b = this.beaches.find(b => b.ax === c[i - 2] && b.az === c[i - 1]); if (b) this.solids.wall(b.ax + b.nx * 9, b.az + b.nz * 9, b.bx + b.nx * 9, b.bz + b.nz * 9, 1.2).car = true; else this.solids.wall(c[i - 2], c[i - 1], c[i], c[i + 1], 1.2); }
     this.parks = d.parks.map(([r, t]) => ({ p: ring(r), t: t.map(v => v / 10) }));
     this.places = d.places.map(([name, e, s], k) => { e = this.edges[e]; s /= 10; const m = this.at(e, s, e.w / 2 - 1.5), o = this.at(e, s, e.w / 2 + 1.3); return { k, name, x: m.x, z: m.z, h: m.h, px: o.x, pz: o.z, out: m.h - Math.PI / 2 + Math.PI, e, s }; });
-    this.G = new Float64Array(N.length); this.S = new Int32Array(N.length); this.P = new Int32Array(N.length); this.stamp = 0;
+    this.fuel = (d.fuel || []).map(([x, z]) => this.station(x / 10, z / 10)).filter(Boolean); this.G = new Float64Array(N.length); this.S = new Int32Array(N.length); this.P = new Int32Array(N.length); this.stamp = 0;
   }
   /** point on a street, `s` metres along it in direction `dir`, `off` metres to the right of the middle */
   at(e, s, off = 0, dir = 1, o = {}) { if (dir < 0) { s = e.len - s; off = -off; } const c = e.c, p = e.p; s = clamp(s, 0, e.len); let k = 1; while (k < c.length - 1 && c[k] < s) k++; const t = (s - c[k - 1]) / (c[k] - c[k - 1] || 1), i = k * 2; const nx = e.nx[k - 1] + (e.nx[k] - e.nx[k - 1]) * t, nz = e.nz[k - 1] + (e.nz[k] - e.nz[k - 1]) * t; o.x = p[i - 2] + (p[i] - p[i - 2]) * t + nx * off; o.z = p[i - 1] + (p[i + 1] - p[i - 1]) * t + nz * off; o.h = Math.atan2(p[i] - p[i - 2], p[i + 1] - p[i - 1]) + (dir < 0 ? Math.PI : 0); return o; }
   /** on land, not over the sea */
   dry(x, z) { const TT = this.T, L = this.land[Math.floor(x / TT) + ',' + Math.floor(z / TT)]; if (!L) return false; if (L === 1) return true; x *= 10; z *= 10; for (let i = 0; i < L.length; i += 6) { const s = (a, b) => (L[i + b] - L[i + a]) * (z - L[i + a + 1]) - (L[i + b + 1] - L[i + a + 1]) * (x - L[i + a]), a = s(0, 2), b = s(2, 4), c = s(4, 0); if ((a >= 0 && b >= 0 && c >= 0) || (a <= 0 && b <= 0 && c <= 0)) return true; } return false; }
-  /** what is underfoot: the ground, or a roof no higher than y */
-  floor(x, z, y) { const b = this.solids.inside(x, z); return b && b.top <= y + .9 ? b.top : 0; }
+  /** height of the sand d metres out from the edge of the land */
+  slope(d) { return d < 1 ? 0 : d < 14 ? -(d - 1) * .115 : -1.5 - (d - 14) * .11; }
+  beachAt(x, z) { for (const b of this.beaches) { const d = (x - b.ax) * b.nx + (z - b.az) * b.nz, s = ((x - b.ax) * (b.bx - b.ax) + (z - b.az) * (b.bz - b.az)) / b.L; if (d > -.5 && d < 30 && s > 0 && s < b.L) { b.d = d; return b; } } return null; }
+  /** the ground under the sea; 0 on land */
+  depth(x, z) { const b = this.beachAt(x, z); if (b) return this.slope(b.d); if (this.dry(x, z)) return 0; const S = this.shore; if (!S) return -4; const i = Math.floor(x / S.s + S.w / 2), j = Math.floor(z / S.s + S.h / 2), g = i < 0 || j < 0 || i >= S.w || j >= S.h ? 0 : S.d[(j * S.w + i) * 2 + 1] / 255; return -3.1 - (1 - g) * 8.5; }
+  /** what is underfoot: the ground, a roof no higher than y, the sand or the sea floor */
+  floor(x, z, y) { const b = this.solids.inside(x, z); return b && b.top <= y + .9 ? b.top : this.depth(x, z); }
+  /** room for a petrol station by the nearest street to a real one; with none, pumps at the kerb */
+  station(x, z) {
+    let back = null; for (const R of [60, 170]) { const q = this.nearest(x, z, R, e => e.ok && e.r >= 1 && e.r < 5 && e.len > 30); if (!q) continue; const e = q.e; for (let k = 0; k < 22; k++) for (const sd of [1, -1]) { const s = q.s + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 7; if (s < e.t0 + 8 || s > e.len - e.t1 - 8) continue; const p = this.at(e, s, sd * (e.w / 2 + 11)), h = p.h; const ok = [[0, 0], [7, 0], [-7, 0], [0, 5], [0, -5], [7, 5], [-7, 5], [7, -5], [-7, -5]].every(([a, b]) => { const u = p.x + Math.sin(h) * a + Math.cos(h) * b, v = p.z + Math.cos(h) * a - Math.sin(h) * b; return this.dry(u, v) && this.off(u, v) > 2.6 && !this.solids.inside(u, v); }); const at = this.at(e, s, sd * (e.w / 2 + 11)); if (ok) return { x: at.x, z: at.z, h, full: true, name: 'محطة وقود' }; if (!back) { const c = this.at(e, s, sd * (e.w / 2 + 2.2)); if (this.off(c.x, c.z) > .8 && !this.solids.inside(c.x, c.z)) back = { x: c.x, z: c.z, h, full: false, name: 'محطة وقود' }; } } } return back;
+  }
   /** an open spot near a point, r metres clear all round */
   open(x, z, r) { for (let d = 12; d < 260; d += 9) for (let a = 0; a < 6.28; a += 9 / d) { const u = x + Math.cos(a) * d, v = z + Math.sin(a) * d; if (this.dry(u, v) && this.off(u, v) > r && !this.solids.hits(u, v, r).length && this.dry(u + r, v) && this.dry(u - r, v)) return [u, v]; } return null; }
   /** nearest street within R: {e, s from its start, d, lat to the right, h, x, z} */
