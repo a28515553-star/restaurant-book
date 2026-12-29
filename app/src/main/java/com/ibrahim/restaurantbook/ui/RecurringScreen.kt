@@ -44,7 +44,7 @@ fun RecurringScreen(vm: MainViewModel) {
                 TotalBanner(
                     "المصروفات الثابتة كل شهر",
                     recurring.filter { it.active }.sumOf { it.amount },
-                    ExpenseOrange,
+                    ExpenseRed,
                     caption = "تنضاف للمصروفات تلقائياً في يومها من كل شهر",
                 )
             }
@@ -56,7 +56,7 @@ fun RecurringScreen(vm: MainViewModel) {
                     title = categoryName(r.categoryId) + if (r.note.isNotBlank()) " · ${r.note}" else "",
                     subtitle = "يوم ${r.dayOfMonth} من كل شهر" + if (!r.active) " · موقوف" else "",
                     amount = formatAmount(r.amount),
-                    amountColor = if (r.active) ExpenseOrange else MaterialTheme.colorScheme.outline,
+                    amountColor = if (r.active) ExpenseRed else MaterialTheme.colorScheme.outline,
                     onClick = { editing = r },
                     onDelete = { deleting = r },
                 )

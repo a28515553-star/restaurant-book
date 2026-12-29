@@ -54,7 +54,7 @@ fun NotesScreen(vm: MainViewModel) {
                 item { EmptyState("اكتب ملاحظاتك هنا: طلبيات، مواعيد، أشياء تحتاج متابعة.\nالملاحظة المثبّتة ⭐ تظهر في الشاشة الرئيسية.") }
             }
             items(notes, key = { it.id }) { n ->
-                AppCard(onClick = { editing = n }, container = if (n.pinned && !n.done) SaffronSoft else Color.White) {
+                AppCard(onClick = { editing = n }, container = if (n.pinned && !n.done) BrassSoft else Color.White) {
                     Row(Modifier.padding(start = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.Top) {
                         Checkbox(checked = n.done, onCheckedChange = { vm.saveNote(n.copy(done = it)) })
                         Column(Modifier.weight(1f).padding(top = 12.dp)) {
@@ -75,7 +75,7 @@ fun NotesScreen(vm: MainViewModel) {
                             Icon(
                                 if (n.pinned) Icons.Filled.Star else Icons.Outlined.Star,
                                 contentDescription = if (n.pinned) "إلغاء التثبيت" else "تثبيت",
-                                tint = if (n.pinned) Saffron else MaterialTheme.colorScheme.outline,
+                                tint = if (n.pinned) Brass else MaterialTheme.colorScheme.outline,
                             )
                         }
                         IconButton(onClick = { deleting = n }) {

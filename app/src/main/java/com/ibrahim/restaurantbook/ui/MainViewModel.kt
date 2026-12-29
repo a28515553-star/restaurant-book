@@ -38,8 +38,15 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.temporal.TemporalAdjusters
+
+/** Net result of one day (income after commission, minus expenses and withdrawals). */
+data class DayNet(val date: LocalDate, val income: Double, val costs: Double) {
+    val net: Double get() = income - costs
+}
 
 /** An employee's position for the selected month. Negative [remaining] is an advance (سلفة). */
 data class EmployeeStatus(
@@ -155,6 +162,42 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val report: StateFlow<MonthReport> =
         combine(_month, incomes, categoryTotals, withdrawals, waste) { m, i, c, w, ws -> MonthReport(m, i, c, w, ws) }
             .state(MonthReport(YearMonth.now(), emptyList(), emptyList(), emptyList(), emptyList()))
+
+    /** The month before the selected one, for the "compared with last month" trend. */
+    val previousReport: StateFlow<MonthReport?> =
+        _month.flatMapLatest { m ->
+            val p = m.minusMonths(1)
+            val start = p.atDay(1).toEpochDay()
+            val end = p.atEndOfMonth().toEpochDay()
+            combine(
+                incomeDao.observeRange(start, end),
+                expenseDao.observeTotalsByCategory(start, end),
+                salaryDao.observeRange(start, end),
+                wasteDao.observeRange(start, end),
+            ) { i, c, w, ws -> MonthReport(p, i, c, w, ws) }
+        }.state(null)
+
+    /** This week, Saturday to Friday, day by day, for the home chart. */
+    val week: StateFlow<List<DayNet>> = run {
+        val first = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.SATURDAY))
+        val start = first.toEpochDay()
+        val end = start + 6
+        combine(
+            incomeDao.observeRange(start, end),
+            expenseDao.observeRange(start, end),
+            salaryDao.observeRange(start, end),
+        ) { incs, exps, wds ->
+            (0L..6L).map { offset ->
+                val day = start + offset
+                DayNet(
+                    date = LocalDate.ofEpochDay(day),
+                    income = incs.filter { it.date == day }.sumOf { it.amount - it.commission },
+                    costs = exps.filter { it.date == day }.sumOf { it.amount } +
+                        wds.filter { it.date == day }.sumOf { it.amount },
+                )
+            }
+        }.state(emptyList())
+    }
 
     init {
         viewModelScope.launch { Recurring.apply(db) }

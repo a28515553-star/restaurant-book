@@ -139,7 +139,7 @@ fun CleaningScreen(vm: MainViewModel) {
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {
-                AppCard(container = TealSoft) {
+                AppCard(container = TerracottaSoft) {
                     Column(Modifier.padding(16.dp)) {
                         Text("النظافة كل سبت وثلاثاء", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         Text(
@@ -271,9 +271,9 @@ private fun DutyRow(
     onDelete: () -> Unit,
 ) {
     val date = LocalDate.ofEpochDay(d.date)
-    AppCard(onClick = onClick, container = if (isToday) SaffronSoft else Color.White) {
+    AppCard(onClick = onClick, container = if (isToday) BrassSoft else Color.White) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(Icons.Filled.DateRange, if (past) Ink else Teal)
+            IconBadge(Icons.Filled.DateRange, if (past) Ink else Terracotta)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(d.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -290,7 +290,7 @@ private fun DutyRow(
             }
             if (onSend != null) {
                 IconButton(onClick = onSend) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "إرسال لقروب العمال", tint = Teal)
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "إرسال لقروب العمال", tint = Terracotta)
                 }
             }
             IconButton(onClick = onDelete) {

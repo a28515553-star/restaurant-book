@@ -93,7 +93,7 @@ fun SettingsScreen(vm: MainViewModel) {
         SettingsCard("نسخة احتياطية", "احفظ كل بياناتك في ملف (في Google Drive أو أرسله لنفسك واتساب)، واسترجعها في أي جوال.") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(
-                    onClick = { saveBackup.launch("دفتر-المطعم-${LocalDate.now()}.json") },
+                    onClick = { saveBackup.launch("حسبة-${LocalDate.now()}.json") },
                     modifier = Modifier.weight(1f),
                 ) { Text("حفظ نسخة") }
                 OutlinedButton(onClick = { confirmRestore = true }, modifier = Modifier.weight(1f)) { Text("استعادة نسخة") }
@@ -108,6 +108,13 @@ fun SettingsScreen(vm: MainViewModel) {
                     if (Build.VERSION.SDK_INT >= 33) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                     DailyWorker.schedule(context)
                 }
+            }
+        }
+
+        SettingsCard("شكل الأرقام", "عرض المبالغ والتواريخ بالأرقام العربية (١٢٣) أو الإنجليزية (123).") {
+            SwitchRow("أرقام عربية ١٢٣", arabicDigits) {
+                vm.settings.arabicDigits = it
+                arabicDigits = it
             }
         }
 

@@ -73,7 +73,7 @@ fun HealthCardsScreen(vm: MainViewModel) {
         ) {
             if (cards.isNotEmpty()) {
                 item {
-                    AppCard(container = if (attention > 0) SaffronSoft else TealSoft) {
+                    AppCard(container = if (attention > 0) BrassSoft else TerracottaSoft) {
                         Text(
                             if (attention > 0) "$attention ${if (attention == 1) "كرت يحتاج" else "كروت تحتاج"} تجديد (منتهي أو باقي أقل من $EXPIRY_WARNING_DAYS يوم)"
                             else "كل الكروت سارية ✓",
@@ -89,7 +89,7 @@ fun HealthCardsScreen(vm: MainViewModel) {
                 AppCard(onClick = { editing = c }) {
                     Column(Modifier.padding(start = 14.dp, top = 12.dp, bottom = 12.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconBadge(Icons.Filled.AccountBox, if (c.needsAttention()) LossRed else Teal)
+                            IconBadge(Icons.Filled.AccountBox, if (c.needsAttention()) LossRed else Terracotta)
                             Spacer(Modifier.width(10.dp))
                             Text(
                                 c.name,

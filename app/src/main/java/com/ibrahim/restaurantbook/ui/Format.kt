@@ -1,6 +1,12 @@
 package com.ibrahim.restaurantbook.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import java.text.DecimalFormat
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 import java.time.YearMonth
@@ -9,19 +15,52 @@ import java.util.Locale
 
 private val arabic: Locale = Locale.forLanguageTag("ar")
 
-// Western digits keep amounts easy to read next to receipts.
+/**
+ * Arabic-Indic digits (١٢٣) on screen by default; Settings can switch back to 123.
+ * Compose state, so every amount on screen changes as soon as it is toggled.
+ */
+var arabicDigits by mutableStateOf(true)
+
+const val CURRENCY = "ر.س"
+
+/** 0–9 to ٠–٩ (and the decimal point to ٫) when [arabicDigits] is on. */
+fun String.localDigits(): String = if (!arabicDigits) this else buildString {
+    for (ch in this@localDigits) {
+        append(
+            when (ch) {
+                in '0'..'9' -> '٠' + (ch - '0')
+                '.' -> '٫'
+                else -> ch
+            },
+        )
+    }
+}
+
 private val amountFormat = DecimalFormat("#,##0.##", DecimalFormatSymbols(Locale.US))
 private val monthFormat = DateTimeFormatter.ofPattern("MMMM yyyy", arabic)
 private val dayFormat = DateTimeFormatter.ofPattern("EEEE d MMMM", arabic)
 private val shortDayFormat = DateTimeFormatter.ofPattern("d MMMM yyyy", arabic)
 
-fun formatAmount(value: Double): String = amountFormat.format(value)
+fun formatAmount(value: Double): String = amountFormat.format(value).localDigits()
 
-fun formatMonth(month: YearMonth): String = month.format(monthFormat)
+/** e.g. "+١٨,٤٥٠ ر.س" with [signed], or "٢,٣٤٠ ر.س". */
+fun formatMoney(value: Double, signed: Boolean = false): String {
+    val sign = when {
+        !signed || value == 0.0 -> ""
+        value > 0 -> "+"
+        else -> "-"
+    }
+    val shown = if (signed) kotlin.math.abs(value) else value
+    return "$sign${formatAmount(shown)} $CURRENCY"
+}
 
-fun formatDay(epochDay: Long): String = LocalDate.ofEpochDay(epochDay).format(dayFormat)
+fun formatPercent(value: Double): String = "%.1f".format(Locale.US, value).localDigits() + "٪"
 
-fun formatDate(date: LocalDate): String = date.format(shortDayFormat)
+fun formatMonth(month: YearMonth): String = month.format(monthFormat).localDigits()
+
+fun formatDay(epochDay: Long): String = LocalDate.ofEpochDay(epochDay).format(dayFormat).localDigits()
+
+fun formatDate(date: LocalDate): String = date.format(shortDayFormat).localDigits()
 
 /** Accepts Arabic-Indic digits and separators as typed on Arabic keyboards. */
 fun parseAmount(text: String): Double? {

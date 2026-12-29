@@ -114,7 +114,7 @@ fun IncomeScreen(vm: MainViewModel) {
 
 fun methodColor(method: String) = when (method) {
     INCOME_CARD -> SalaryBlue
-    INCOME_DELIVERY -> Saffron
+    INCOME_DELIVERY -> Brass
     else -> ProfitGreen
 }
 

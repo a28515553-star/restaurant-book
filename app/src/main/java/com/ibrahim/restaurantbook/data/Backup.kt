@@ -48,7 +48,7 @@ object Backup {
     /** Replaces all data with the backup's. Throws if the file is not a backup of this app. */
     fun restore(db: AppDatabase, json: String) {
         val root = JSONObject(json)
-        require(root.optString("app") == "restaurant-book") { "ليس ملف نسخة احتياطية لدفتر المطعم" }
+        require(root.optString("app") == "restaurant-book") { "ليس ملف نسخة احتياطية لتطبيق حِسبة" }
         val tables = root.getJSONObject("tables")
         val sql = db.openHelper.writableDatabase
         db.runInTransaction {
