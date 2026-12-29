@@ -54,11 +54,11 @@ import androidx.compose.material3.FilterChip
 import com.ibrahim.restaurantbook.data.ExpenseWithCategory
 import java.time.LocalDate
 
-private const val NEW_CATEGORY_ID = -1L
+internal const val NEW_CATEGORY_ID = -1L
 
 /** Pseudo category: the entry is saved as an employee withdrawal (deducted from the salary), not as an expense. */
-private const val WITHDRAWAL_ID = -2L
-private const val WITHDRAWAL_LABEL = "سحبية موظف"
+internal const val WITHDRAWAL_ID = -2L
+internal const val WITHDRAWAL_LABEL = "سحبية موظف"
 
 /** One line of the expenses list: a real expense, or an employee withdrawal shown alongside. */
 private sealed interface ExpenseLine {
@@ -243,7 +243,7 @@ fun ExpensesScreen(vm: MainViewModel) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ExpenseDialog(
+internal fun ExpenseDialog(
     initial: ExpenseWithCategory,
     categories: List<Category>,
     units: List<String>,
@@ -254,13 +254,15 @@ private fun ExpenseDialog(
     onDismiss: () -> Unit,
     onSave: (newCategoryName: String, expense: Expense) -> Unit,
     onSaveWithdrawal: (Salary) -> Unit,
+    /** The sentence heard by voice entry, shown above the form so it can be checked. */
+    heard: String? = null,
 ) {
     var employeeName by remember { mutableStateOf(initialEmployee) }
     var supplierId by remember { mutableStateOf(initial.supplierId) }
     var credit by remember { mutableStateOf(initial.credit) }
     var categoryId by remember { mutableStateOf(initial.categoryId) }
     var newCategoryName by remember { mutableStateOf("") }
-    var amountText by remember { mutableStateOf(if (initial.id == 0L) "" else initial.amount.toInputText()) }
+    var amountText by remember { mutableStateOf(if (initial.amount <= 0.0) "" else initial.amount.toInputText()) }
     var date by remember { mutableStateOf(LocalDate.ofEpochDay(initial.date)) }
     var note by remember { mutableStateOf(initial.note) }
     var item by remember { mutableStateOf(initial.item) }
@@ -276,6 +278,8 @@ private fun ExpenseDialog(
     else if (isWithdrawal) WITHDRAWAL_LABEL
     else categories.firstOrNull { it.id == categoryId }?.name ?: ""
     val newNameMissing = categoryId == NEW_CATEGORY_ID && newCategoryName.isBlank()
+    // Voice entry may not know the category yet: it must be picked before saving.
+    val categoryMissing = categoryId != NEW_CATEGORY_ID && !isWithdrawal && categories.none { it.id == categoryId }
     val quantity = parseAmount(quantityText)
     val quantityInvalid = quantityText.isNotBlank() && quantity == null
 
@@ -288,7 +292,7 @@ private fun ExpenseDialog(
                 else onSaveWithdrawal(
                     Salary(employeeName = employeeName!!, amount = amount, date = date.toEpochDay(), note = note.trim()),
                 )
-            } else if (amount == null || newNameMissing || quantityInvalid) showErrors = true
+            } else if (amount == null || newNameMissing || quantityInvalid || categoryMissing) showErrors = true
             else onSave(
                 newCategoryName,
                 Expense(
@@ -306,11 +310,14 @@ private fun ExpenseDialog(
             )
         },
     ) {
+        if (heard != null) HeardBanner(heard)
         ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
             OutlinedTextField(
-                value = selectedName,
+                value = if (categoryMissing) "" else selectedName,
                 onValueChange = {},
                 readOnly = true,
+                isError = showErrors && categoryMissing,
+                placeholder = if (categoryMissing) ({ Text("اختر نوع المصروف") }) else null,
                 label = { Text("نوع المصروف") },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
                 modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),

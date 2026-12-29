@@ -119,13 +119,15 @@ fun methodColor(method: String) = when (method) {
 }
 
 @Composable
-private fun IncomeDialog(
+internal fun IncomeDialog(
     initial: Income,
     settings: SettingsStore,
     onDismiss: () -> Unit,
+    /** The sentence heard by voice entry, shown above the form. */
+    heard: String? = null,
     onSave: (Income) -> Unit,
 ) {
-    var amountText by remember { mutableStateOf(if (initial.id == 0L) "" else initial.amount.toInputText()) }
+    var amountText by remember { mutableStateOf(if (initial.amount <= 0.0) "" else initial.amount.toInputText()) }
     var date by remember { mutableStateOf(LocalDate.ofEpochDay(initial.date)) }
     var note by remember { mutableStateOf(initial.note) }
     var method by remember { mutableStateOf(initial.method) }
@@ -134,6 +136,8 @@ private fun IncomeDialog(
         mutableStateOf(
             if (initial.id != 0L && initial.amount > 0 && initial.commission > 0) {
                 (initial.commission / initial.amount * 100).toInputText()
+            } else if (initial.id == 0L && initial.source.isNotBlank()) {
+                settings.commissionFor(initial.source)?.toInputText() ?: ""
             } else {
                 ""
             },
@@ -162,6 +166,7 @@ private fun IncomeDialog(
             )
         },
     ) {
+        if (heard != null) HeardBanner(heard)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             METHODS.forEach { m ->
                 FilterChip(selected = method == m, onClick = { method = m }, label = { Text(m) })
