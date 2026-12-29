@@ -29,6 +29,10 @@ import com.ibrahim.restaurantbook.ui.OliveSoft
 import com.ibrahim.restaurantbook.ui.Paper
 import com.ibrahim.restaurantbook.ui.Terracotta
 import com.ibrahim.restaurantbook.ui.arabicDigits
+import com.ibrahim.restaurantbook.ui.ThemeMode
+import com.ibrahim.restaurantbook.ui.themeMode
+import com.ibrahim.restaurantbook.ui.darkActive
+import androidx.compose.runtime.LaunchedEffect
 import com.ibrahim.restaurantbook.ui.rememberAttentionCount
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
@@ -95,18 +99,19 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Cream bars with dark icons, whatever the phone's dark-mode setting.
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
-        )
-        arabicDigits = SettingsStore(this).arabicDigits
+        val settings = SettingsStore(this)
+        arabicDigits = settings.arabicDigits
+        themeMode = ThemeMode.entries.firstOrNull { it.name == settings.themeMode } ?: ThemeMode.SYSTEM
+        setBars(dark = false)
         lock = AppLock(this)
         locked = savedInstanceState == null && lock.hasPin
         DailyWorker.schedule(this)
         askNotificationsOnce()
         setContent {
             RestaurantTheme {
+                // Bar icons dark on the cream page, light on the dark one.
+                val dark = darkActive
+                LaunchedEffect(dark) { setBars(dark) }
                 // Always right-to-left, even when the phone language is not Arabic.
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                     if (locked) {
@@ -121,6 +126,12 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
+    }
+
+    private fun setBars(dark: Boolean) {
+        val clear = android.graphics.Color.TRANSPARENT
+        val style = if (dark) SystemBarStyle.dark(clear) else SystemBarStyle.light(clear, clear)
+        enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
     }
 
     override fun onStop() {

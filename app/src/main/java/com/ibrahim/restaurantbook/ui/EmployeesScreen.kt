@@ -11,8 +11,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -65,8 +69,13 @@ fun EmployeesScreen(vm: MainViewModel) {
     fun money(v: Double) = if (hidden) HIDDEN_AMOUNT else formatAmount(v)
 
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 96.dp)) {
-            item {
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 100.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 TotalBanner(
                     "مسحوبات الموظفين هذا الشهر",
                     statuses.sumOf { it.withdrawn },
@@ -74,8 +83,14 @@ fun EmployeesScreen(vm: MainViewModel) {
                     caption = "مجموع الرواتب الشهرية: ${money(active.sumOf { it.employee.monthlySalary })}",
                 )
             }
-            item {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "اضغط على الموظف لتشوف راتبه وسحبياته",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
                     TextButton(onClick = { vm.setSalariesHidden(!hidden) }) {
                         Icon(if (hidden) Icons.Filled.Lock else Icons.Outlined.Lock, contentDescription = null)
                         Spacer(Modifier.width(6.dp))
@@ -84,22 +99,17 @@ fun EmployeesScreen(vm: MainViewModel) {
                 }
             }
             if (statuses.isEmpty()) {
-                item { EmptyState("أضف موظفيك ورواتبهم الشهرية،\nثم سجّل كل سحب يأخذه الموظف.") }
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    EmptyState("أضف موظفيك ورواتبهم الشهرية،\nثم سجّل كل سحب يأخذه الموظف.")
+                }
             }
             items(active, key = { it.employee.id }) { s ->
-                EmployeeCard(
-                    status = s,
-                    hidden = hidden,
-                    onOpen = { openEmployeeId = s.employee.id },
-                    onWithdraw = {
-                        editingWithdrawal = Salary(employeeName = s.employee.name, amount = 0.0, date = defaultDateFor(month).toEpochDay())
-                    },
-                )
+                EmployeeTile(s, hidden) { openEmployeeId = s.employee.id }
             }
             if (archived.isNotEmpty()) {
-                item { SectionTitle("موظفون سابقون") }
+                item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle("موظفون سابقون") }
                 items(archived, key = { it.employee.id }) { s ->
-                    EmployeeCard(s, hidden, onOpen = { openEmployeeId = s.employee.id }, onWithdraw = null)
+                    EmployeeTile(s, hidden) { openEmployeeId = s.employee.id }
                 }
             }
         }
@@ -108,7 +118,10 @@ fun EmployeesScreen(vm: MainViewModel) {
                 editingEmployee = Employee(name = "", monthlySalary = 0.0, startDate = month.atDay(1).toEpochDay())
             },
             icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-            text = { Text("إضافة موظف") },
+            text = { Text("إضافة موظف", fontWeight = FontWeight.Bold) },
+            containerColor = Terracotta,
+            contentColor = Color.White,
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
             modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
         )
     }
@@ -162,43 +175,41 @@ fun EmployeesScreen(vm: MainViewModel) {
     }
 }
 
+/** A square with the employee's initial and name; the amount left for them (or the advance) underneath. */
 @Composable
-private fun EmployeeCard(status: EmployeeStatus, hidden: Boolean, onOpen: () -> Unit, onWithdraw: (() -> Unit)?) {
+private fun EmployeeTile(status: EmployeeStatus, hidden: Boolean, onOpen: () -> Unit) {
     val e = status.employee
     val advance = status.remaining < 0
-    fun money(v: Double) = if (hidden) HIDDEN_AMOUNT else formatAmount(v)
-    AppCard(Modifier.padding(vertical = 4.dp), onClick = onOpen) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconBadge(Icons.Filled.Person, SalaryBlue)
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(e.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(
-                        "الراتب: ${money(e.monthlySalary)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (advance) StatusPill("سلفة", LossRed)
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            LabeledValue("المسحوب هذا الشهر", money(status.withdrawn), SalaryBlue)
-            if (status.carriedAdvance > 0) {
-                LabeledValue("سلفة من الأشهر السابقة", if (hidden) HIDDEN_AMOUNT else formatSigned(-status.carriedAdvance), LossRed)
-            }
-            LabeledValue(
-                if (advance) "سلفة عليه" else "الباقي له",
-                if (hidden) HIDDEN_AMOUNT else formatSigned(status.remaining),
-                if (advance) LossRed else ProfitGreen,
-                big = true,
+    val color = when {
+        e.archived -> MaterialTheme.colorScheme.outline
+        advance -> LossRed
+        else -> SalaryBlue
+    }
+    AppCard(onClick = onOpen) {
+        Column(
+            Modifier.fillMaxWidth().padding(vertical = 18.dp, horizontal = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            EmployeeAvatar(e.name, color, size = 60)
+            Text(
+                e.name,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
             )
-            if (onWithdraw != null) {
-                FilledTonalButton(onClick = onWithdraw, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Filled.Add, contentDescription = null)
-                    Spacer(Modifier.width(6.dp))
-                    Text("تسجيل سحب")
-                }
+            if (advance) {
+                StatusPill("سلفة ${if (hidden) HIDDEN_AMOUNT else formatAmount(-status.remaining)}", LossRed)
+            } else {
+                Text(
+                    "الباقي ${if (hidden) HIDDEN_AMOUNT else formatMoney(status.remaining)}",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = ProfitGreen,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                )
             }
         }
     }
@@ -236,11 +247,35 @@ private fun EmployeeDetailDialog(
     var deleting by remember { mutableStateOf<Salary?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(status.employee.name) },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                EmployeeAvatar(status.employee.name, if (status.remaining < 0) LossRed else SalaryBlue, size = 40)
+                Spacer(Modifier.width(10.dp))
+                Text(status.employee.name, fontWeight = FontWeight.ExtraBold)
+            }
+        },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                val advance = status.remaining < 0
+                fun money(v: Double) = if (hidden) HIDDEN_AMOUNT else formatMoney(v)
+                AppCard(container = Cream) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        LabeledValue("الراتب الشهري", money(status.employee.monthlySalary), Ink)
+                        LabeledValue("المسحوب في ${formatMonth(month)}", money(status.withdrawn), SalaryBlue)
+                        if (status.carriedAdvance > 0) {
+                            LabeledValue("سلفة من الأشهر السابقة", money(status.carriedAdvance), LossRed)
+                        }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        LabeledValue(
+                            if (advance) "سلفة عليه" else "الباقي له",
+                            money(kotlin.math.abs(status.remaining)),
+                            if (advance) LossRed else ProfitGreen,
+                            big = true,
+                        )
+                    }
+                }
                 Text(
-                    "سحوبات ${formatMonth(month)}",
+                    "سحبيات ${formatMonth(month)}",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -249,16 +284,16 @@ private fun EmployeeDetailDialog(
                 }
                 status.withdrawals.forEach { w ->
                     EntryRow(
-                        title = formatDay(w.date),
+                        title = dayLabel(w.date),
                         subtitle = w.note,
-                        amount = if (hidden) HIDDEN_AMOUNT else formatAmount(w.amount),
+                        amount = if (hidden) HIDDEN_AMOUNT else formatMoney(w.amount),
                         amountColor = SalaryBlue,
                         onClick = { onEditWithdrawal(w) },
                         onDelete = { deleting = w },
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                    FilledTonalButton(onClick = onAddWithdrawal, modifier = Modifier.weight(1f)) { Text("سحب جديد") }
+                    FilledTonalButton(onClick = onAddWithdrawal, modifier = Modifier.weight(1f)) { Text("سحبية جديدة") }
                     OutlinedButton(onClick = onEditEmployee, modifier = Modifier.weight(1f)) {
                         Icon(Icons.Filled.Edit, contentDescription = null)
                         Spacer(Modifier.width(4.dp))

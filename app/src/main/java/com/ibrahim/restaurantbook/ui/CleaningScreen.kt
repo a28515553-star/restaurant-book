@@ -271,7 +271,7 @@ private fun DutyRow(
     onDelete: () -> Unit,
 ) {
     val date = LocalDate.ofEpochDay(d.date)
-    AppCard(onClick = onClick, container = if (isToday) BrassSoft else Color.White) {
+    AppCard(onClick = onClick, container = if (isToday) BrassSoft else Ivory) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             IconBadge(Icons.Filled.DateRange, if (past) Ink else Terracotta)
             Spacer(Modifier.width(12.dp))

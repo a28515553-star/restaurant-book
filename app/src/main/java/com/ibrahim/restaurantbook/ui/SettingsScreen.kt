@@ -39,6 +39,7 @@ import com.ibrahim.restaurantbook.platform.AppLock
 import com.ibrahim.restaurantbook.platform.DailyWorker
 import java.time.LocalDate
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(vm: MainViewModel) {
     val context = LocalContext.current
@@ -107,6 +108,33 @@ fun SettingsScreen(vm: MainViewModel) {
                 if (it) {
                     if (Build.VERSION.SDK_INT >= 33) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
                     DailyWorker.schedule(context)
+                }
+            }
+        }
+
+        SettingsCard("المظهر", "الوضع الفاتح أو الداكن، أو حسب إعداد الجوال.") {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(ThemeMode.LIGHT to "☀️ فاتح", ThemeMode.DARK to "🌙 داكن", ThemeMode.SYSTEM to "📱 حسب الجوال").forEach { (mode, label) ->
+                    val selected = themeMode == mode
+                    androidx.compose.material3.Surface(
+                        onClick = {
+                            themeMode = mode
+                            vm.settings.themeMode = mode.name
+                        },
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
+                        color = if (selected) TerracottaSoft else Cream,
+                        border = androidx.compose.foundation.BorderStroke(if (selected) 2.dp else 1.dp, if (selected) Terracotta else MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text(
+                            label,
+                            modifier = Modifier.padding(vertical = 14.dp),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (selected) Terracotta else Ink,
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
                 }
             }
         }
