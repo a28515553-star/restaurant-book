@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -18,6 +19,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,7 +39,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 @Composable
-fun HomeScreen(vm: MainViewModel, onOpen: (Screen) -> Unit) {
+fun HomeScreen(vm: MainViewModel, onOpen: (Screen) -> Unit, onVoice: () -> Unit) {
     val month by vm.month.collectAsStateWithLifecycle()
     val expenses by vm.expenses.collectAsStateWithLifecycle()
     val incomes by vm.incomes.collectAsStateWithLifecycle()
@@ -98,6 +100,15 @@ fun HomeScreen(vm: MainViewModel, onOpen: (Screen) -> Unit) {
         }
 
         SectionTitle("إضافة سريعة")
+        Button(onClick = onVoice, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+            Icon(MicIcon, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+            Text("سجّل بالصوت", style = MaterialTheme.typography.titleMedium)
+        }
+        Text(
+            "قل مثلاً: «اشتريت 5 كيس فول بـ300» أو «دخل شبكة 2500» أو «سحب محمد 200» أو «ملاحظة …»",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             QuickAction("مصروف", Icons.Filled.ShoppingCart, Modifier.weight(1f)) { onOpen(Screen.EXPENSES) }
             QuickAction("دخل", Icons.Filled.AddCircle, Modifier.weight(1f)) { onOpen(Screen.INCOME) }

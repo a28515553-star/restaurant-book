@@ -61,6 +61,8 @@ import com.ibrahim.restaurantbook.ui.ReportScreen
 import com.ibrahim.restaurantbook.ui.RestaurantTheme
 import com.ibrahim.restaurantbook.ui.Screen
 import com.ibrahim.restaurantbook.ui.TealSoft
+import com.ibrahim.restaurantbook.ui.MicIcon
+import com.ibrahim.restaurantbook.ui.rememberVoiceEntry
 
 // FragmentActivity (still a ComponentActivity) because the fingerprint prompt needs it.
 class MainActivity : FragmentActivity() {
@@ -142,6 +144,7 @@ private fun MainScreen(vm: MainViewModel = viewModel()) {
     var sub by rememberSaveable { mutableStateOf<Screen?>(null) }
     val month by vm.month.collectAsStateWithLifecycle()
     val current = sub ?: tab
+    val voice = rememberVoiceEntry(vm)
 
     val open: (Screen) -> Unit = { s ->
         if (s.tab) {
@@ -173,10 +176,16 @@ private fun MainScreen(vm: MainViewModel = viewModel()) {
                             }
                         }
                     },
+                    actions = {
+                        IconButton(onClick = voice) {
+                            Icon(MicIcon, contentDescription = "تسجيل بالصوت")
+                        }
+                    },
                     colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                         containerColor = MaterialTheme.colorScheme.primary,
                         titleContentColor = Color.White,
                         navigationIconContentColor = Color.White,
+                        actionIconContentColor = Color.White,
                     ),
                 )
                 if (current.monthly) {
@@ -200,7 +209,7 @@ private fun MainScreen(vm: MainViewModel = viewModel()) {
     ) { padding ->
         Box(Modifier.padding(padding)) {
             when (current) {
-                Screen.HOME -> HomeScreen(vm, open)
+                Screen.HOME -> HomeScreen(vm, open, voice)
                 Screen.EXPENSES -> ExpensesScreen(vm)
                 Screen.INCOME -> IncomeScreen(vm)
                 Screen.EMPLOYEES -> EmployeesScreen(vm)
