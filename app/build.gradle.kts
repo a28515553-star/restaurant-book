@@ -13,8 +13,8 @@ android {
         applicationId = "com.ibrahim.restaurantbook"
         minSdk = 26
         targetSdk = 35
-        versionCode = 12
-        versionName = "5.2"
+        versionCode = 13
+        versionName = "5.3"
     }
 
     // A fixed key (from CI secrets), so each new APK installs over the previous one and keeps
