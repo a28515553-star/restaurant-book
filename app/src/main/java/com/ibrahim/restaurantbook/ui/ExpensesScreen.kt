@@ -466,15 +466,7 @@ internal fun ExpenseDialog(
                         style = MaterialTheme.typography.bodySmall,
                     )
                 } else {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(employees, key = { it.id }) { emp ->
-                            FilterChip(
-                                selected = employeeName == emp.name,
-                                onClick = { employeeName = emp.name },
-                                label = { Text(emp.name) },
-                            )
-                        }
-                    }
+                    EmployeePicker(employees.map { it.name }, employeeName) { employeeName = it }
                 }
             }
 

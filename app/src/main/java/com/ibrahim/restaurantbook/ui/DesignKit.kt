@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -153,7 +154,7 @@ fun WeeklyChart(days: List<DayNet>, modifier: Modifier = Modifier) {
             drawPath(line, lineColor, style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round))
             points.forEachIndexed { i, p ->
                 val isToday = i == todayIndex
-                drawCircle(Color.White, radius = if (isToday) 6.dp.toPx() else 4.dp.toPx(), center = p)
+                drawCircle(Ivory, radius = if (isToday) 6.dp.toPx() else 4.dp.toPx(), center = p)
                 drawCircle(
                     if (isToday) Terracotta else if (values[i] < 0) LossRed else lineColor,
                     radius = if (isToday) 4.5f.dp.toPx() else 2.5f.dp.toPx(),
@@ -248,5 +249,63 @@ fun CountDot(count: Int, modifier: Modifier = Modifier) {
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
         )
+    }
+}
+
+/** Round badge with the first letter of the employee's name. */
+@Composable
+fun EmployeeAvatar(name: String, color: Color, size: Int = 48) {
+    Box(
+        Modifier.size(size.dp).background(color.copy(alpha = 0.14f), CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            name.trim().take(1).ifEmpty { "؟" },
+            color = color,
+            fontSize = (size * 0.42).sp,
+            fontWeight = FontWeight.ExtraBold,
+        )
+    }
+}
+
+/** Employees as big squares, three to a row; the chosen one in terracotta. */
+@Composable
+fun EmployeePicker(names: List<String>, selected: String?, onPick: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        names.chunked(3).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { name ->
+                    val on = name == selected
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = if (on) TerracottaSoft else Ivory,
+                        border = androidx.compose.foundation.BorderStroke(
+                            if (on) 2.dp else 1.dp,
+                            if (on) Terracotta else MaterialTheme.colorScheme.outlineVariant,
+                        ),
+                        modifier = Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).clickable { onPick(name) },
+                    ) {
+                        Column(
+                            Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            EmployeeAvatar(name, if (on) Terracotta else SalaryBlue, size = 42)
+                            Text(
+                                name,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (on) FontWeight.ExtraBold else FontWeight.Medium,
+                                color = if (on) Terracotta else Ink,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                }
+                // Keep squares the same width on a short last row.
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
     }
 }

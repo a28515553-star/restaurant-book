@@ -18,6 +18,11 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean("arabic_digits", true)
         set(value) = prefs.edit().putBoolean("arabic_digits", value).apply()
 
+    /** "SYSTEM", "LIGHT" or "DARK". */
+    var themeMode: String
+        get() = prefs.getString("theme_mode", "SYSTEM") ?: "SYSTEM"
+        set(value) = prefs.edit().putString("theme_mode", value).apply()
+
     /** Last commission % used per delivery app, offered again next time. */
     fun commissionFor(app: String): Double? =
         prefs.getFloat("commission_$app", -1f).takeIf { it >= 0 }?.toDouble()
