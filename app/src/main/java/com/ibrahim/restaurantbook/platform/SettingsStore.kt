@@ -23,6 +23,16 @@ class SettingsStore(context: Context) {
         get() = prefs.getString("theme_mode", "SYSTEM") ?: "SYSTEM"
         set(value) = prefs.edit().putString("theme_mode", value).apply()
 
+    /** "GEMINI" (free key, the default) or "CLAUDE" (paid key): which service reads photos. */
+    var readerProvider: String
+        get() = prefs.getString("reader_provider", "GEMINI") ?: "GEMINI"
+        set(value) = prefs.edit().putString("reader_provider", value).apply()
+
+    /** Free Gemini API key from Google AI Studio. Stays on this phone. */
+    var geminiKey: String
+        get() = prefs.getString("gemini_key", "") ?: ""
+        set(value) = prefs.edit().putString("gemini_key", value.trim()).apply()
+
     /** Claude API key used to read photos of invoices and daily sheets. Stays on this phone. */
     var claudeKey: String
         get() = prefs.getString("claude_key", "") ?: ""
