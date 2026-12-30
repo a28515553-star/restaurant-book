@@ -146,7 +146,7 @@ private sealed interface Phase {
     data object Idle : Phase
     data object Choose : Phase
     data class Reading(val thumbs: List<Bitmap>) : Phase
-    data class Failed(val message: String) : Phase
+    data class Failed(val message: String, val detail: String? = null) : Phase
     data class Review(val thumbs: List<Bitmap>, val result: ReceiptReader.Result) : Phase
 }
 
@@ -209,11 +209,11 @@ fun rememberScanEntry(vm: MainViewModel): EntryActions {
                     Phase.Review(thumbs, result)
                 }
             } catch (e: ReceiptReader.ReadError) {
-                phase = Phase.Failed(e.message ?: "صار خطأ")
+                phase = Phase.Failed(e.message ?: "صار خطأ", e.detail)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                phase = Phase.Failed("صار خطأ غير متوقع. جرّب مرة ثانية.")
+                phase = Phase.Failed("صار خطأ غير متوقع. جرّب مرة ثانية.", "${e.javaClass.simpleName}: ${e.message.orEmpty()}".take(200))
             }
         }
     }
@@ -256,7 +256,14 @@ fun rememberScanEntry(vm: MainViewModel): EntryActions {
         is Phase.Failed -> androidx.compose.material3.AlertDialog(
             onDismissRequest = { phase = Phase.Idle },
             title = { Text("ما اكتملت القراءة") },
-            text = { Text(p.message) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(p.message)
+                    if (p.detail != null) {
+                        Text(p.detail, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            },
             confirmButton = { TextButton(onClick = { phase = Phase.Choose }) { Text("صورة ثانية") } },
             dismissButton = { TextButton(onClick = { phase = Phase.Idle }) { Text("إغلاق") } },
         )

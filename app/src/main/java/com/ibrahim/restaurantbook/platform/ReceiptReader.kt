@@ -68,7 +68,10 @@ object ReceiptReader {
     )
 
     /** Shown to the owner as is, in Arabic. */
-    class ReadError(message: String) : Exception(message)
+    class ReadError(message: String, cause: Throwable? = null) : Exception(message, cause) {
+        /** Technical detail shown in small print, to find the real cause of a failure. */
+        val detail: String? = cause?.let { "${it.javaClass.simpleName}: ${it.message.orEmpty()}".take(200) }
+    }
 
     data class Context(
         val categories: List<String>,
@@ -112,17 +115,23 @@ object ReceiptReader {
         for ((index, model) in GEMINI_MODELS.withIndex()) {
             val (code, text) = try {
                 post("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent", apiKey, payload)
+            } catch (e: java.net.SocketTimeoutException) {
+                throw ReadError("الخدمة تأخرت في الرد. جرّب مرة ثانية.", e)
+            } catch (e: java.net.UnknownHostException) {
+                throw ReadError("ما فيه اتصال بالإنترنت. تأكد من النت وجرّب.", e)
             } catch (e: java.io.IOException) {
-                throw ReadError("ما فيه اتصال بالإنترنت. تأكد من النت وجرّب.")
+                throw ReadError("ما قدرت أوصل لخدمة Gemini. جرّب مرة ثانية.", e)
             }
             if (code == 404 && index < GEMINI_MODELS.lastIndex) continue
             val lower = text.lowercase()
+            val serverError = if (code != 200) Exception("HTTP $code ${text.take(300)}") else null
             when {
-                code == 400 && ("api key" in lower || "api_key" in lower) -> throw ReadError("مفتاح Gemini غير صحيح. تأكد منه في الإعدادات.")
-                code == 401 || code == 403 -> throw ReadError("مفتاح Gemini ما عنده صلاحية. سوّ مفتاح جديد من Google AI Studio.")
-                code == 429 -> throw ReadError("وصلت الحد المجاني لـ Gemini. انتظر دقيقة، ولو تكرر جرّب بكرة.")
-                code >= 500 -> throw ReadError("خدمة Gemini مشغولة الحين. جرّب بعد شوي.")
-                code != 200 -> throw ReadError("صار خطأ من Gemini ($code). جرّب مرة ثانية.")
+                "location is not supported" in lower -> throw ReadError("Gemini غير متاح في منطقتك. استخدم Claude من الإعدادات.", serverError)
+                code == 400 && ("api key" in lower || "api_key" in lower) -> throw ReadError("مفتاح Gemini غير صحيح. تأكد منه في الإعدادات.", serverError)
+                code == 401 || code == 403 -> throw ReadError("مفتاح Gemini ما عنده صلاحية. سوّ مفتاح جديد من Google AI Studio.", serverError)
+                code == 429 -> throw ReadError("وصلت الحد المجاني لـ Gemini. انتظر دقيقة، ولو تكرر جرّب بكرة.", serverError)
+                code >= 500 -> throw ReadError("خدمة Gemini مشغولة الحين. جرّب بعد شوي.", serverError)
+                code != 200 -> throw ReadError("صار خطأ من Gemini ($code). جرّب مرة ثانية.", serverError)
             }
             val root = mapper.readTree(text)
             if (root.path("promptFeedback").has("blockReason")) throw ReadError("ما قدرت أقرأ هذي الصورة. جرّب صورة ثانية.")
@@ -145,7 +154,15 @@ object ReceiptReader {
             conn.doOutput = true
             conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
             conn.setRequestProperty("x-goog-api-key", apiKey)
-            conn.outputStream.use { it.write(payload) }
+            conn.setFixedLengthStreamingMode(payload.size)
+            try {
+                conn.outputStream.use { it.write(payload) }
+            } catch (e: java.io.IOException) {
+                // The server can reply (for example to a wrong key) and close before the whole
+                // photo is sent; its answer is still readable.
+                val code = runCatching { conn.responseCode }.getOrNull() ?: throw e
+                return code to (conn.errorStream?.use { it.readBytes().toString(Charsets.UTF_8) } ?: "")
+            }
             val code = conn.responseCode
             val stream = if (code in 200..299) conn.inputStream else conn.errorStream
             val text = stream?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
@@ -218,7 +235,7 @@ object ReceiptReader {
             if ("credit" in msg.lowercase()) throw ReadError("رصيد حساب Claude خلص. اشحن الرصيد من Claude Console.")
             throw ReadError("صار خطأ من الخدمة (${e.statusCode()}). جرّب بعد شوي.")
         } catch (e: AnthropicIoException) {
-            throw ReadError("ما فيه اتصال بالإنترنت. تأكد من النت وجرّب.")
+            throw ReadError("ما قدرت أوصل لخدمة Claude. تأكد من النت وجرّب.", e)
         } finally {
             client.close()
         }
