@@ -101,6 +101,10 @@ fun SettingsScreen(vm: MainViewModel) {
             }
         }
 
+        SettingsCard("قراءة الفواتير بالتصوير", "مفتاح Claude API اللي يقرأ صور الفواتير وأوراق الدخل والمصروفات. يبقى في جوالك بس.") {
+            ClaudeKeyField(vm)
+        }
+
         SettingsCard("التنبيهات", "إشعار قبل انتهاء الكرت الصحي أو الدراسة بـ30 و14 و7 و3 أيام ويوم واحد.") {
             SwitchRow("تنبيهات الكروت الصحية", reminders) {
                 vm.settings.remindersEnabled = it

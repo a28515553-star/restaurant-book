@@ -351,14 +351,14 @@ internal fun ExpenseDialog(
     onDismiss: () -> Unit,
     onSave: (newCategoryName: String, expense: Expense) -> Unit,
     onSaveWithdrawal: (Salary) -> Unit,
-    /** The sentence heard by voice entry, shown above the form so it can be checked. */
-    heard: String? = null,
+    /** Name of a new category suggested by photo reading (with categoryId = NEW_CATEGORY_ID). */
+    initialNewCategory: String = "",
 ) {
     var employeeName by remember { mutableStateOf(initialEmployee) }
     var supplierId by remember { mutableStateOf(initial.supplierId) }
     var credit by remember { mutableStateOf(initial.credit) }
     var categoryId by remember { mutableStateOf(initial.categoryId) }
-    var newCategoryName by remember { mutableStateOf("") }
+    var newCategoryName by remember { mutableStateOf(initialNewCategory) }
     var amountText by remember { mutableStateOf(if (initial.amount <= 0.0) "" else initial.amount.toInputText()) }
     var date by remember { mutableStateOf(LocalDate.ofEpochDay(initial.date)) }
     var note by remember { mutableStateOf(initial.note) }
@@ -375,7 +375,7 @@ internal fun ExpenseDialog(
     else if (isWithdrawal) WITHDRAWAL_LABEL
     else categories.firstOrNull { it.id == categoryId }?.name ?: ""
     val newNameMissing = categoryId == NEW_CATEGORY_ID && newCategoryName.isBlank()
-    // Voice entry may not know the category yet: it must be picked before saving.
+    // Photo entry may not know the category yet: it must be picked before saving.
     val categoryMissing = categoryId != NEW_CATEGORY_ID && !isWithdrawal && categories.none { it.id == categoryId }
     val quantity = parseAmount(quantityText)
     val quantityInvalid = quantityText.isNotBlank() && quantity == null
@@ -423,7 +423,6 @@ internal fun ExpenseDialog(
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.ExtraBold,
             )
-            if (heard != null) HeardBanner(heard)
 
             // Category tiles: picture + name, the chosen one in terracotta.
             Text(

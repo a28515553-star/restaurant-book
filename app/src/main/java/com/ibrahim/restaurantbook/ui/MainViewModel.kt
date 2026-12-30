@@ -272,6 +272,30 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun deleteWithdrawal(w: Salary) = viewModelScope.launch { salaryDao.delete(w) }
 
+    /**
+     * Saves what the owner approved on the photo review screen. Expenses come with the name of a
+     * new category when their categoryId is NEW_CATEGORY_ID; each new name is created once.
+     */
+    fun saveScanned(
+        expenses: List<Pair<String, Expense>>,
+        incomes: List<Income>,
+        withdrawals: List<Salary>,
+        onDone: () -> Unit,
+    ) = viewModelScope.launch {
+        val newIds = mutableMapOf<String, Long>()
+        for ((newName, e) in expenses) {
+            var categoryId = e.categoryId
+            if (categoryId < 0) {
+                val clean = newName.trim().ifEmpty { "متفرقات" }
+                categoryId = newIds.getOrPut(clean) { categoryDao.findByName(clean)?.id ?: categoryDao.insert(Category(name = clean)) }
+            }
+            expenseDao.insert(e.copy(id = 0, categoryId = categoryId))
+        }
+        for (i in incomes) incomeDao.insert(i.copy(id = 0))
+        for (w in withdrawals) salaryDao.insert(w.copy(id = 0))
+        onDone()
+    }
+
     // --- Income ---
 
     fun saveIncome(income: Income) = viewModelScope.launch {
