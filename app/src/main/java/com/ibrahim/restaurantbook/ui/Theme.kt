@@ -32,8 +32,9 @@ var darkActive by mutableStateOf(false)
 private fun pick(light: Long, dark: Long) = Color(if (darkActive) dark else light)
 
 // «حِسبة» identity: warm terracotta and olive on a cream page (and a warm charcoal one at night).
-val Terracotta get() = pick(0xFFD35400, 0xFFE8762B)
-val TerracottaSoft get() = pick(0xFFFBE6D6, 0xFF4A2512)
+// At night the accent is a calm muted teal instead of orange, which is hard on the eyes in the dark.
+val Terracotta get() = pick(0xFFD35400, 0xFF4E8079)
+val TerracottaSoft get() = pick(0xFFFBE6D6, 0xFF1E2F2D)
 val Olive get() = pick(0xFF2E6B3E, 0xFF8FC79C)
 val OliveDeep get() = pick(0xFF214E2B, 0xFFB5DDBE)
 val OliveSoft get() = pick(0xFFE3EEE2, 0xFF203A27)
@@ -83,7 +84,7 @@ private fun darkColors() = darkColorScheme(
     primary = Terracotta,
     onPrimary = Color.White,
     primaryContainer = TerracottaSoft,
-    onPrimaryContainer = Color(0xFFFFDBC8),
+    onPrimaryContainer = Color(0xFFCDE6E2),
     secondary = Olive,
     onSecondary = Color(0xFF0F2415),
     secondaryContainer = OliveSoft,
