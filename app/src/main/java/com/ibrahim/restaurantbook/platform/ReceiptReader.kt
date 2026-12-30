@@ -32,8 +32,11 @@ import java.time.LocalDate
 object ReceiptReader {
 
     const val CLAUDE_MODEL = "claude-opus-5-6"
-    /** Free-tier Gemini model; the alias is tried if Google retires this name. */
-    private val GEMINI_MODELS = listOf("gemini-3.8-flash", "gemini-flash-latest")
+    /**
+     * Free-tier Gemini models, best first. The free tier is often overloaded (slow replies or
+     * "high demand"), so when one is busy the next is tried. Aliases cover renamed models.
+     */
+    var geminiModels = listOf("gemini-3.6-flash", "gemini-flash-lite-latest", "gemini-flash-latest")
 
     enum class Provider { GEMINI, CLAUDE }
 
@@ -112,17 +115,20 @@ object ReceiptReader {
         )
         val payload = mapper.writeValueAsBytes(body)
 
-        for ((index, model) in GEMINI_MODELS.withIndex()) {
+        for ((index, model) in geminiModels.withIndex()) {
+            val last = index == geminiModels.lastIndex
             val (code, text) = try {
-                post("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent", apiKey, payload)
+                // A busy model can sit for minutes; give up on it sooner and try the next.
+                post("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent", apiKey, payload, if (last) 120_000 else 60_000)
             } catch (e: java.net.SocketTimeoutException) {
-                throw ReadError("الخدمة تأخرت في الرد. جرّب مرة ثانية.", e)
+                if (!last) continue
+                throw ReadError("خدمة Gemini المجانية مزحومة الحين وتأخرت. جرّب بعد شوي.", e)
             } catch (e: java.net.UnknownHostException) {
                 throw ReadError("ما فيه اتصال بالإنترنت. تأكد من النت وجرّب.", e)
             } catch (e: java.io.IOException) {
                 throw ReadError("ما قدرت أوصل لخدمة Gemini. جرّب مرة ثانية.", e)
             }
-            if (code == 404 && index < GEMINI_MODELS.lastIndex) continue
+            if (!last && (code == 404 || code == 429 || code >= 500)) continue
             val lower = text.lowercase()
             val serverError = if (code != 200) Exception("HTTP $code ${text.take(300)}") else null
             when {
@@ -130,7 +136,7 @@ object ReceiptReader {
                 code == 400 && ("api key" in lower || "api_key" in lower) -> throw ReadError("مفتاح Gemini غير صحيح. تأكد منه في الإعدادات.", serverError)
                 code == 401 || code == 403 -> throw ReadError("مفتاح Gemini ما عنده صلاحية. سوّ مفتاح جديد من Google AI Studio.", serverError)
                 code == 429 -> throw ReadError("وصلت الحد المجاني لـ Gemini. انتظر دقيقة، ولو تكرر جرّب بكرة.", serverError)
-                code >= 500 -> throw ReadError("خدمة Gemini مشغولة الحين. جرّب بعد شوي.", serverError)
+                code >= 500 -> throw ReadError("خدمة Gemini المجانية مزحومة الحين. جرّب بعد دقائق.", serverError)
                 code != 200 -> throw ReadError("صار خطأ من Gemini ($code). جرّب مرة ثانية.", serverError)
             }
             val root = mapper.readTree(text)
@@ -145,12 +151,12 @@ object ReceiptReader {
         throw ReadError("خدمة Gemini ما ردّت. جرّب بعد شوي.")
     }
 
-    private fun post(url: String, apiKey: String, payload: ByteArray): Pair<Int, String> {
+    private fun post(url: String, apiKey: String, payload: ByteArray, readTimeout: Int): Pair<Int, String> {
         val conn = java.net.URL(url).openConnection() as java.net.HttpURLConnection
         try {
             conn.requestMethod = "POST"
             conn.connectTimeout = 20_000
-            conn.readTimeout = 180_000
+            conn.readTimeout = readTimeout
             conn.doOutput = true
             conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
             conn.setRequestProperty("x-goog-api-key", apiKey)
