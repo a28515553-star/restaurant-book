@@ -1,8 +1,13 @@
 import * as T from '../vendor/three.bundle.js';
 import A, { loadHi } from './assets.js';
+import { worn } from './wear.js';
 
 export const lightGain = { uHead: { value: 1 } };
-const paint = () => new T.MeshPhysicalMaterial({ vertexColors: true, metalness: .35, roughness: .38, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.15 });
+/** cheap: no clear coat, no normal detail; phones spend most of their time on these */
+let cheap = false;
+const paint = () => { const m = new T.MeshPhysicalMaterial({ vertexColors: true, metalness: .35, roughness: .38, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.15 }); m.userData.plain = cheap; return worn(m, 'paint'); };
+/** cheap: no clear coat, no normal detail; phones spend most of their time on these */
+
 const trim = () => new T.MeshStandardMaterial({ vertexColors: true, metalness: .1, roughness: .72 });
 const metal = () => new T.MeshStandardMaterial({ vertexColors: true, metalness: .9, roughness: .28 });
 const glass = () => new T.MeshPhysicalMaterial({ color: '#0b1012', metalness: .1, roughness: .03, transparent: true, opacity: .66, side: T.DoubleSide, forceSinglePass: true, depthWrite: false, envMapIntensity: 1.6, clearcoat: 1 });
@@ -17,9 +22,7 @@ function lamp(inst) {
   m.customProgramCacheKey = () => 'lamp' + inst; return m;
 }
 const M = { paint: paint(), trim: trim(), metal: metal(), glass: glass(), light: lamp(true) };
-/** cheap: no clear coat, no normal detail; phones spend most of their time on these */
-let cheap = false;
-export function carQuality(low) { cheap = low; for (const m of [M.paint, M.glass]) { m.clearcoat = low ? 0 : 1; m.needsUpdate = true; } }
+export function carQuality(low) { cheap = low; M.paint.userData.plain = low; for (const m of [M.paint, M.glass]) { m.clearcoat = low ? 0 : 1; m.needsUpdate = true; } }
 const PARTS = ['paint', 'trim', 'metal', 'light', 'plate', 'glass'];
 const MAT = p => M[p === 'plate' ? 'trim' : p];
 /** soft contact shadow: the sun's shadow map alone leaves cars floating */
@@ -34,7 +37,7 @@ class Model {
   constructor(id, max, scene) {
     const g0 = A.cars[id].lo, g = { paint: g0.paint, light: g0.light, glass: g0.glass, trim: join(g0.trim, g0.metal, g0.plate), wheel: join(g0.wheel_trim, g0.wheel_metal), rear: join(g0.rear_trim, g0.rear_metal) }; this.meta = A.meta[id]; this.n = 0; this.max = max; this.meshes = []; this.wheels = [];
     const mk = (geo, mat, count, color) => { const m = new T.InstancedMesh(geo, mat, count); m.frustumCulled = false; m.castShadow = mat !== M.glass; m.receiveShadow = true; if (color) m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(count * 3), 3); scene.add(m); return m; };
-    for (const p of PARTS) if (g[p]) { const m = mk(g[p], MAT(p), max, p === 'paint'); m.userData.part = p; if (p === 'light') { this.brake = new T.InstancedBufferAttribute(new Float32Array(max), 1); g[p].setAttribute('aBrake', this.brake); m.castShadow = false; } this.meshes.push(m); }
+    for (const p of PARTS) if (g[p]) { const m = mk(g[p], MAT(p), max, p === 'paint'); m.userData.part = p; if (p === 'light') { this.brake = new T.InstancedBufferAttribute(new Float32Array(max), 1); g[p].setAttribute('aBrake', this.brake); m.castShadow = false; } if (p === 'paint') { this.wear = new T.InstancedBufferAttribute(new Float32Array(max), 1); m.geometry = g[p].clone(); m.geometry.setAttribute('aWear', this.wear); } this.meshes.push(m); }
     this.per = g.rear ? 1 : this.meta.wheels.length; this.wheels.push(mk(g.wheel, M.trim, max * this.per)); if (g.rear) this.wheels.push(mk(g.rear, M.trim, max));
   }
 }
@@ -49,13 +52,13 @@ export class Fleet {
     q.setFromEuler(e.set(c.pitch || 0, c.h, c.roll || 0)); m0.compose(v.set(c.x, c.y || 0, c.z), q, one);
     if (this.b < 260 && d < 120) { m1.compose(v.set(c.x, (c.y || 0) + .03, c.z), q, bs.set(M0.meta.size[0] * BLOB[0], 1, M0.meta.size[2] * BLOB[1])); this.blobs.setMatrixAt(this.b++, m1); }
     for (const m of M0.meshes) { m.setMatrixAt(i, m0); if (m.userData.part === 'paint') { col.set(c.color); m.instanceColor.setXYZ(i, col.r, col.g, col.b); } }
-    if (M0.brake) M0.brake.setX(i, c.brake ? 1 : 0);
+    if (M0.brake) M0.brake.setX(i, c.brake ? 1 : 0); if (M0.wear) M0.wear.setX(i, c.wear ??= /police/.test(c.id) ? .14 : .12 + Math.random() ** 3 * .8);
     const W = M0.meta.wheels, n = W.length;
     for (let k = 0; k < n; k++) { const [x, z, r] = W[k]; q.setFromEuler(e.set((c.spin || 0) / r * 1, z > 0 && k < 2 ? c.steer || 0 : 0, 0)); m1.compose(v.set(x, r, z), q, x < 0 ? flip : one).premultiply(m0); if (M0.per === 1) M0.wheels[k].setMatrixAt(i, m1); else M0.wheels[0].setMatrixAt(i * n + k, m1); }
   }
   /** dynamic shadows on or off for everything that moves */
   cast(on) { for (const k in this.models) { const m = this.models[k]; for (const x of [...m.meshes, ...m.wheels]) x.castShadow = on && x.material !== M.glass && x.userData.part !== 'light'; } }
-  end() { const up = (a, n) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }; this.blobs.count = this.b; if (this.b) up(this.blobs.instanceMatrix, this.b); for (const k in this.models) { const m = this.models[k], n = m.n, w = m.per; for (const x of m.meshes) { x.count = n; x.visible = n > 0; if (n) { up(x.instanceMatrix, n); if (x.instanceColor) up(x.instanceColor, n); } } if (n && m.brake) up(m.brake, n); for (const x of m.wheels) { x.count = n * w; x.visible = n > 0; if (n) up(x.instanceMatrix, n * w); } } }
+  end() { const up = (a, n) => { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }; this.blobs.count = this.b; if (this.b) up(this.blobs.instanceMatrix, this.b); for (const k in this.models) { const m = this.models[k], n = m.n, w = m.per; for (const x of m.meshes) { x.count = n; x.visible = n > 0; if (n) { up(x.instanceMatrix, n); if (x.instanceColor) up(x.instanceColor, n); } } if (n && m.brake) up(m.brake, n); if (n && m.wear) up(m.wear, n); for (const x of m.wheels) { x.count = n * w; x.visible = n > 0; if (n) up(x.instanceMatrix, n * w); } } }
 }
 
 /** the player's car: full detail, turning wheels, headlight beams */
@@ -69,7 +72,7 @@ export async function heroCar(id, color, o = {}) {
   const panels = () => body.children.filter(m => m.isMesh && m.geometry.attributes.position.count > 60); let bent = false;
   const dent = (x, z, nx, nz, v) => { if (bike) return; bent = true; const R = .42 + Math.min(.5, v * .03), D = Math.min(.2, v * .0105); for (const m of panels()) { if (!m.userData.own) { m.userData.old = m.geometry; m.geometry = m.geometry.clone(); m.userData.own = true; } const p = m.geometry.attributes.position, o = m.userData.old.attributes.position; let n = 0; for (let i = 0; i < p.count; i++) { const px = p.getX(i), pz = p.getZ(i), dx = px - x, dz = pz - z, py = p.getY(i), d = Math.sqrt(dx * dx + dz * dz + Math.max(0, Math.abs(py - .62) - .25) ** 2 * 2.2); if (d > R) continue; const j = .65 + .5 * Math.sin(px * 23 + py * 31) * Math.sin(pz * 19 - py * 17), k = D * (1 - d / R) ** 1.4 * j, gone = Math.hypot(px - o.getX(i), pz - o.getZ(i)); if (gone > .3) continue; p.setXYZ(i, px + nx * k, py - k * .16, pz + nz * k); n++; } if (n) p.needsUpdate = true; } };
   const fix = () => { if (!bent) return; bent = false; for (const m of panels()) if (m.userData.own) { m.geometry.dispose(); m.geometry = m.userData.old; m.userData.own = false; } };
-  return { id, bike, helmet, dent, fix, cast(on) { root.traverse(m => { if (m.isMesh && m !== sh && m.material !== M.glass && m.material !== mats.light) m.castShadow = on; }); }, root, body, wheels, meta, mats, beams, setLights(on) { for (const b of beams) { b.visible = on; b.intensity = on ? (beams.length > 1 ? 190 : 300) : 0; } }, brake(k) { mats.light.userData.brake.value = k; }, dispose() { fix(); mats.paint.dispose(); mats.light.dispose(); } };
+  return { id, bike, helmet, dent, fix, wear(k) { mats.paint.userData.wear.value = k; }, cast(on) { root.traverse(m => { if (m.isMesh && m !== sh && m.material !== M.glass && m.material !== mats.light) m.castShadow = on; }); }, root, body, wheels, meta, mats, beams, setLights(on) { for (const b of beams) { b.visible = on; b.intensity = on ? (beams.length > 1 ? 190 : 300) : 0; } }, brake(k) { mats.light.userData.brake.value = k; }, dispose() { fix(); mats.paint.dispose(); mats.light.dispose(); } };
 }
 
 /** boot spoiler and side skirts for the drift cars */

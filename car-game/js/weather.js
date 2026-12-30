@@ -19,7 +19,7 @@ const KEYS = [
 const COLS = ['col', 'sky', 'gnd', 'top', 'hor', 'fog'], NUMS = ['i', 'hi', 'ei', 'fd', 'exp', 'night']; for (const k of KEYS) for (const c of COLS) k[c] = new T.Color(k[c]);
 export const PARTS = [['fajr', 'الفجر', 5.3], ['morning', 'الصباح', 8.5], ['noon', 'الظهر', 12.3], ['asr', 'العصر', 15.8], ['sunset', 'المغرب', 17.9], ['night', 'الليل', 21.5]];
 export const partOf = h => h < 4.6 ? 'الليل' : h < 6.2 ? 'الفجر' : h < 11.5 ? 'الصباح' : h < 15 ? 'الظهر' : h < 17.4 ? 'العصر' : h < 19 ? 'المغرب' : 'الليل';
-const SKIES = { clear: { cloud: .36, rain: 0, wind: .35, name: 'صحو' }, cloudy: { cloud: .8, rain: 0, wind: .6, name: 'غائم' }, windy: { cloud: .5, rain: 0, wind: 1.6, name: 'رياح' }, drizzle: { cloud: 1.0, rain: .4, wind: .7, name: 'مطر خفيف' }, storm: { cloud: 1.15, rain: 1, wind: 1.7, name: 'مطر غزير' }, fog: { cloud: .7, rain: 0, wind: .12, mist: 1, name: 'ضباب' }, dust: { cloud: .42, rain: 0, wind: 1.35, dust: 1, name: 'غبار' } };
+const SKIES = { clear: { cloud: .36, rain: 0, wind: .35, name: 'صحو' }, cloudy: { cloud: .8, rain: 0, wind: .6, name: 'غائم' }, windy: { cloud: .5, rain: 0, wind: 1.6, name: 'رياح' }, drizzle: { cloud: 1.0, rain: .4, wind: .7, name: 'مطر خفيف' }, storm: { cloud: 1.15, rain: 1, wind: 1.7, name: 'مطر غزير' }, fog: { cloud: .7, rain: 0, wind: .12, mist: 1, name: 'ضباب' }, after: { cloud: .5, rain: 0, wind: .4, mist: .16, wet: 1, name: 'بعد المطر' }, dust: { cloud: .42, rain: 0, wind: 1.35, dust: 1, name: 'غبار' } };
 export { SKIES };
 /** things other materials read */
 export const air = { uWet: { value: 0 }, uWind: { value: .35 }, uRain: { value: 0 }, uShadeT: { value: new T.Vector3() } };
@@ -35,11 +35,11 @@ export class Weather {
   }
   get night() { return this.s.night; }
   set(h) { this.hour = h; this.save.hour = h; this.now(); }
-  sky(k, now) { this.kind = k; this.next = 200 + Math.random() * 260; if (now) { const s = SKIES[k]; this.cloud = s.cloud; this.rain = s.rain; this.wind = s.wind; this.wet = s.rain ? 1 : 0; this.mist = s.mist || 0; this.dust = s.dust || 0; this.now(); } }
+  sky(k, now) { this.kind = k; this.next = 200 + Math.random() * 260; if (now) { const s = SKIES[k]; this.cloud = s.cloud; this.rain = s.rain; this.wind = s.wind; this.wet = s.rain || s.wet ? 1 : 0; this.mist = s.mist || 0; this.dust = s.dust || 0; this.now(); } }
   update(dt, run = true) {
     if (run && this.save.clock !== false) { this.hour += dt / 60; if (this.hour >= 24) { this.hour -= 24; this.save.day = (this.save.day || 0) + 1; } this.save.hour = this.hour; }
-    if (run && !this.hold && this.save.sky !== 'fixed' && (this.next -= dt) < 0) { const r = Math.random(), h = this.hour; if (h > 4 && h < 7.5 && r < .3) this.sky('fog'); else if (h > 11 && h < 17 && r > .95) this.sky('dust'); else this.sky(this.kind === 'storm' || this.kind === 'drizzle' ? (r < .6 ? 'cloudy' : 'clear') : r < .42 ? 'clear' : r < .64 ? 'cloudy' : r < .78 ? 'windy' : r < .92 ? 'drizzle' : 'storm'); }
-    const S = SKIES[this.kind], q = 1 - Math.exp(-dt * .09); this.cloud += (S.cloud - this.cloud) * q; this.rain += (S.rain * clamp((this.cloud - .7) * 4, 0, 1) - this.rain) * q; if (this.rain < .02 && !S.rain) this.rain = 0; this.wind += (S.wind - this.wind) * q; this.mist += ((S.mist || 0) - this.mist) * q; this.dust += ((S.dust || 0) - this.dust) * q; this.wet = clamp(this.wet + dt * (this.rain > .05 ? this.rain * .05 : -.012), 0, 1);
+    if (run && !this.hold && this.save.sky !== 'fixed' && (this.next -= dt) < 0) { const r = Math.random(), h = this.hour; if (h > 4 && h < 7.5 && r < .3) this.sky('fog'); else if (h > 11 && h < 17 && r > .95) this.sky('dust'); else this.sky(this.kind === 'storm' || this.kind === 'drizzle' ? (r < .7 ? 'after' : 'cloudy') : r < .42 ? 'clear' : r < .64 ? 'cloudy' : r < .78 ? 'windy' : r < .92 ? 'drizzle' : 'storm'); }
+    const S = SKIES[this.kind], q = 1 - Math.exp(-dt * .09); this.cloud += (S.cloud - this.cloud) * q; this.rain += (S.rain * clamp((this.cloud - .7) * 4, 0, 1) - this.rain) * q; if (this.rain < .02 && !S.rain) this.rain = 0; this.wind += (S.wind - this.wind) * q; this.mist += ((S.mist || 0) - this.mist) * q; this.dust += ((S.dust || 0) - this.dust) * q; this.wet = clamp(this.wet + dt * (this.rain > .05 ? this.rain * .05 : S.wet ? .03 : -.012), 0, 1);
     this.flash = Math.max(0, this.flash - dt * 4); if (this.rain > .75 && (this.bolt -= dt) < 0) { this.bolt = 9 + Math.random() * 22; this.flash = 1; this.onThunder?.(Math.random()); }
     if ((this.tk = (this.tk || 0) - dt) < 0) { this.tk = .2; this.now(); } this.u.t.value = (this.u.t.value + dt) % 900; air.uWet.value = this.wet; air.uWind.value = this.wind; air.uRain.value = this.rain;
   }

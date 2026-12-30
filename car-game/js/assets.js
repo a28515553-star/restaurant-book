@@ -15,7 +15,7 @@ export async function load(renderer, onProgress, half = false) {
     if (wrap) t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = aniso; A.tex[key] = t;
   });
   for (const n of [...FACADES, 'shops', 'asphalt', 'paver']) { tex(n + '_c', n + '_c.webp', true); tex(n + '_n', n + '_n.webp'); tex(n + '_o', n + '_o.webp'); }
-  tex('roof_c', 'roof_c.webp', true); tex('grass', 'grass.webp', true); tex('bark', 'bark.webp', true); tex('water_n', 'water_n.webp'); tex('worn', 'worn.webp', true);
+  tex('roof_c', 'roof_c.webp', true); tex('grass', 'grass.webp', true); tex('bark', 'bark.webp', true); tex('water_n', 'water_n.webp'); tex('worn', 'worn.webp', true); tex('wear', 'wear.webp'); tex('wear_n', 'wear_n.webp'); tex('rust_c', 'rust_c.webp', true);
   for (const n of ['palm', 'leaf_ash']) tex(n, n + '.webp', true, false);
   for (const id of CAR_IDS) add(id, async () => { A.cars[id] = { lo: parts(await gltf.loadAsync(`assets/cars/${id}_lo.glb`)) }; });
   for (const n of ['male', 'female']) add(n, async () => { A.people[n] = await gltf.loadAsync(`assets/people/${n}.glb`); });

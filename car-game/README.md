@@ -35,6 +35,7 @@ cd car-game && python3 -m http.server 8000   # ثم افتح http://localhost:80
 
 ## الملفات
 
+- `js/props.js` النسخ المتكرر (نخل وأعمدة وبلكونات)، `js/wear.js` الصدأ والخدوش، `js/mirror.js` انعكاس الشارع المبلول، `js/glow.js` و`js/shine.js` الضوء المرئي في الهواء، `js/grade.js` ألوان الفيلم.
 - `js/world.js` خريطة جدة: الشوارع والطرق المختصرة وما يُصطدم به، `js/city.js` رسم المدينة مربعاً مربعاً حول اللاعب، `js/air.js` الطيران، `js/foot.js` المشي، `js/guns.js` الأسلحة، `js/traffic.js` المرور، `js/crowd.js` الناس، `js/player.js` فيزياء السيارة، `js/jobs.js` المشاوير والطريق، `js/agents.js` الشرطة والمتسابقون، `js/missions.js` المهمات، `js/audio.js` الصوت، `js/fx.js` الدخان وآثار الكفرات، `js/weather.js` الوقت والسماء والمطر، `js/sea.js` البحر والشواطئ والقوارب، `js/life.js` الحياة اليومية والشراء، `js/rooms.js` داخل المحلات والمول والشقة، `js/cabin.js` مقصورة السيارة، `js/cloth.js` الثوب والعباية والمظلات، `js/cine.js` الانعكاسات وظلال التلامس وأشعة الشمس وعمق الصورة (جودة «عالٍ» فقط)، `js/feats.js` الإنجازات، `js/main.js` الحلقة الرئيسية والكاميرا والإضاءة.
 - `tools/bake_jeddah.py` يحوّل بيانات Overture Maps / OpenStreetMap إلى `assets/jeddah.json`. الجسور مرسومة على مستوى الشارع، وارتفاعات أغلب المباني تقديرية.
 - `tools/bake_places.py` يضيف محطات الوقود من Overture Places.
