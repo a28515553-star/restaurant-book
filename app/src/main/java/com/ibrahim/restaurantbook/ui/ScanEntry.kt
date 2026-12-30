@@ -201,7 +201,8 @@ fun rememberScanEntry(vm: MainViewModel): EntryActions {
                     knownItems = items,
                     today = LocalDate.now(),
                 )
-                val result = withContext(Dispatchers.IO) { ReceiptReader.read(vm.settings.claudeKey, jpegs, readerContext) }
+                val provider = vm.settings.readerProvider()
+                val result = withContext(Dispatchers.IO) { ReceiptReader.read(provider, vm.settings.readerKey(provider), jpegs, readerContext) }
                 phase = if (result.entries.isEmpty()) {
                     Phase.Failed(result.warnings.ifBlank { "ما لقيت مبالغ في الصورة. تأكد إنها واضحة وفيها الأرقام كاملة." })
                 } else {
@@ -393,7 +394,7 @@ private fun buildRows(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ScanSourceSheet(vm: MainViewModel, onDismiss: () -> Unit, onCamera: () -> Unit, onGallery: () -> Unit) {
-    var hasKey by remember { mutableStateOf(vm.settings.claudeKey.isNotBlank()) }
+    var hasKey by remember { mutableStateOf(vm.settings.readerKey(vm.settings.readerProvider()).isNotBlank()) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -411,7 +412,7 @@ private fun ScanSourceSheet(vm: MainViewModel, onDismiss: () -> Unit, onCamera: 
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (!hasKey) {
-                ClaudeKeyField(vm) { hasKey = it }
+                ReaderKeyField(vm) { hasKey = it }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     SourceTile("📷", "صوّر الآن", Modifier.weight(1f), onCamera)
@@ -450,22 +451,57 @@ private fun SourceTile(emoji: String, label: String, modifier: Modifier, onClick
     }
 }
 
-/** Where the Claude API key is entered (scan sheet and settings). [onChange] gets whether a key is set. */
+internal fun com.ibrahim.restaurantbook.platform.SettingsStore.readerProvider() =
+    if (readerProvider == "CLAUDE") ReceiptReader.Provider.CLAUDE else ReceiptReader.Provider.GEMINI
+
+internal fun com.ibrahim.restaurantbook.platform.SettingsStore.readerKey(p: ReceiptReader.Provider) =
+    if (p == ReceiptReader.Provider.CLAUDE) claudeKey else geminiKey
+
+/**
+ * Picks the service that reads photos (free Gemini or paid Claude) and takes its key
+ * (scan sheet and settings). [onChange] gets whether the chosen service has a key.
+ */
 @Composable
-fun ClaudeKeyField(vm: MainViewModel, onChange: (Boolean) -> Unit = {}) {
+fun ReaderKeyField(vm: MainViewModel, onChange: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
-    var key by remember { mutableStateOf(vm.settings.claudeKey) }
+    var provider by remember { mutableStateOf(vm.settings.readerProvider()) }
+    var key by remember(provider) { mutableStateOf(vm.settings.readerKey(provider)) }
+    val gemini = provider == ReceiptReader.Provider.GEMINI
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = gemini,
+                onClick = {
+                    provider = ReceiptReader.Provider.GEMINI
+                    vm.settings.readerProvider = "GEMINI"
+                    onChange(vm.settings.geminiKey.isNotBlank())
+                },
+                label = { Text("Gemini (مجاني)") },
+            )
+            FilterChip(
+                selected = !gemini,
+                onClick = {
+                    provider = ReceiptReader.Provider.CLAUDE
+                    vm.settings.readerProvider = "CLAUDE"
+                    onChange(vm.settings.claudeKey.isNotBlank())
+                },
+                label = { Text("Claude (مدفوع)") },
+            )
+        }
         Text(
-            "قراءة الصور تحتاج مفتاح Claude API (مرة وحدة). سوّه من Claude Console والصقه هنا. كل صورة تكلّف تقريباً ١٠ هللات.",
+            if (gemini) {
+                "مفتاح مجاني من Google AI Studio (مرة وحدة، بدون بطاقة): افتح الرابط، سجّل بحساب Google، اضغط Create API key، وانسخه هنا. له حد يومي مجاني، وGoogle ممكن تستخدم الصور لتحسين خدماتها."
+            } else {
+                "مفتاح Claude API من Claude Console (يحتاج رصيد). أدق في الخط الصعب، والصورة تكلّف تقريباً ١٠ هللات."
+            },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         OutlinedTextField(
             value = key,
             onValueChange = { key = it.trim() },
-            label = { Text("مفتاح Claude API") },
-            placeholder = { Text("sk-ant-…") },
+            label = { Text(if (gemini) "مفتاح Gemini" else "مفتاح Claude API") },
+            placeholder = { Text(if (gemini) "AIza…" else "sk-ant-…") },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth(),
@@ -473,7 +509,7 @@ fun ClaudeKeyField(vm: MainViewModel, onChange: (Boolean) -> Unit = {}) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = {
-                    vm.settings.claudeKey = key
+                    if (gemini) vm.settings.geminiKey = key else vm.settings.claudeKey = key
                     onChange(key.isNotBlank())
                     Toast.makeText(context, if (key.isBlank()) "تم حذف المفتاح" else "تم حفظ المفتاح", Toast.LENGTH_SHORT).show()
                 },
@@ -483,11 +519,12 @@ fun ClaudeKeyField(vm: MainViewModel, onChange: (Boolean) -> Unit = {}) {
             OutlinedButton(
                 onClick = {
                     runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://platform.claude.com/settings/keys")))
+                        val url = if (gemini) "https://aistudio.google.com/apikey" else "https://platform.claude.com/settings/keys"
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                     }
                 },
                 modifier = Modifier.weight(1f),
-            ) { Text("افتح Claude Console") }
+            ) { Text(if (gemini) "افتح AI Studio" else "افتح Claude Console") }
         }
     }
 }

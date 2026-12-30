@@ -22,7 +22,8 @@ import java.time.Duration
 import java.time.LocalDate
 
 /**
- * Reads a photo of an invoice, receipt or handwritten daily sheet with Claude (vision) and
+ * Reads a photo of an invoice, receipt or handwritten daily sheet with Gemini (free key from
+ * Google AI Studio, the default) or Claude (paid key, optional) and
  * returns the entries found on it. Nothing is saved here: the app shows the entries for
  * review and only saves what the owner approves.
  *
@@ -30,7 +31,11 @@ import java.time.LocalDate
  */
 object ReceiptReader {
 
-    const val MODEL = "claude-opus-5-6"
+    const val CLAUDE_MODEL = "claude-opus-5-6"
+    /** Free-tier Gemini model; the alias is tried if Google retires this name. */
+    private val GEMINI_MODELS = listOf("gemini-3.8-flash", "gemini-flash-latest")
+
+    enum class Provider { GEMINI, CLAUDE }
 
     enum class Kind { EXPENSE, INCOME, WITHDRAWAL }
 
@@ -76,8 +81,83 @@ object ReceiptReader {
     private val mapper = ObjectMapper()
 
     /** [jpegs] are base64 JPEG images, one per page/photo of the same paper or day. */
-    fun read(apiKey: String, jpegs: List<String>, ctx: Context): Result {
-        if (apiKey.isBlank()) throw ReadError("أضف مفتاح Claude من الإعدادات أول.")
+    fun read(provider: Provider, apiKey: String, jpegs: List<String>, ctx: Context): Result {
+        if (apiKey.isBlank()) throw ReadError("أضف مفتاح القراءة من الإعدادات أول.")
+        return when (provider) {
+            Provider.GEMINI -> readGemini(apiKey.trim(), jpegs, ctx)
+            Provider.CLAUDE -> readClaude(apiKey.trim(), jpegs, ctx)
+        }
+    }
+
+    // --- Gemini (REST) ---
+
+    private fun readGemini(apiKey: String, jpegs: List<String>, ctx: Context): Result {
+        val body = mapOf(
+            "system_instruction" to mapOf("parts" to listOf(mapOf("text" to SYSTEM_PROMPT))),
+            "contents" to listOf(
+                mapOf(
+                    "role" to "user",
+                    "parts" to jpegs.map { mapOf("inline_data" to mapOf("mime_type" to "image/jpeg", "data" to it)) } +
+                        mapOf(
+                            "text" to userPrompt(ctx) +
+                                "\n\nReply with JSON only, matching this JSON Schema exactly (every field present):\n" +
+                                mapper.writeValueAsString(schemaMap()),
+                        ),
+                ),
+            ),
+            "generationConfig" to mapOf("responseMimeType" to "application/json"),
+        )
+        val payload = mapper.writeValueAsBytes(body)
+
+        for ((index, model) in GEMINI_MODELS.withIndex()) {
+            val (code, text) = try {
+                post("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent", apiKey, payload)
+            } catch (e: java.io.IOException) {
+                throw ReadError("ما فيه اتصال بالإنترنت. تأكد من النت وجرّب.")
+            }
+            if (code == 404 && index < GEMINI_MODELS.lastIndex) continue
+            val lower = text.lowercase()
+            when {
+                code == 400 && ("api key" in lower || "api_key" in lower) -> throw ReadError("مفتاح Gemini غير صحيح. تأكد منه في الإعدادات.")
+                code == 401 || code == 403 -> throw ReadError("مفتاح Gemini ما عنده صلاحية. سوّ مفتاح جديد من Google AI Studio.")
+                code == 429 -> throw ReadError("وصلت الحد المجاني لـ Gemini. انتظر دقيقة، ولو تكرر جرّب بكرة.")
+                code >= 500 -> throw ReadError("خدمة Gemini مشغولة الحين. جرّب بعد شوي.")
+                code != 200 -> throw ReadError("صار خطأ من Gemini ($code). جرّب مرة ثانية.")
+            }
+            val root = mapper.readTree(text)
+            if (root.path("promptFeedback").has("blockReason")) throw ReadError("ما قدرت أقرأ هذي الصورة. جرّب صورة ثانية.")
+            val candidate = root.path("candidates").path(0)
+            if (candidate.path("finishReason").asText() == "MAX_TOKENS") throw ReadError("الورقة طويلة جداً. صوّرها على أجزاء.")
+            val json = candidate.path("content").path("parts").joinToString("") { it.path("text").asText("") }
+                .trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
+            return runCatching { parse(mapper.readTree(json)) }
+                .getOrElse { throw ReadError("ما طلعت قراءة واضحة. جرّب مرة ثانية.") }
+        }
+        throw ReadError("خدمة Gemini ما ردّت. جرّب بعد شوي.")
+    }
+
+    private fun post(url: String, apiKey: String, payload: ByteArray): Pair<Int, String> {
+        val conn = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+        try {
+            conn.requestMethod = "POST"
+            conn.connectTimeout = 20_000
+            conn.readTimeout = 180_000
+            conn.doOutput = true
+            conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            conn.setRequestProperty("x-goog-api-key", apiKey)
+            conn.outputStream.use { it.write(payload) }
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val text = stream?.use { it.readBytes().toString(Charsets.UTF_8) } ?: ""
+            return code to text
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    // --- Claude (official SDK) ---
+
+    private fun readClaude(apiKey: String, jpegs: List<String>, ctx: Context): Result {
         val client = AnthropicOkHttpClient.builder()
             .apiKey(apiKey.trim())
             .timeout(Duration.ofSeconds(180))
@@ -97,7 +177,7 @@ object ReceiptReader {
             } + BetaContentBlockParam.ofText(BetaTextBlockParam.builder().text(userPrompt(ctx)).build())
 
             val params = MessageCreateParams.builder()
-                .model(MODEL)
+                .model(CLAUDE_MODEL)
                 .maxTokens(16000L)
                 .system(SYSTEM_PROMPT)
                 .addUserMessageOfContentBlockParams(blocks)
@@ -184,7 +264,7 @@ Rules:
         "additionalProperties" to false,
     )
 
-    private fun schema(): BetaJsonOutputFormat.Schema {
+    private fun schemaMap(): Map<String, Any> {
         val entry = obj(
             linkedMapOf(
                 "kind" to mapOf("type" to "string", "enum" to listOf("expense", "income", "withdrawal")),
@@ -211,8 +291,12 @@ Rules:
                 "warnings" to str("short Arabic note or empty"),
             ),
         )
+        return root
+    }
+
+    private fun schema(): BetaJsonOutputFormat.Schema {
         val builder = BetaJsonOutputFormat.Schema.builder()
-        root.forEach { (k, v) -> builder.putAdditionalProperty(k, JsonValue.from(v)) }
+        schemaMap().forEach { (k, v) -> builder.putAdditionalProperty(k, JsonValue.from(v)) }
         return builder.build()
     }
 
