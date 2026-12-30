@@ -13,8 +13,8 @@ android {
         applicationId = "com.ibrahim.restaurantbook"
         minSdk = 26
         targetSdk = 35
-        versionCode = 9
-        versionName = "4.1"
+        versionCode = 10
+        versionName = "5.0"
     }
 
     // A fixed key (from CI secrets), so each new APK installs over the previous one and keeps
@@ -52,6 +52,20 @@ android {
     buildFeatures {
         compose = true
     }
+    // The Claude SDK's jars carry license/manifest files with the same names.
+    packaging {
+        resources {
+            excludes += setOf(
+                "/META-INF/{AL2.0,LGPL2.1}",
+                "META-INF/DEPENDENCIES",
+                "META-INF/LICENSE*",
+                "META-INF/NOTICE*",
+                "META-INF/INDEX.LIST",
+                "META-INF/versions/9/OSGI-INF/MANIFEST.MF",
+                "META-INF/versions/9/module-info.class",
+            )
+        }
+    }
 }
 
 dependencies {
@@ -77,4 +91,7 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.10.0")
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("androidx.fragment:fragment-ktx:1.8.5")
+
+    // Reads photos of invoices and daily sheets (Claude vision).
+    implementation("com.anthropic:anthropic-java:3.27.0")
 }

@@ -86,8 +86,8 @@ import com.ibrahim.restaurantbook.ui.ReportScreen
 import com.ibrahim.restaurantbook.ui.RestaurantTheme
 import com.ibrahim.restaurantbook.ui.Screen
 import com.ibrahim.restaurantbook.ui.TerracottaSoft
-import com.ibrahim.restaurantbook.ui.MicIcon
-import com.ibrahim.restaurantbook.ui.rememberVoiceEntry
+import com.ibrahim.restaurantbook.ui.CameraIcon
+import com.ibrahim.restaurantbook.ui.rememberScanEntry
 
 // FragmentActivity (still a ComponentActivity) because the fingerprint prompt needs it.
 class MainActivity : FragmentActivity() {
@@ -181,7 +181,7 @@ private fun MainScreen(vm: MainViewModel = viewModel()) {
     var sub by rememberSaveable { mutableStateOf<Screen?>(null) }
     val month by vm.month.collectAsStateWithLifecycle()
     val current = sub ?: tab
-    val voice = rememberVoiceEntry(vm)
+    val entry = rememberScanEntry(vm)
 
     val open: (Screen) -> Unit = { s ->
         if (s.tab) {
@@ -220,15 +220,15 @@ private fun MainScreen(vm: MainViewModel = viewModel()) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "رجوع")
                             }
                         } else {
-                            IconButton(onClick = voice.voice) {
-                                Icon(MicIcon, contentDescription = "تسجيل بالصوت", tint = Terracotta)
+                            IconButton(onClick = entry.scan) {
+                                Icon(CameraIcon, contentDescription = "تصوير فاتورة", tint = Terracotta)
                             }
                         }
                     },
                     actions = {
                         if (sub != null) {
-                            IconButton(onClick = voice.voice) {
-                                Icon(MicIcon, contentDescription = "تسجيل بالصوت", tint = Terracotta)
+                            IconButton(onClick = entry.scan) {
+                                Icon(CameraIcon, contentDescription = "تصوير فاتورة", tint = Terracotta)
                             }
                         } else {
                             // Avatar: opens settings; the red dot counts things that need attention.
@@ -279,7 +279,7 @@ private fun MainScreen(vm: MainViewModel = viewModel()) {
     ) { padding ->
         Box(Modifier.padding(padding)) {
             when (current) {
-                Screen.HOME -> HomeScreen(vm, open, voice.voice, voice.quick)
+                Screen.HOME -> HomeScreen(vm, open, entry.scan, entry.quick)
                 Screen.EXPENSES -> ExpensesScreen(vm)
                 Screen.INCOME -> IncomeScreen(vm)
                 Screen.EMPLOYEES -> EmployeesScreen(vm)

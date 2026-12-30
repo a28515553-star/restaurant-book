@@ -23,6 +23,11 @@ class SettingsStore(context: Context) {
         get() = prefs.getString("theme_mode", "SYSTEM") ?: "SYSTEM"
         set(value) = prefs.edit().putString("theme_mode", value).apply()
 
+    /** Claude API key used to read photos of invoices and daily sheets. Stays on this phone. */
+    var claudeKey: String
+        get() = prefs.getString("claude_key", "") ?: ""
+        set(value) = prefs.edit().putString("claude_key", value.trim()).apply()
+
     /** Last commission % used per delivery app, offered again next time. */
     fun commissionFor(app: String): Double? =
         prefs.getFloat("commission_$app", -1f).takeIf { it >= 0 }?.toDouble()

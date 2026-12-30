@@ -11,7 +11,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.style.TextAlign
-import com.ibrahim.restaurantbook.platform.VoiceParser
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -66,8 +65,8 @@ fun rememberAttentionCount(vm: MainViewModel): Int {
 fun HomeScreen(
     vm: MainViewModel,
     onOpen: (Screen) -> Unit,
-    onVoice: () -> Unit,
-    onQuick: (VoiceParser.Kind) -> Unit,
+    onScan: () -> Unit,
+    onQuick: (QuickKind) -> Unit,
 ) {
     val month by vm.month.collectAsStateWithLifecycle()
     val expenses by vm.expenses.collectAsStateWithLifecycle()
@@ -151,20 +150,20 @@ fun HomeScreen(
         }
 
         Button(
-            onClick = onVoice,
+            onClick = onScan,
             shape = RoundedCornerShape(50),
             colors = ButtonDefaults.buttonColors(containerColor = Terracotta),
             elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp),
             modifier = Modifier.fillMaxWidth().height(64.dp),
         ) {
-            Text("سجّل بالصوت", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text("صوّر فاتورة أو ورقة", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(10.dp))
             Box(Modifier.size(36.dp).background(Color.White.copy(alpha = 0.2f), CircleShape), contentAlignment = Alignment.Center) {
-                Icon(MicIcon, contentDescription = null, tint = Color.White)
+                Icon(CameraIcon, contentDescription = null, tint = Color.White)
             }
         }
         Text(
-            "قل مثلاً: «اشتريت 5 كيس فول بـ300» أو «دخل شبكة 2500» أو «سحب محمد 200»",
+            "فاتورة مورد أو ورقة الدخل والمصروفات بخط اليد: أقرأها، تراجعها، وتضغط موافق",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -172,11 +171,11 @@ fun HomeScreen(
         )
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ShortcutCard("مصروف جديد", "🧾", ExpenseRed, Modifier.weight(1f)) { onQuick(VoiceParser.Kind.EXPENSE) }
-            ShortcutCard("دخل جديد", "💵", ProfitGreen, Modifier.weight(1f)) { onQuick(VoiceParser.Kind.INCOME) }
+            ShortcutCard("مصروف جديد", "🧾", ExpenseRed, Modifier.weight(1f)) { onQuick(QuickKind.EXPENSE) }
+            ShortcutCard("دخل جديد", "💵", ProfitGreen, Modifier.weight(1f)) { onQuick(QuickKind.INCOME) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ShortcutCard("سحبية موظف", "👤", SalaryBlue, Modifier.weight(1f)) { onQuick(VoiceParser.Kind.WITHDRAWAL) }
+            ShortcutCard("سحبية موظف", "👤", SalaryBlue, Modifier.weight(1f)) { onQuick(QuickKind.WITHDRAWAL) }
             ShortcutCard("حساب مورد", "🚚", Olive, Modifier.weight(1f)) { onOpen(Screen.SUPPLIERS) }
         }
 

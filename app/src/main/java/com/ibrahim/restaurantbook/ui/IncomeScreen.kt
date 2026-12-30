@@ -123,8 +123,6 @@ internal fun IncomeDialog(
     initial: Income,
     settings: SettingsStore,
     onDismiss: () -> Unit,
-    /** The sentence heard by voice entry, shown above the form. */
-    heard: String? = null,
     onSave: (Income) -> Unit,
 ) {
     var amountText by remember { mutableStateOf(if (initial.amount <= 0.0) "" else initial.amount.toInputText()) }
@@ -166,7 +164,6 @@ internal fun IncomeDialog(
             )
         },
     ) {
-        if (heard != null) HeardBanner(heard)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             METHODS.forEach { m ->
                 FilterChip(selected = method == m, onClick = { method = m }, label = { Text(m) })
