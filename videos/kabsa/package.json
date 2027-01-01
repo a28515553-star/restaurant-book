@@ -1,0 +1,11 @@
+{
+  "name": "kabsa",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npx --yes hyperframes@0.10.85 preview",
+    "check": "npx --yes hyperframes@0.10.85 check",
+    "render": "npx --yes hyperframes@0.10.85 render",
+    "share": "npx --yes hyperframes@0.10.85 share"
+  }
+}
