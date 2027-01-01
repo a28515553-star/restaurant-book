@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ar" data-composition-variables='[{"id": "hook1", "type": "string", "label": "جملة ١", "default": "الجو هذا"}, {"id": "hook2", "type": "string", "label": "جملة ٢", "default": "يبي له فول"}, {"id": "ful", "type": "string", "label": "فول جرة", "default": "فول جرة"}, {"id": "mutabbaq", "type": "string", "label": "مطبق مالح", "default": "مطبق مالح"}, {"id": "kibda", "type": "string", "label": "كبدة", "default": "كبدة"}, {"id": "muqalqal", "type": "string", "label": "لحم مقلقل", "default": "لحم مقلقل"}, {"id": "areeka", "type": "string", "label": "عريكة بالكاجو", "default": "عريكة بالكاجو"}]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="assets/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Cairo"; font-weight: 900; src: url("assets/fonts/cairo-arabic-900-normal.woff2") format("woff2"); }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #faf3e7; }
+      #root { position: absolute; inset: 0; overflow: hidden; font-family: "Cairo"; font-weight: 900; color: #fff; direction: rtl; }
+      #film { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
+      #filmcam { position: absolute; inset: 0; transform-origin: 50% 32%; }
+      #store { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; }
+      .hook { position: absolute; left: 60px; right: 60px; text-align: center; line-height: 1.3; z-index: 2; white-space: nowrap; text-shadow: 0 6px 34px rgba(20,10,0,.6), 0 2px 6px rgba(20,10,0,.45); }
+      #hook1 { top: 380px; font-size: 180px; }
+      #hook2 { top: 1240px; font-size: 165px; }
+      #shade { position: absolute; inset: 0; z-index: 1; background: linear-gradient(rgba(25,14,4,.1), rgba(25,14,4,.5) 27%, rgba(25,14,4,.05) 50%); }
+      .scene { position: absolute; inset: 0; background: #faf3e7; overflow: hidden; }
+      .plate { position: absolute; left: -80px; top: 160px; width: 1240px; height: 1040px; }
+      .plate img { position: absolute; left: 0; top: 0; width: 1240px; height: 1040px; }
+      .label { position: absolute; left: 30px; top: 1094px; width: 1020px; height: 323px; }
+      .label img { position: absolute; left: 0; top: 0; width: 1020px; height: 323px; }
+      .name { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 132px; line-height: 1; white-space: nowrap; }
+      #n-areeka { font-size: 112px; }
+      #end { position: absolute; inset: 0; z-index: 12; background: url("assets/paint.jpg") center / cover; }
+      .big { position: absolute; left: 0; right: 0; text-align: center; font-size: 310px; line-height: 1.25; }
+      #e1 { top: 420px; } #e2 { top: 710px; }
+      #rule { position: absolute; left: 290px; top: 1150px; width: 500px; height: 8px; border-radius: 4px; background: #faf3e7; }
+      #menu { position: absolute; left: 0; right: 0; top: 1190px; text-align: center; font-size: 74px; line-height: 1.4; color: #faf3e7; white-space: pre; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="12" data-width="1080" data-height="1920">
+      <div id="film">
+        <div id="filmcam" data-layout-allow-overflow>
+          <video id="store" class="clip" src="assets/store.mp4" muted playsinline data-start="0" data-duration="4.1" data-track-index="0"></video>
+        </div>
+      </div>
+      <div id="shade"></div>
+      <div id="hook1" class="clip hook" data-start="0" data-duration="1.45" data-track-index="1"><div id="h1" data-var-text="hook1">الجو هذا</div></div>
+      <div id="hook2" class="clip hook" data-start="2.1" data-duration="1.95" data-track-index="1"><div id="h2" data-var-text="hook2">يبي له فول</div></div>
+      <div id="s-ful" class="clip scene" data-start="3.75" data-duration="1.42" data-track-index="2" style="z-index:4" data-layout-allow-overflow data-layout-allow-overlap>
+        <div id="p-ful" class="plate" data-layout-allow-overflow><img src="assets/ful.jpg" alt="" /></div>
+        <div id="l-ful" class="label"><img src="assets/brush.png" alt="" /><div id="n-ful" class="name" data-var-text="ful" data-layout-allow-overlap>فول جرة</div></div>
+      </div>
+      <div id="s-mutabbaq" class="clip scene" data-start="4.87" data-duration="1.42" data-track-index="3" style="z-index:5" data-layout-allow-overflow data-layout-allow-overlap>
+        <div id="p-mutabbaq" class="plate" data-layout-allow-overflow><img src="assets/mutabbaq.jpg" alt="" /></div>
+        <div id="l-mutabbaq" class="label"><img src="assets/brush.png" alt="" /><div id="n-mutabbaq" class="name" data-var-text="mutabbaq" data-layout-allow-overlap>مطبق مالح</div></div>
+      </div>
+      <div id="s-kibda" class="clip scene" data-start="5.99" data-duration="1.42" data-track-index="2" style="z-index:6" data-layout-allow-overflow data-layout-allow-overlap>
+        <div id="p-kibda" class="plate" data-layout-allow-overflow><img src="assets/kibda.jpg" alt="" /></div>
+        <div id="l-kibda" class="label"><img src="assets/brush.png" alt="" /><div id="n-kibda" class="name" data-var-text="kibda" data-layout-allow-overlap>كبدة</div></div>
+      </div>
+      <div id="s-muqalqal" class="clip scene" data-start="7.11" data-duration="1.42" data-track-index="3" style="z-index:7" data-layout-allow-overflow data-layout-allow-overlap>
+        <div id="p-muqalqal" class="plate" data-layout-allow-overflow><img src="assets/muqalqal.jpg" alt="" /></div>
+        <div id="l-muqalqal" class="label"><img src="assets/brush.png" alt="" /><div id="n-muqalqal" class="name" data-var-text="muqalqal" data-layout-allow-overlap>لحم مقلقل</div></div>
+      </div>
+      <div id="s-areeka" class="clip scene" data-start="8.23" data-duration="1.42" data-track-index="2" style="z-index:8" data-layout-allow-overflow data-layout-allow-overlap>
+        <div id="p-areeka" class="plate" data-layout-allow-overflow><img src="assets/areeka.jpg" alt="" /></div>
+        <div id="l-areeka" class="label"><img src="assets/brush.png" alt="" /><div id="n-areeka" class="name" data-var-text="areeka" data-layout-allow-overlap>عريكة بالكاجو</div></div>
+      </div>
+      <div id="end" class="clip" data-start="9.35" data-duration="2.65" data-track-index="4">
+        <div id="e1" class="big">عمدة</div><div id="e2" class="big">الفول</div>
+        <div id="rule"></div><div id="menu">مطبق  ·  معصوب  ·  عريكة</div>
+      </div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      // Footage: words are readable from the first frame, leave with the whip pan, answer under the sign.
+      tl.fromTo("#h1", { scale: 1.12 }, { scale: 1, duration: 0.45, ease: "expo.out" }, 0);
+      tl.to("#h1", { x: 1100, duration: 0.25, ease: "power3.in" }, 1.18);
+      tl.fromTo("#filmcam", { scale: 1, rotation: 0 }, { scale: 1.16, rotation: -2.5, duration: 0.9, ease: "power2.inOut" }, 1.75);
+      tl.fromTo("#shade", { opacity: 1 }, { opacity: 0, duration: 0.3, ease: "none" }, 1.2);
+      tl.fromTo("#h2", { opacity: 0, scale: 1.35 }, { opacity: 1, scale: 1, duration: 0.3, ease: "expo.out" }, 2.2);
+
+      // Dishes: each new plate covers the last; the name is painted right to left.
+      const dish = (k, t, last) => {
+        tl.fromTo("#s-" + k, { clipPath: "inset(0% 0% 0% 100%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.28, ease: "power3.inOut" }, t);
+        tl.fromTo("#p-" + k, { x: 620, rotation: 14, scale: 1.12 }, { x: 0, rotation: 0, scale: 1, duration: 0.55, ease: "expo.out" }, t + 0.08);
+        tl.fromTo("#l-" + k, { clipPath: "inset(0% 0% 0% 100%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.3, ease: "power3.out" }, t + 0.18);
+        tl.fromTo("#n-" + k, { opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1, duration: 0.2, ease: "power4.out" }, t + 0.3);
+      };
+      dish("ful", 3.75, false);
+      dish("mutabbaq", 4.87, false);
+      dish("kibda", 5.99, false);
+      dish("muqalqal", 7.11, false);
+      dish("areeka", 8.23, true);
+      
+      // The last label's paint floods the frame and becomes the end card.
+      tl.fromTo("#end", { clipPath: "circle(0px at 540px 1255px)" }, { clipPath: "circle(1700px at 540px 1255px)", duration: 0.5, ease: "power2.inOut" }, 9.35);
+      tl.fromTo("#e1", { y: 90, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "expo.out" }, 9.70);
+      tl.fromTo("#e2", { y: 90, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "expo.out" }, 9.82);
+      tl.fromTo("#rule", { scaleX: 0 }, { scaleX: 1, duration: 0.4, ease: "power3.out" }, 9.8);
+      tl.fromTo("#menu", { opacity: 0 }, { opacity: 1, duration: 0.3, ease: "none" }, 9.9);
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
