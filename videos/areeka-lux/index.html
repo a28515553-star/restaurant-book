@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ar" data-composition-variables='[{"id":"hook","type":"string","label":"الافتتاحية","default":"مو أي عريكة"},{"id":"dish","type":"string","label":"الطبق","default":"عريكة"},{"id":"with","type":"string","label":"الإضافة","default":"بالكاجو"},{"id":"brand","type":"string","label":"المطعم","default":"عمدة الفول"}]'>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="assets/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Cairo"; font-weight: 900; src: url("assets/fonts/cairo-arabic-900-normal.woff2") format("woff2"); }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #120b06; }
+      #root { position: absolute; inset: 0; overflow: hidden; direction: rtl; font-family: "Cairo"; font-weight: 900; background: #120b06; }
+      #world { position: absolute; inset: 0; z-index: 1; overflow: hidden; }
+      #glow { position: absolute; inset: 0; background: radial-gradient(circle 900px at 540px 920px, #6b3413 0%, #3a1c0b 38%, rgba(18,11,6,0) 100%); }
+      #dish { position: absolute; left: 0; right: 0; top: 70px; text-align: center; font-size: 320px; line-height: 1.25; white-space: nowrap; color: #e9b04e; z-index: 2; }
+      #bowl { position: absolute; left: 0; top: 0; width: 1824px; height: 1368px; transform-origin: 0 0; z-index: 3; }
+      #bowl img { position: absolute; left: 0; top: 0; width: 1824px; height: 1368px; }
+      #dim { filter: brightness(0.16) saturate(0.8); }
+      #lit { --lx: 1500px; --ly: 420px; --lr: 520px;
+        -webkit-mask-image: radial-gradient(circle var(--lr) at var(--lx) var(--ly), #000 30%, transparent 100%);
+        mask-image: radial-gradient(circle var(--lr) at var(--lx) var(--ly), #000 30%, transparent 100%); }
+      #bowl img.steam { width: 620px; height: 1120px; opacity: 0; }
+      #shade { position: absolute; inset: 0; z-index: 4; background: linear-gradient(rgba(18,11,6,.92) 8%, rgba(18,11,6,.55) 30%, rgba(18,11,6,0) 46%, rgba(18,11,6,0) 78%, rgba(18,11,6,.8)); }
+      .dust { position: absolute; border-radius: 50%; background: #f2c46c; opacity: 0; z-index: 5; }
+      #black { position: absolute; inset: 0; z-index: 6; background: #120b06; opacity: 0; }
+      .t { position: absolute; left: 0; right: 0; text-align: center; white-space: nowrap; line-height: 1.35; z-index: 8; }
+      #hook { top: 330px; font-size: 156px; color: #fbf0dc; }
+      #with { top: 1290px; font-size: 160px; color: #fbf0dc; }
+      #brand { top: 1520px; font-size: 76px; color: #e9b04e; }
+      #rule { position: absolute; left: 440px; top: 1508px; width: 200px; height: 4px; background: #e9b04e; z-index: 8; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="10" data-width="1080" data-height="1920">
+      <div id="world" class="clip" data-start="0" data-duration="10" data-track-index="0" data-layout-allow-overflow>
+        <div id="glow"></div>
+        <div id="dish" data-var-text="dish" data-layout-allow-overlap>عريكة</div>
+        <div id="bowl" data-layout-allow-overflow>
+          <img id="dim" src="assets/bowl.png" alt="" /><img id="lit" src="assets/bowl.png" alt="" />
+          <img id="st0" class="steam" src="assets/steam0.png" alt="" style="left:430px;top:-560px" />
+          <img id="st1" class="steam" src="assets/steam1.png" alt="" style="left:690px;top:-620px" />
+          <img id="st2" class="steam" src="assets/steam2.png" alt="" style="left:860px;top:-540px" />
+          <img id="st3" class="steam" src="assets/steam1.png" alt="" style="left:260px;top:-440px" />
+        </div>
+        <div id="shade"></div>
+        <i id="d0" class="dust" style="left:543px;top:1669px;width:5px;height:5px;filter:blur(1px)"></i><i id="d1" class="dust" style="left:79px;top:1103px;width:4px;height:4px;filter:blur(1px)"></i><i id="d2" class="dust" style="left:126px;top:471px;width:3px;height:3px;filter:blur(1px)"></i><i id="d3" class="dust" style="left:781px;top:1110px;width:4px;height:4px;filter:blur(1px)"></i><i id="d4" class="dust" style="left:799px;top:1263px;width:3px;height:3px;filter:blur(1px)"></i><i id="d5" class="dust" style="left:530px;top:176px;width:4px;height:4px;filter:blur(1px)"></i><i id="d6" class="dust" style="left:855px;top:722px;width:4px;height:4px;filter:blur(1px)"></i><i id="d7" class="dust" style="left:817px;top:476px;width:3px;height:3px;filter:blur(1px)"></i><i id="d8" class="dust" style="left:304px;top:1415px;width:11px;height:11px;filter:blur(3px)"></i><i id="d9" class="dust" style="left:931px;top:409px;width:4px;height:4px;filter:blur(1px)"></i><i id="d10" class="dust" style="left:23px;top:160px;width:4px;height:4px;filter:blur(1px)"></i><i id="d11" class="dust" style="left:461px;top:489px;width:4px;height:4px;filter:blur(1px)"></i><i id="d12" class="dust" style="left:612px;top:792px;width:4px;height:4px;filter:blur(1px)"></i><i id="d13" class="dust" style="left:439px;top:522px;width:4px;height:4px;filter:blur(1px)"></i><i id="d14" class="dust" style="left:804px;top:761px;width:3px;height:3px;filter:blur(1px)"></i><i id="d15" class="dust" style="left:759px;top:999px;width:4px;height:4px;filter:blur(1px)"></i><i id="d16" class="dust" style="left:318px;top:690px;width:3px;height:3px;filter:blur(1px)"></i><i id="d17" class="dust" style="left:699px;top:767px;width:11px;height:11px;filter:blur(3px)"></i><i id="d18" class="dust" style="left:26px;top:1370px;width:5px;height:5px;filter:blur(1px)"></i><i id="d19" class="dust" style="left:155px;top:784px;width:5px;height:5px;filter:blur(1px)"></i><i id="d20" class="dust" style="left:646px;top:1134px;width:5px;height:5px;filter:blur(1px)"></i><i id="d21" class="dust" style="left:398px;top:1135px;width:7px;height:7px;filter:blur(3px)"></i><i id="d22" class="dust" style="left:380px;top:266px;width:5px;height:5px;filter:blur(1px)"></i><i id="d23" class="dust" style="left:66px;top:1685px;width:5px;height:5px;filter:blur(1px)"></i><i id="d24" class="dust" style="left:847px;top:187px;width:11px;height:11px;filter:blur(3px)"></i><i id="d25" class="dust" style="left:877px;top:899px;width:7px;height:7px;filter:blur(3px)"></i><i id="d26" class="dust" style="left:38px;top:1077px;width:3px;height:3px;filter:blur(1px)"></i><i id="d27" class="dust" style="left:390px;top:1427px;width:4px;height:4px;filter:blur(1px)"></i><i id="d28" class="dust" style="left:263px;top:1697px;width:4px;height:4px;filter:blur(1px)"></i><i id="d29" class="dust" style="left:966px;top:855px;width:11px;height:11px;filter:blur(3px)"></i>
+        <div id="black"></div>
+      </div>
+      <div id="c1" class="clip" data-start="0" data-duration="2.5" data-track-index="1" style="position:absolute;inset:0;z-index:8"><div id="hook" class="t" data-var-text="hook">مو أي عريكة</div></div>
+      <div id="c2" class="clip" data-start="5.6" data-duration="4.4" data-track-index="1" style="position:absolute;inset:0;z-index:8">
+        <div id="with" class="t" data-var-text="with">بالكاجو</div><div id="rule"></div><div id="brand" class="t" data-var-text="brand">عمدة الفول</div>
+      </div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+      // Bowl point (bx, by) sits at frame point (fx, fy), at scale s.
+      const at = (bx, by, fx, fy, s) => ({ x: fx - bx * s, y: fy - by * s, scale: s });
+      // Shot 1: light crosses the cashews.
+      tl.fromTo("#bowl", at(1120, 520, 540, 1060, 1.5), { ...at(930, 560, 540, 1060, 1.42), duration: 2.5, ease: "none" }, 0);
+      tl.fromTo("#lit", { "--lx": "1290px", "--ly": "430px", "--lr": "560px" }, { "--lx": "760px", "--ly": "560px", "--lr": "640px", duration: 2.5, ease: "sine.inOut" }, 0);
+      tl.fromTo("#hook", { scale: 1.08 }, { scale: 1, duration: 0.6, ease: "expo.out" }, 0);
+      tl.to("#hook", { opacity: 0, filter: "blur(8px)", duration: 0.22, ease: "power2.in" }, 2.15);
+      tl.to("#black", { opacity: 0.85, duration: 0.18, ease: "power2.in" }, 2.3);
+      // Shot 2: closer, from the other side; then one long pull to the whole bowl.
+      tl.set("#bowl", at(560, 700, 540, 960, 1.85), 2.5);
+      tl.set("#lit", { "--lx": "380px", "--ly": "760px", "--lr": "420px" }, 2.5);
+      tl.to("#black", { opacity: 0, duration: 0.3, ease: "power2.out" }, 2.5);
+      tl.to("#bowl", { ...at(700, 660, 540, 960, 1.75), duration: 1.8, ease: "none" }, 2.5);
+      tl.to("#lit", { "--lx": "760px", "--ly": "600px", "--lr": "620px", duration: 1.8, ease: "sine.inOut" }, 2.5);
+      tl.to("#bowl", { ...at(912, 690, 540, 985, 0.69), duration: 1.7, ease: "power3.inOut" }, 4.3);
+      tl.to("#lit", { "--lx": "912px", "--ly": "560px", "--lr": "1500px", duration: 1.5, ease: "power2.inOut" }, 4.4);
+      tl.fromTo("#shade", { opacity: 1 }, { opacity: 0, duration: 1.2, ease: "power1.inOut" }, 4.3);
+      tl.fromTo("#glow", { opacity: 0 }, { opacity: 1, duration: 1.4, ease: "power2.inOut" }, 4.6);
+      // Title rises from behind the bowl.
+      tl.fromTo("#dish", { y: 420, opacity: 0 }, { y: 0, opacity: 1, duration: 1.1, ease: "expo.out" }, 5.35);
+      tl.fromTo("#with", { clipPath: "inset(0% 0% 0% 100%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.7, ease: "power3.out" }, 5.95);
+      tl.fromTo("#rule", { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: "power3.out" }, 6.6);
+      tl.fromTo("#brand", { opacity: 0 }, { opacity: 1, duration: 0.5, ease: "none" }, 6.75);
+      tl.to("#bowl", { ...at(912, 690, 540, 985, 0.71), duration: 4, ease: "sine.inOut" }, 6);
+      // Steam and gold dust are pure functions of time.
+      const c = { t: 0 };
+      const air = () => {
+        for (let i = 0; i < 4; i++) { const p = (c.t / 5 + i * 0.29) % 1;
+          gsap.set("#st" + i, { y: 330 - 420 * p, x: 30 * Math.sin(p * 6.283 + i), scaleX: 0.8 + 0.5 * p, opacity: 0.42 * Math.sin(p * Math.PI) }); }
+        for (let i = 0; i < 30; i++) { const p = (c.t / (6 + (i % 5)) + i * 0.137) % 1;
+          gsap.set("#d" + i, { y: 120 - 260 * p, x: 26 * Math.sin(p * 5 + i), opacity: 0.7 * Math.sin(p * Math.PI) ** 2 }); }
+      };
+      tl.to(c, { t: 10, duration: 10, ease: "none", onUpdate: air }, 0);
+      air();
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+    </script>
+  </body>
+</html>
